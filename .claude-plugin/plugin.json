@@ -1,7 +1,7 @@
 {
   "name": "harness",
   "version": "0.1.0",
-  "description": "Local context, memory, and explicit agent workflows.",
+  "description": "Local context, native session references, agent coordination and evaluations.",
   "author": {"name": "Henrique K"},
   "repository": "https://github.com/cekrauseee/harness",
   "license": "MIT",

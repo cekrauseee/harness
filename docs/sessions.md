@@ -30,9 +30,9 @@ harness --environment shop --work checkout session link \
 
 ## Automatic references
 
-New managed runs allow native persistence by default. Harness recognizes a [Codex thread ID](https://developers.openai.com/codex/noninteractive/) or [Claude Code session ID](https://code.claude.com/docs/en/headless) from provider events when available. Inspect `session_id` on each attempt in `run status`. Missing IDs remain unknown. A retry or continuation may start a new native session. A stored reference cannot guarantee the host retained the session.
+New managed runs allow native persistence by default. Harness recognizes a [Codex thread ID](https://developers.openai.com/codex/noninteractive/) or [Claude Code session ID](https://code.claude.com/docs/en/headless) or a [registered adapter's session event](adapters.md) as soon as a valid identifier arrives. A cancelled attempt can still point to its native session. Inspect `session_id` on each attempt in `run status`. Missing IDs remain unknown. A retry or continuation may start a new native session. A stored reference cannot guarantee the host retained the session.
 
-Use `run start --ephemeral` to request a managed run without native persistence or automatic references, including its helpers and retries. Older runs keep their previous ephemeral behavior. This option leaves the usual [managed execution](execution.md) records, bounded logs and attempt usage intact.
+Use `run start --ephemeral` to request a managed run without native persistence or automatic references, including its helpers and retries. Older runs keep their previous ephemeral behavior. This option leaves the usual [managed execution](execution.md) records, including briefs, delivered replies and attempt usage, intact. No new attempt saves a transcript or raw provider log.
 
 For an interactive host with the [plugin hooks installed](installation.md), start with an explicit scope to link automatically.
 

@@ -24,11 +24,11 @@ The remaining contracts describe Harness-managed execution. Each execution has f
 
 The delegating agent chooses the provider, model, and reasoning effort for each assignment, preserving explicit user choices. Harness supplies no model defaults or role-to-model mapping. The [selection guidance](../skills/orchestrate/references/models.md) covers capability, cost, effort, and when delegation is worthwhile. Tools validate and record the decision; they do not rank models or certify affordability.
 
-Every selection contains `provider` (`codex` or `claude`), `model`, `effort`, and a concise `reason`. Actual model availability and effort support belong to the native provider CLI. Rejection is visible; Harness never substitutes another model. Each participant's selection appears in `run status` and stays frozen across retry and resume.
+Every selection contains `provider` (`codex`, `claude` or a [registered local adapter](adapters.md)), `model`, `effort`, and a concise `reason`. Actual model availability and effort support belong to the native provider CLI. Rejection is visible; Harness never substitutes another model. Each participant's selection appears in `run status` and stays frozen across retry and resume.
 
 Autonomous execution is limited by the skill to economical assistance with a clear expected benefit; the runtime bounds it to at most five minutes, one attempt, and one concurrent participant. A full workflow requires recorded user authorization. The CLI cannot infer consent from a selection reason or a peer's message. Managed participants cannot create a new root execution or edit global settings.
 
-Harness-managed provider processes always launch with full access (YOLO): Codex uses `--sandbox danger-full-access` with `--ask-for-approval never`, and Claude uses `--dangerously-skip-permissions` with no interactive permission wait. This is an explicit launch policy, not permission inheritance from the supervising session, and applies to each new attempt, including helpers, retries, and resumed participants. Native agents remain subject to their host's permission configuration. Operating-system permissions, authentication, and enforced provider or organization policies can still prevent an operation.
+The built-in managed adapters request full access. Codex uses `--sandbox danger-full-access` with `--ask-for-approval never`, and Claude uses `--dangerously-skip-permissions` with no interactive permission wait. This is an explicit launch policy, not permission inheritance from the supervising session, and applies to each new attempt, including helpers, retries, and resumed participants. Native agents remain subject to their host's permission configuration. Operating-system permissions, authentication, and enforced provider or organization policies can still prevent an operation.
 
 The independent `read_only` assignment flag restricts Harness context mutations and instructs reconnaissance; it is not an OS sandbox for application code. Helpers cannot gain context write access their parent lacks. Harness identity, record scope, role checks, acceptance, cancellation, and execution limits remain enforced by the runtime.
 
@@ -65,7 +65,7 @@ Children inherit their owner's resource, run limits, baseline record access and 
 
 A correction or retry preserves the selection and context, carries the new reason to the child and requires the owner to yield. The operator can follow up a direct task's immediate assignments while the run is waiting. Route nested follow-ups through the lead. The supervising operator accepts the task with `run decide RUN_ID --event accept --revision N --reason TEXT` after checking its result.
 
-New runs permit [native session persistence](sessions.md) unless started with `--ephemeral`. This choice applies across the run. Harness still keeps its own bounded operational logs.
+New runs permit [native session persistence](sessions.md) unless started with `--ephemeral`. This choice applies across the run. Harness records the brief, decisions, messages, attempt state and measured usage. The host controls conversation retention and native resumption.
 
 ## Define a workflow
 
@@ -124,7 +124,7 @@ harness run result RUN_ID PARTICIPANT_ID
 
 A coordinator uses `run decide RUN_ID --event delegate --to WORKER_ID --reason-file FILE --revision N`. Add explicit `--context RECORD` references to grant generated micro plans within the coordinator's accessible context. It yields its turn after delegation; the graph returns control after worker results. Use `request_changes`, `accept`, or `fail` as appropriate.
 
-Workers return useful prose, not a Harness-mandated output schema. Provider JSON is a transport envelope; `run result` extracts the text. A direct task remains awaiting operator acceptance after successful exit.
+Workers return useful prose in their final reply. The supervisor consumes provider events in memory, stores that reply as a message to the owner and discards the transport. `run result` returns the delivered text. A cancelled or failed attempt may have a session reference and no reply. A direct task remains awaiting operator acceptance after successful exit.
 
 The integration coordinator can use `request_changes --to MODULE_COORDINATOR_ID` to reopen an accepted module, then yield. The module receives the correction with its original brief; the graph returns to integration after renewed acceptance. This preserves the execution deadline, attempt allowance, selections, and accumulated worker rounds. Final acceptance also requires resolution of dynamic assignments.
 
@@ -167,4 +167,4 @@ Session-start and post-tool hooks emit brief pending-message notices for managed
 
 For Codex and local ChatGPT, `setup --host codex` registers the hooks in `~/.codex/hooks.json` using the shared Harness launcher. Claude Code loads its bundled hook configuration. Hooks must also be reviewed and trusted in the native host. `SessionStart` provides global context for ordinary sessions; `PostToolUse` emits notices only for managed participants. Linked sessions can record local tool observations. Claude Code also supplies `PostToolUseFailure`. A hook can only deliver a warning when the host calls it.
 
-The hooks do not provide arbitrary mid-generation interruption, and cloud-orchestrated Work does not support them. For troubleshooting, verify discovery and trust in the host's hook settings, then inspect `run status`, bounded results, and the private supervisor log in the data root. Successful plugin installation alone does not prove hook discovery or execution.
+The hooks do not provide arbitrary mid-generation interruption, and cloud-orchestrated Work does not support them. For troubleshooting, verify discovery and trust in the host's hook settings, then inspect `run status`, `run result` and the referenced session in its host when authorized. Harness retains no raw provider logs for new runs. Successful plugin installation alone does not prove hook discovery or execution.

@@ -20,7 +20,7 @@ harness --json --environment storefront --work checkout memory search --query re
 | `resource` | `add`, `list`, `remove` scoped to an environment. Removing a binding does not delete its external resource. |
 | `record` | `read`, `write`, `delete`, `list`, `search`. |
 | `memory` | `capture`, `put`, `list`, `search`. Generic record tools provide reads and revision-aware deletion. |
-| `config` | `show`, `write`, `limits`. |
+| `config` | `show`, `write`, `limits`. Operators can register [managed adapters](adapters.md). |
 | [`session`](sessions.md) | `link`, `list`, `show`. |
 | [`telemetry`](sessions.md) | `record`, `summary`. |
 | [`eval`](evaluations.md) | `cases`, `prepare`, `repeat`, `show`, `record`, `list`, `compare`. |

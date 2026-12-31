@@ -10,18 +10,20 @@ Native agent coordination stays with the current host when its capabilities meet
 
 | Module | Ownership |
 | --- | --- |
-| `cli`, `presentation` | Argument and result contracts, concise human output, structured agent output. |
+| `main`, `presentation` | Argument and result contracts, concise human output, structured agent output. |
 | `config`, `setup` | Operational settings, idempotent storage preparation, owned host integration. |
-| `selection` | Validate and expose an agent's explicit model choice without choosing or ranking models. |
-| `files`, `context`, `memory` | Scoped resources and Markdown, optimistic revisions, textual retrieval. |
-| `database`, `access` | Operational transactions and managed participant identity/scope checks. |
+| `providers::Selection` | Validate and expose an agent's explicit model choice without choosing or ranking models. |
+| `files`, `context` | Scoped resources and Markdown, optimistic revisions, textual retrieval. |
+| `db`, `access` | Operational transactions and managed participant identity/scope checks. |
 | `workflows`, `runs`, `delegation` | Saved graphs, dynamic assignments, result visibility, decisions, ownership and shared limits. |
 | `sessions`, `telemetry` | Local references to native sessions, explicit ownership links, measured observations and coverage. |
 | `evaluations` | Frozen case snapshots, evidence-backed judgments and comparisons under matched conditions. |
 | `processes`, `providers` | Local supervision, process-group cleanup, CLI transport adapters. |
 | `messages`, `hooks` | Durable communication, receipts, lifecycle notification. |
 
-The runtime uses Python 3.11+ and its standard library. `bin/harness` locates an interpreter and executes the installed plugin directly. There is no runtime package installation, network server, ORM, or provider SDK.
+One Rust binary handles the CLI, hooks, supervisor and process guard. `bin/harness` bootstraps the locked build. The installed launcher points at the executable and the plugin resources. SQLite is bundled. There is no persistent service or provider SDK.
+
+The host owns transcripts and native continuation. An assignment stores a bounded brief, context references and the owner's model decision. An [adapter](adapters.md) streams events into memory. The first valid session identifier can be linked while work runs. The final reply becomes a message addressed to the owner. `run result` reads that message by attempt, so handoff and retrieval use one copy. Numeric usage, decisions, and receipts are operational evidence. The next owner can request a specific result without loading a conversation.
 
 Markdown is canonical for human records. Locks protect compare-and-replace updates; atomic filesystem replacement prevents partial documents. SQLite transactions protect operational reservations and decisions. Database transactions do not make external process creation atomic; launch intent, process identity, stdin release, and recovery handle that boundary explicitly.
 

@@ -5,7 +5,7 @@ description: Prepare or repair the local Harness installation and its host integ
 
 # Setup
 
-Harness is a local plugin with one shared CLI. Its executable is `bin/harness` at the plugin root, two directories above this skill. It needs Python 3.11+ and runs without pip dependencies. If the launcher cannot find Python, use an installed maintained interpreter through `HARNESS_PYTHON` or help install that prerequisite within the user's requested setup.
+Harness is a local plugin with one shared CLI. Its executable is `bin/harness` at the plugin root, two directories above this skill. Building the plugin needs Rust 1.89+, Cargo, a C compiler and the locked crates. Run setup first so hooks can use the compiled binary within host timeouts. When upgrading, keep the previous plugin available until its managed runs have finished.
 
 Run the plugin's `bin/harness setup --host HOST` with the target documented for the current host in [installation](../../docs/installation.md). Setup preserves unrelated host configuration, removes legacy Harness blocks from global instruction files, disables native memory for that host, and prepares `~/.harness/bin/harness`. Context comes from the session-start hook; setup does not create global instruction files. If removing a legacy block leaves only whitespace, setup removes that file. Host integration either registers the lifecycle hooks and returns `hook_file`, or uses the plugin's bundled hooks. No environment is created by setup.
 

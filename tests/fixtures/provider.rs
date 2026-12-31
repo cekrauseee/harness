@@ -1,0 +1,564 @@
+//! Stand-in for native CLIs and a user-configured adapter.
+use serde_json::{Value, json};
+use std::{
+    env, fs,
+    io::{self, Read, Write},
+    path::Path,
+    process::{self, Command, Stdio},
+    thread::sleep,
+    time::Duration,
+};
+
+fn text(value: &Value) -> &str {
+    value.as_str().unwrap()
+}
+
+fn items(value: &Value) -> &[Value] {
+    value.as_array().unwrap()
+}
+
+fn event(value: Value) {
+    println!("{value}");
+    io::stdout().flush().unwrap();
+}
+
+fn option<'a>(args: &'a [String], name: &str) -> &'a str {
+    args.windows(2)
+        .find(|pair| pair[0] == name)
+        .map(|pair| pair[1].as_str())
+        .unwrap_or_else(|| panic!("Missing {name} in {args:?}"))
+}
+
+fn main() {
+    let args: Vec<_> = env::args().collect();
+    let host = Path::new(&args[0]).file_name().unwrap().to_str().unwrap();
+    let has = |option: &str| args.iter().any(|arg| arg == option);
+    let ephemeral = match host {
+        "codex" => {
+            assert_eq!(option(&args, "--sandbox"), "danger-full-access");
+            assert_eq!(option(&args, "-a"), "never");
+            has("--ephemeral")
+        }
+        "claude" => {
+            assert!(has("--dangerously-skip-permissions") && has("-p"));
+            assert!(!has("--permission-mode") && !has("--allowedTools"));
+            assert_eq!(option(&args, "--permission-prompts"), "none");
+            has("--no-session-persistence")
+        }
+        "harness-fixture" => has("--ephemeral"),
+        _ => panic!("Expected fixture command codex or claude"),
+    };
+    if env::var_os("HARNESS_FIXTURE_EPHEMERAL").is_some() {
+        assert!(ephemeral, "Host did not receive the per-run opt-out");
+    }
+    if host == "harness-fixture" {
+        return adapter(&args, ephemeral);
+    }
+    let attempt = env::var("HARNESS_ATTEMPT").unwrap();
+    if !ephemeral {
+        let native = format!("{host}-{attempt}");
+        event(if host == "codex" {
+            json!({"type":"thread.started","thread_id":native})
+        } else {
+            json!({"type":"system","subtype":"init","session_id":native})
+        });
+    }
+    let mode = env::var("HARNESS_FIXTURE_MODE").unwrap();
+    if mode == "no-stdin" {
+        sleep(Duration::from_secs(90));
+    }
+    let mut brief = String::new();
+    io::stdin().read_to_string(&mut brief).unwrap();
+    if brief.is_empty() {
+        return;
+    }
+    let agent = Agent {
+        cli: env::var("HARNESS_FIXTURE_CLI").unwrap(),
+        run: env::var("HARNESS_RUN").unwrap(),
+        actor: env::var("HARNESS_ACTOR").unwrap(),
+        brief,
+        mode,
+    };
+    let mut result = "Fixture result verified.".to_string();
+    match agent.mode.as_str() {
+        "sleep" | "orphan" => descendant(agent.mode == "orphan"),
+        "cooperate" => agent.checkpoint(host),
+        "effect" => fs::write("executed_after_stop", "Provider received a prompt.").unwrap(),
+        "fail" => {
+            println!("Fixture failure");
+            process::exit(7);
+        }
+        "selection" => {
+            let (model, effort) = if host == "codex" {
+                let effort = args
+                    .iter()
+                    .find_map(|s| s.strip_prefix("model_reasoning_effort="))
+                    .unwrap();
+                (option(&args, "-m"), effort.trim_matches('"'))
+            } else {
+                (option(&args, "--model"), option(&args, "--effort"))
+            };
+            result = json!({"provider":host,"model":model,"effort":effort}).to_string();
+        }
+        mode if mode.starts_with("assign") => agent.assignments(),
+        mode if mode.starts_with("graph") => agent.graph(),
+        "reply" => {}
+        other => panic!("Unknown fixture mode {other}"),
+    }
+    let usage = json!({"input_tokens":10,"output_tokens":5});
+    // A private transport field must never appear in the durable result or telemetry.
+    event(json!({"type":"progress","payload":"fixture-private-transport-marker"}));
+    if host == "claude" {
+        event(json!({"type":"result","result":result,"usage":usage}));
+    } else {
+        event(json!({"type":"item.completed","item":{"type":"agent_message","text":result}}));
+        event(json!({"type":"turn.completed","usage":usage}));
+    }
+}
+
+fn adapter(args: &[String], ephemeral: bool) {
+    assert_eq!(env::var("HARNESS_HOST").unwrap(), "third");
+    assert_eq!(option(args, "--model"), "third-model");
+    assert_eq!(option(args, "--effort"), "low");
+    let mut prompt = String::new();
+    io::stdin().read_to_string(&mut prompt).unwrap();
+    assert!(prompt.contains("Inspect the custom adapter."));
+    if !ephemeral {
+        event(json!({"type":"session","id":"third-session"}));
+    }
+    event(json!({"type":"progress","payload":"fixture-private-transport-marker"}));
+    eprintln!("fixture-private-stderr-marker");
+    event(
+        json!({"type":"result","text":"Adapter result.","usage":{"input_tokens":3,"unrecognized":"fixture-private-usage-marker"}}),
+    );
+}
+
+fn descendant(orphan: bool) {
+    let mut child = Command::new("sleep").arg("90").spawn().unwrap();
+    fs::write("child.pid", child.id().to_string()).unwrap();
+    if orphan {
+        while !Path::new("release-provider").exists() {
+            sleep(Duration::from_millis(20));
+        }
+        // This case intentionally leaves a live child after its group leader exits.
+        process::exit(0);
+    }
+    child.wait().unwrap();
+}
+
+struct Agent {
+    cli: String,
+    run: String,
+    actor: String,
+    brief: String,
+    mode: String,
+}
+
+impl Agent {
+    fn request(&self, args: &[&str]) -> Value {
+        let result = Command::new(&self.cli)
+            .arg("--json")
+            .args(args)
+            .output()
+            .unwrap();
+        let response: Value = serde_json::from_slice(&result.stdout)
+            .unwrap_or_else(|_| panic!("Bad response to {args:?}: {result:?}"));
+        assert_eq!(response["ok"], result.status.success(), "{response}");
+        response
+    }
+
+    fn call(&self, args: &[&str]) -> Value {
+        let mut response = self.request(args);
+        assert_eq!(response["ok"], true, "{args:?}: {response}");
+        response["data"].take()
+    }
+
+    fn checkpoint(&self, host: &str) {
+        for _ in 0..80 {
+            let mut hook = Command::new(&self.cli)
+                .args(["hook", "--host", host])
+                .stdin(Stdio::piped())
+                .stdout(Stdio::piped())
+                .spawn()
+                .unwrap();
+            hook.stdin
+                .take()
+                .unwrap()
+                .write_all(br#"{"hook_event_name":"PostToolUse"}"#)
+                .unwrap();
+            let output = hook.wait_with_output().unwrap();
+            assert!(output.status.success());
+            let payload: Value = serde_json::from_slice(&output.stdout).unwrap();
+            let context = payload["hookSpecificOutput"]["additionalContext"]
+                .as_str()
+                .unwrap_or_default();
+            if Path::new("checkpoint").exists() {
+                assert!(!context.contains("Deadline approaching"));
+                return;
+            }
+            if context.contains("Deadline approaching") {
+                fs::write("checkpoint", context).unwrap();
+                return;
+            }
+            sleep(Duration::from_millis(120));
+        }
+        panic!("No deadline notice");
+    }
+
+    fn spawn(&self, title: &str, extra: &[&str], expected_error: Option<&str>) {
+        let task = format!("Work only on {title}");
+        let mut args = vec![
+            "run",
+            "spawn",
+            &self.run,
+            "--provider",
+            "claude",
+            "--model",
+            "fixture",
+            "--effort",
+            if extra.contains(&"--lead") {
+                "medium"
+            } else {
+                "low"
+            },
+            "--reason",
+            "This isolated check has explicit acceptance evidence.",
+            "--title",
+            title,
+            "--text",
+            &task,
+        ];
+        args.extend_from_slice(extra);
+        if let Some(code) = expected_error {
+            assert_eq!(self.request(&args)["error"]["code"], code);
+        } else {
+            self.call(&args);
+        }
+    }
+
+    fn assignments(&self) {
+        let state = self.call(&["run", "status", &self.run]);
+        let group = items(&state["participants"]);
+        let me = group.iter().find(|p| p["id"] == self.actor).unwrap();
+        let jobs = group
+            .iter()
+            .filter(|p| p["parent_id"] == self.actor)
+            .collect::<Vec<_>>();
+        let child = |name: &str| jobs.iter().copied().find(|p| p["title"] == name);
+        let id = |name: &str| text(&child(name).unwrap()["id"]);
+        let attempts = |source: &str| {
+            items(&state["attempts"])
+                .iter()
+                .filter(|a| a["participant_id"] == source)
+                .collect::<Vec<_>>()
+        };
+        assert!(self.brief.contains("attempt deadline"));
+        let run = self.run.as_str();
+        if self.mode == "assign-limit" {
+            self.spawn("over budget", &[], Some("budget_exhausted"));
+            return;
+        }
+        if self.mode == "assign-input" {
+            if me["role"] == "helper" {
+                if me["title"] == "reader" {
+                    assert_eq!(items(&me["after"]).len(), 1);
+                    let source = text(&me["after"][0]);
+                    let shared = attempts(source);
+                    assert_eq!(shared.len(), 1);
+                    let result = self.call(&["run", "result", run, source]);
+                    assert_eq!(result["attempt"], shared[0]["id"]);
+                    if self.brief.contains("Owner follow-up") {
+                        assert_eq!(
+                            result["attempt"],
+                            fs::read_to_string("original-attempt").unwrap()
+                        );
+                    } else {
+                        fs::write("original-attempt", text(&result["attempt"])).unwrap();
+                    }
+                }
+            } else if jobs.is_empty() {
+                self.spawn("source", &[], None);
+            } else if child("reader").is_none() {
+                self.spawn("reader", &["--after", id("source")], None);
+            } else {
+                for name in ["source", "reader"] {
+                    if attempts(id(name)).len() == 1 {
+                        self.call(&[
+                            "run",
+                            "revise",
+                            run,
+                            id(name),
+                            "--reason",
+                            "Confirm the initial observation.",
+                        ]);
+                        break;
+                    }
+                }
+            }
+            return;
+        }
+        if me["role"] == "helper" {
+            if self.mode == "assign-retry" || me["optional"] == true {
+                process::exit(7);
+            }
+            assert_eq!(me["read_only"], true);
+            assert!(self.brief.contains("This assignment is read-only"));
+            self.spawn("recursive", &[], Some("scope_denied"));
+            let denied = self.request(&[
+                "record",
+                "write",
+                "environments/app/memory/probe.md",
+                "--text",
+                "# Read-only probe.",
+            ]);
+            assert_eq!(denied["error"]["code"], "scope_denied");
+            if me["title"] == "compare" {
+                assert_eq!(group.len(), 2);
+                assert_eq!(items(&me["after"]).len(), 1);
+                let source = text(&me["after"][0]);
+                assert!(self.brief.contains(source));
+                assert_eq!(
+                    self.call(&["run", "result", run, source])["content"],
+                    "Fixture result verified."
+                );
+            } else {
+                assert_eq!(group.len(), 1);
+            }
+            return;
+        }
+        if self.mode == "assign-retry" {
+            if jobs.is_empty() {
+                self.spawn("required", &[], None);
+            } else {
+                for (action, code) in [("dismiss", "scope_denied"), ("retry", "budget_exhausted")] {
+                    assert_eq!(
+                        self.request(&[
+                            "run",
+                            action,
+                            run,
+                            id("required"),
+                            "--reason",
+                            "Check the limit."
+                        ])["error"]["code"],
+                        code
+                    );
+                }
+            }
+            return;
+        }
+        if me["role"] == "lead" {
+            if jobs.is_empty() {
+                self.spawn("inspect", &[], None);
+                self.spawn("verify", &[], None);
+            } else if child("compare").is_none() {
+                assert!(jobs.iter().all(|p| p["state"] == "complete"));
+                self.spawn(
+                    "invalid",
+                    &["--after", &self.actor],
+                    Some("invalid_dependency"),
+                );
+                self.spawn("compare", &["--after", id("inspect")], None);
+            } else {
+                assert_eq!(child("compare").unwrap()["state"], "complete");
+                if self.brief.contains("Owner follow-up") {
+                    assert!(self.brief.contains("Include adverse conditions."));
+                    fs::write("lead-revised", "").unwrap();
+                }
+            }
+            return;
+        }
+        assert_eq!(group.len(), 1 + jobs.len());
+        if jobs.is_empty() {
+            self.spawn("analysis", &["--lead", "--read-only"], None);
+            self.spawn("extra", &["--optional"], None);
+        } else if child("extra").unwrap()["state"] == "failed" {
+            assert_eq!(child("analysis").unwrap()["state"], "complete");
+            assert!(self.brief.contains(id("analysis")));
+            self.call(&[
+                "run",
+                "dismiss",
+                run,
+                id("extra"),
+                "--reason",
+                "No required evidence depends on it.",
+            ]);
+            self.call(&[
+                "run",
+                "revise",
+                run,
+                id("analysis"),
+                "--reason",
+                "Include adverse conditions.",
+            ]);
+        } else {
+            assert!(Path::new("lead-revised").exists());
+            assert_eq!(child("extra").unwrap()["state"], "dismissed");
+            let previous = attempts(&self.actor)
+                .into_iter()
+                .rfind(|a| !a["ended"].is_null())
+                .unwrap();
+            assert!(self.brief.contains(text(&previous["id"])));
+            assert_eq!(
+                self.call(&[
+                    "run",
+                    "result",
+                    run,
+                    &self.actor,
+                    "--attempt",
+                    text(&previous["id"])
+                ])["state"],
+                "complete"
+            );
+        }
+    }
+
+    fn graph(&self) {
+        let run = self.run.as_str();
+        for retry in 0..8 {
+            let state = self.call(&["run", "status", run]);
+            let group = items(&state["participants"]);
+            let me = group.iter().find(|p| p["id"] == self.actor).unwrap();
+            let role = text(&me["role"]);
+            let revision = state["revision"].as_u64().unwrap();
+            let (event, to) = match role {
+                "helper" => {
+                    if self.mode == "graph-helper-retry" && !Path::new("helper-attempted").exists()
+                    {
+                        fs::write("helper-attempted", "").unwrap();
+                        process::exit(7);
+                    }
+                    sleep(Duration::from_secs(1));
+                    return;
+                }
+                "worker" => {
+                    if self.mode == "graph-resume" && !Path::new("allow-worker").exists() {
+                        fs::write("worker-started", "").unwrap();
+                        sleep(Duration::from_secs(90));
+                    }
+                    let stale = self.mode == "graph-race" && retry == 0;
+                    let denied = self.request(&[
+                        "run",
+                        "decide",
+                        run,
+                        "--event",
+                        "accept",
+                        "--reason",
+                        "Worker cannot accept",
+                        "--revision",
+                        &(revision - u64::from(stale)).to_string(),
+                    ]);
+                    if denied["error"]["code"] == "conflict" {
+                        continue;
+                    }
+                    assert_eq!(denied["error"]["code"], "scope_denied", "{denied}");
+                    return;
+                }
+                "integration" => {
+                    let worker = group.iter().find(|p| p["role"] == "worker").unwrap();
+                    let coordinator = group
+                        .iter()
+                        .find(|p| p["role"] == "coordinator" && p["module"] == worker["module"])
+                        .unwrap();
+                    let helper = group.iter().find(|p| p["role"] == "helper");
+                    if worker["rounds"].as_u64().unwrap() < 3 {
+                        ("request_changes", Some(text(&coordinator["id"])))
+                    } else if matches!(self.mode.as_str(), "graph-helpers" | "graph-helper-retry")
+                        && helper.is_none()
+                    {
+                        self.call(&[
+                            "run",
+                            "spawn",
+                            run,
+                            "--provider",
+                            "claude",
+                            "--model",
+                            "fixture-helper",
+                            "--effort",
+                            "low",
+                            "--reason",
+                            "A bounded economical check with a clear fixture result.",
+                            "--read-only",
+                            "--text",
+                            "Check the integrated result.",
+                        ]);
+                        let fresh = self.call(&["run", "status", run]);
+                        let denied = self.request(&[
+                            "run",
+                            "decide",
+                            run,
+                            "--event",
+                            "accept",
+                            "--reason",
+                            "Premature acceptance.",
+                            "--revision",
+                            &fresh["revision"].to_string(),
+                        ]);
+                        assert!(
+                            matches!(
+                                denied["error"]["code"].as_str(),
+                                Some("invalid_state" | "conflict")
+                            ),
+                            "{denied}"
+                        );
+                        return;
+                    } else if let Some(failed) = helper
+                        .filter(|p| self.mode == "graph-helper-retry" && p["state"] == "failed")
+                    {
+                        self.call(&[
+                            "run",
+                            "retry",
+                            run,
+                            text(&failed["id"]),
+                            "--reason",
+                            "The fixture's transient failure is resolved.",
+                        ]);
+                        return;
+                    } else {
+                        ("accept", None)
+                    }
+                }
+                "coordinator" => {
+                    let worker = group
+                        .iter()
+                        .find(|p| p["role"] == "worker" && p["module"] == me["module"])
+                        .unwrap();
+                    let id = Some(text(&worker["id"]));
+                    let correction = worker["rounds"] == 1
+                        || (worker["rounds"] == 2
+                            && self.brief.contains("## Integration correction"));
+                    match text(&worker["state"]) {
+                        "idle" => ("delegate", id),
+                        "failed" | "interrupted" => ("request_changes", id),
+                        "complete" if correction => ("request_changes", id),
+                        _ => ("accept", None),
+                    }
+                }
+                _ => panic!("Unknown graph role {role}"),
+            };
+            let revision = revision.to_string();
+            let mut args = vec![
+                "run",
+                "decide",
+                run,
+                "--event",
+                event,
+                "--reason",
+                "Implement and verify the assigned behavior.",
+                "--revision",
+                &revision,
+            ];
+            if let Some(target) = to {
+                args.extend(["--to", target]);
+            }
+            let decision = self.request(&args);
+            if decision["ok"] == true {
+                if self.mode == "graph-race" && event == "delegate" {
+                    sleep(Duration::from_secs(2));
+                }
+                return;
+            }
+            assert_eq!(decision["error"]["code"], "conflict", "{decision}");
+        }
+        panic!("Fixture decision conflict did not resolve");
+    }
+}

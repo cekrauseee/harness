@@ -8,7 +8,7 @@ Session context → Focused skills → One local CLI
                                   └── SQLite: session references, observations and managed runs
 ```
 
-The primary agent decides which questions need an isolated context, delegates to a single agent or a lead with its own team, and verifies the combined result. Tools handle recurring operations, preserve evidence and bound managed processes.
+The primary agent decides which questions need an isolated context, delegates to a single agent or a lead with its own team, and verifies the combined result. The host owns conversation history and resumption. Harness links native sessions, delivers assignments and final replies, and keeps local measurements and [evaluation cases](docs/evaluations.md). [Runtime adapters](docs/adapters.md) let another host join the same process.
 
 Harness keeps durable knowledge outside application repositories. Environments group resources; work records preserve continuity without requiring a plan or lifecycle. Memory separates permissive capture from agent-led synthesis. Agent coordination prefers the current host's native tools; Harness-managed execution covers cross-host work and missing native capabilities with explicit model choices and finite limits. Session hooks supply context without adding instructions to the host's global files.
 
@@ -30,7 +30,7 @@ claude plugin marketplace add cekrauseee/marketplace
 claude plugin install harness@marketplace
 ```
 
-Requires macOS or Linux and Python 3.11+. The plugin has no Python package dependencies. Provider CLIs are optional until a workflow uses them and require their own authentication. This is a local marketplace plugin, not a claim of listing in the universal public directory. Cloud-orchestrated ChatGPT Work cannot run these local hooks.
+On macOS or Linux, run the setup skill after installation. The first build needs Rust 1.89+, Cargo, a C compiler for bundled SQLite and access to the locked dependencies. Subsequent commands use the compiled binary. Provider CLIs are optional until a workflow uses them and require their own authentication. This is a local marketplace plugin, not a claim of listing in the universal public directory. Cloud-orchestrated ChatGPT Work cannot run these local hooks.
 
 See [installation](docs/installation.md) for setup, supported surfaces, updates, and prerequisites.
 

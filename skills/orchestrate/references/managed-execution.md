@@ -4,7 +4,7 @@ Use this path for an existing managed assignment, an explicit user request for H
 
 ## Give the owner room to decide
 
-Start an authorized task with `run start`. For a single economical attempt use `--autonomous`. Include `--provider`, `--model`, `--effort` and a short `--reason` for each new selection. Use `--read-only` when no context writes are needed. Native history is enabled for new runs unless the operator requests `--ephemeral`.
+Start an authorized task with `run start`. For a single economical attempt use `--autonomous`. Include `--provider`, `--model`, `--effort` and a short `--reason` for each new selection. Use `--read-only` when no context writes are needed. Native history is enabled for new runs unless the operator requests `--ephemeral`. A [registered adapter](../../../docs/adapters.md) can provide another host. Prefer the smallest useful brief and return only evidence intended for the owner. The native host retains the conversation.
 
 Inspect `run status` for deadlines, remaining launches, retries, assignments and attempts. Each managed turn consumes a launch, including the owner's return. Plan for handoffs before committing the remaining allowance.
 
