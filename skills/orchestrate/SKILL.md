@@ -7,11 +7,11 @@ description: Assign work to agents, choose models and effort, steer owners and j
 
 ## Assign an outcome
 
-The primary delegates all feasible separable execution by default. For a small task, the primary can lead one worker through investigation, changes, checks and authorized delivery. A leaf executes directly.
+By default, the primary delegates all feasible separable work for each requested outcome, from investigation through verification, corrections and authorized delivery. One worker can cover several outcomes. A leaf executes directly.
 
-Build larger graphs around coherent outcomes. Each lead makes local decisions, integrates evidence and may own a subgraph within its mandate. Skip layers that only relay messages. Split when concurrency or independent judgment justifies the coordination. Give each shared surface one writer and pass verified inputs to dependent owners.
+Split when concurrency or independent judgment justifies the coordination. Each lead makes local decisions, integrates evidence and may own a subgraph within its mandate. Skip layers that only relay messages. Give each shared surface one writer and pass verified inputs to dependent owners.
 
-Write a focused brief with the outcome, relevant inputs, interfaces, permitted writes, limits, expected evidence and who accepts the result. Specify whether further delegation is allowed. Preserve the user's language and constraints without forwarding the raw prompt.
+Brief the owner on the outcome, inputs, interfaces, permitted writes, limits, expected evidence and who accepts it. Specify delegation authority. Preserve the user's language and constraints without forwarding the raw prompt.
 
 ## Choose a model and execution mechanism
 
@@ -34,12 +34,12 @@ Use the executing host's permission channel. State the operation, destination, c
 
 ## Steer and accept
 
-Send changed requirements to affected owners. Preserve valid work and avoid repeating checks or seeking fresh approval for authorized steps.
+When reports arrive or scope changes, check who owns the remaining work. A diagnosis may leave verification unassigned. Within your authority, extend a suitable assignment or delegate uncovered work separately. Update affected owners. Preserve valid results and approvals for unchanged steps.
 
-When work stalls or needs repeated correction, challenge the suspected cause and test the smallest authorized adjustment. Compare quality and cost before expanding it. Use [audit](../audit/SKILL.md) for deeper diagnosis and [deliberate](../deliberate/SKILL.md) when independent judgment could settle a consequential tradeoff.
+For repeated corrections or delays, challenge the suspected cause. Test the smallest authorized adjustment and compare quality and cost before expanding it. Use [audit](../audit/SKILL.md) for deeper diagnosis and [deliberate](../deliberate/SKILL.md) when independent judgment could settle a consequential tradeoff.
 
-Send actionable evidence early while an active owner can still steer. Messages cannot wake a yielded managed owner. When repetition risks waste, assign a small first batch and return findings at the handoff before repeating the approach. Use direct observations during the attempt. Final usage comes later. Ask the operator for telemetry or evaluations when needed.
+Send actionable evidence while an active owner can steer. Messages cannot wake a yielded managed owner. When repetition risks waste, assign a small first batch and return findings before continuing. Use direct observations during the attempt. Final usage comes later. Ask the operator for telemetry or evaluations when needed.
 
 Check actual effects before retrying a failure. Retry only when a change or new evidence justifies it. Near a deadline, save evidence, active effects, remaining decisions and their owners. Return unresolved work before limits expire.
 
-Compare the evidence with the whole contract, especially across interfaces. Resolve conflicts and return missing checks or corrections to the responsible owner. Explain your own conclusion, decisive evidence and remaining limitations.
+Check evidence for each outcome and across interfaces. Return missing checks and corrections to the responsible owner. Resolve conflicts and make your own acceptance decision.

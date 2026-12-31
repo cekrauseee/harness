@@ -21,6 +21,8 @@ Reproduce the failure on the baseline before claiming a fix. Use `eval repeat TR
 
 ## Compare outcomes
 
+For [delegation](../../docs/evaluations.md#assess-delegation), trace each requested outcome through execution, corrections and acceptance. A single assignment can cover the whole task or just an initial lookup.
+
 For measured comparisons, [attribute](../../docs/evaluations.md#attribute-work-precisely) settled runs or exact native turns once. Count coordination, corrections, retries and failed work. Separate judging costs. Measure elapsed time across parallel branches. Mark incomplete coverage with `--partial` and leave missing prices unknown.
 
 Use `eval compare BASELINE CANDIDATE --brief` on matched groups. Report sample sizes, passes, regressions, time to acceptance, cost per pass with and without judging, coverage and tradeoffs. Inspect detailed counters to explain differences. Incomplete prices cannot prove savings.

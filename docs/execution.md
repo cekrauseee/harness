@@ -2,7 +2,7 @@
 
 The top-level primary collaborates with the user, owns technical decisions and defines acceptance criteria and interfaces. It turns the request into focused assignments, steers owners as requirements change and judges the combined evidence before explaining the outcome.
 
-The default [delegation graph](../skills/orchestrate/SKILL.md) can be as small as the primary leading one worker. This describes responsibility. The evaluation report classifies the observed execution separately. The primary delegates all separable execution, even small tasks. One worker can investigate, implement, check, correct and deliver within authorization. Add a lead when a coherent part needs its own decisions and integration. That lead can own a subgraph. If restrictions, capabilities or limits prevent delegation, explain the constraint and perform only the necessary authorized steps directly.
+The primary [delegates separable execution](../skills/orchestrate/SKILL.md) for each requested outcome, even on small tasks. One worker can investigate, implement, check, correct and deliver several related outcomes within authorization. Split independent work when the benefit justifies coordination. Add a lead when a coherent part needs its own decisions and integration. If restrictions, capabilities or limits prevent delegation, explain the constraint and perform only the necessary authorized steps directly.
 
 Work can be continuous across sessions and execution mechanisms. Use the current host's native agent tools whenever they support the assignment's required model, effort, context, permissions, and lifecycle. Harness-managed execution is an exception for a concrete required capability unavailable natively or an explicit user request for that runtime. State the capability gap or explicit runtime request before choosing managed execution. Different compatible models, a graph, or Harness context records do not themselves require external execution. Choose from the session's actual tools and supported controls; denied permission must not be bypassed through another runtime.
 
@@ -16,11 +16,13 @@ An [assigned owner](../skills/orchestrate/SKILL.md#scope-ownership) conducts exe
 
 Escalation carries the specific issue that exceeds the assignment's scope, authority, or capabilities. The owner retains responsibility for the rest. Progress reports, help requests, failures, and waiting do not transfer ownership. Reassignment requires explicit authorization and a handoff that reconciles active work. The user's stop and execution limits take precedence.
 
+For example, a user asks why a checkout slowed down and whether a patch preserves discounts. A worker locates the slow query. That finding leaves both the timing of the fix and the discount behavior to verify. Extend the assignment to measure the patched checkout and check discounted totals, or assign an independent check where useful. If only the primary can see production timings, it can supply an authorized aggregate and leave the fixture checks with the worker. The primary compares the evidence and answers both questions, including any uncertainty about the live result.
+
 ## Adjust work as evidence arrives
 
 Watch for repeated effort, delays and quality risks that affect the current priority. Test a competing explanation before changing course. Try the smallest authorized adjustment and compare quality and cost before continuing. When a consequential tradeoff remains open, [deliberate](../skills/deliberate/SKILL.md) with authorized peers if independent views could change the decision. The owner decides or escalates the unresolved question when further discussion stops helping or the agreed limit is reached.
 
-For example, a worker notices repeated reads of a checkout trace. If the input is stable, try reusing a summary on one case. Compare findings against the source and measure elapsed time and reads. Send actionable evidence to an active owner while it can still change the remaining work.
+When a trace takes several reads, check which pages and revisions each read returned. Reuse a verified result within its original scope while it remains available, current and authorized. A changed revision or an incomplete page can require another read. Compare findings against the source and measure elapsed time and reads. Send actionable evidence to an active owner while it can still change the remaining work.
 
 An ordinary message cannot wake a managed owner that has yielded. When repetition could be costly, assign a small initial batch and return findings at the handoff. The owner can adjust the remainder once the group settles. Native scheduling stays with the host.
 

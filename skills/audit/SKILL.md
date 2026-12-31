@@ -9,7 +9,9 @@ Identify the outcome to preserve and the smallest representative scope. An audit
 
 ## Adjust work in progress
 
-When [observations](../session/SKILL.md#interpret-observations) suggest material waste or lost quality, consider what could improve the remaining task. If worthwhile, try a small reversible adjustment within existing authority, such as reusing a verified result.
+When [observations](../session/SKILL.md#interpret-observations) suggest material waste or lost quality, try a small reversible adjustment within your authority if it can still help.
+
+For repeated reads, distinguish pagination, truncated replies and freshness checks from duplication. Reuse retained content only when permissions still allow it and the scope, revision and requested range match.
 
 Alert your direct owner to material findings while they are active. If direction, commitments, authority or resource allocation must change, preserve the evidence and ask the owner to decide that point before repeating costly work. A [message](../../docs/execution.md#messages-and-hooks) cannot wake a yielded managed owner. Return the request in the assignment result.
 
@@ -19,7 +21,7 @@ Compare the same signal before and after the adjustment at the next opportunity.
 
 Establish a baseline from the actual execution path, project measurements or [session observations](../session/SKILL.md). Check frequency, time window and coverage. Distinguish elapsed time, compute, model usage and human waiting. Account for overlap, failures, retries, review and corrections through acceptance. Token counts alone cannot establish a bill.
 
-- **Agents** — Trace repeated searches, context loads, large handoffs, idle time and costly repairs. Identify stable operations a tool could handle.
+- **Agents** — Trace who investigated, verified and corrected each outcome. Check why the primary retained work, including access limits and independent judgment. Look for repeated searches and context loads, large handoffs, idle time, costly repairs and stable operations a tool could handle.
 - **Application** — Measure a representative path and a difficult case such as cold start, large inputs or interruption before proposing caching, batching or concurrency. Use actual CPU and memory measurements where available.
 - **CI and tests** — Separate queue, setup, execution and critical path. Check duplicate triggers and cache invalidation. Repeat suspect tests under controlled conditions. Inspect regressions caught and protect unique coverage.
 - **Removal candidates** — Trace entry points, configuration, public interfaces, builds and downstream consumers. Check actual code and recent activity before calling an issue or PR stale. Recheck before any authorized external update.

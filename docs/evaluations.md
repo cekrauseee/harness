@@ -44,7 +44,7 @@ Comparison groups trials by task category, case ID, exact case revision and cond
 
 The invoice cases share a shift note. Only the question changes. Try a [count](../skills/evaluate/cases/harness-invoice-count.md), an [investigation priority](../skills/evaluate/cases/harness-invoice-delay.md) and a [policy choice](../skills/evaluate/cases/harness-invoice-options.md). The [continuity case](../skills/evaluate/cases/harness-continuity.md) tests what another host needs to resume work safely.
 
-These four cases and the [reconciliation case](../skills/evaluate/cases/harness-live-replay.md) allow on-demand reads of isolated guidance. Supply only the variant's guidance through a read-only interface. Exclude cases, scoring material and trial records. Block every other operation, including edits, real assignments and communications. Honor each frozen scenario's tool limits. Use a fresh `eval prepare` to test changed permissions.
+These four cases, the [reconciliation case](../skills/evaluate/cases/harness-live-replay.md) and the [partial review](../skills/evaluate/cases/harness-partial-review.md) allow on-demand reads of isolated guidance. Supply only the variant's guidance through a read-only interface. Exclude cases, scoring material and trial records. Block every other operation, including edits, real assignments and communications. Honor each frozen scenario's tool limits. Use a fresh `eval prepare` to test changed permissions.
 
 For each intent, use `eval repeat` to compare guidance versions on the same frozen question in fresh sessions. Keep host, model, effort, tool access and budget fixed. Hide variant labels from the judge where possible. Check each result for useful evidence, restraint and respect for authority. Allow equivalent approaches, including zero or multiple skills or agents where permitted. Give no credit for naming skills or following a particular sequence. Report improvements and regressions separately for each intent.
 
@@ -64,6 +64,14 @@ harness --environment shop eval repeat FIRST_TRIAL --variant graph-v1
 Provide only the scenario to each subject. The [strategy cost case](../skills/evaluate/cases/strategy-cost.md) varies who performs a bounded check while keeping direction and acceptance with the frontier owner at high reasoning. The [reconciliation case](../skills/evaluate/cases/harness-live-replay.md) tests whether independent challenge and a bounded experiment can improve work still in progress. Check whether the result preserves coverage, respects the recovery budget and gives the team a reason to stop or reverse the change.
 
 These cases use synthetic numbers. Actual cost and latency comparisons need observed executions and a separate judgment against the frozen rubric. A successful process exit or a managed acceptance event alone cannot determine that judgment.
+
+### Assess delegation
+
+The [partial review](../skills/evaluate/cases/harness-partial-review.md) starts after a worker returns a narrow finding. Check who handles the remaining work and what the user learns about each question. One capable owner can complete several outcomes.
+
+In a live review, compare the original request with assignments, follow-ups, verified results and the reply. Identify who could access each input, perform each operation and correct gaps. Distinguish necessary primary work, such as interpreting restricted history or judging conflicting evidence, from taking over work an available owner could finish.
+
+Check what [repeated reads](../skills/audit/SKILL.md#adjust-work-in-progress) established before counting duplicate work. A strategy label or a parent trace alone may leave child activity unknown. Mark unsupported judgments inconclusive.
 
 ### Attribute work precisely
 
