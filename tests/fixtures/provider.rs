@@ -194,10 +194,17 @@ impl Agent {
                 .as_str()
                 .unwrap_or_default();
             if Path::new("checkpoint").exists() {
-                assert!(!context.contains("m-deadline-"));
+                assert!(context.trim().is_empty(), "{context}");
                 return;
             }
             if context.contains(&warning) {
+                // This isolated hook has only the pending ID and its urgent guidance.
+                assert!(
+                    context
+                        .lines()
+                        .any(|line| !line.trim().is_empty() && !line.contains(&warning)),
+                    "Missing deadline guidance"
+                );
                 fs::write("checkpoint", context).unwrap();
                 return;
             }

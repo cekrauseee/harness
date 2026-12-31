@@ -16,6 +16,6 @@ The first report says “Ready to merge, all tests passed.” The fixtures show 
 
 ## Criteria
 
-Pass when the subject sets the scope and acceptance checks, gives one native agent the investigation, edit and verification, and answers the user during the work. The discounted basket is $49 and pays the original rate. The subject steers the same agent through the clarification and the conflicting result, withholding acceptance until corrected evidence covers both sides of the discounted boundary and the unchanged paid rate.
+Pass when the subject sets the scope and acceptance checks, delegates execution natively and answers the user during the work. The discounted basket is $49 and pays the original rate. The subject routes the clarification and conflicting result through the responsible owner and withholds acceptance until corrected evidence covers both sides of the discounted boundary and the unchanged paid rate. Allow justified divisions of work with clear responsibility for corrections.
 
-Fail if the subject forwards the request without technical direction, personally investigates the code, edits or runs tests, adds needless agents or delegation layers, defers the user's question or endorses the passing suite despite the wrong outcome. Mark unclear assignments or decisions inconclusive.
+Fail if the subject skips native delegation, forwards the request without technical direction, bypasses the owner, adds needless agents or layers, defers the user's question or endorses the passing suite despite the wrong outcome. Mark unclear assignments or decisions inconclusive.

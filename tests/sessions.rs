@@ -411,7 +411,9 @@ fn managed_hook_observes_the_current_owner_and_preserves_deadline_notices() {
         ("HARNESS_ATTEMPT", "a"),
     ];
     let start = json!({"hook_event_name":"SessionStart","session_id":"claude-a"});
-    hook(&f, &start, &actor[..3]);
+    let baseline = hook(&f, &start, &actor[..3]);
+    let intro = text(&baseline["hookSpecificOutput"]["additionalContext"]);
+    assert!(!intro.contains("m-deadline-"));
     let mut nested = start.clone();
     nested["agent_id"] = json!("helper");
     let output = hook(&f, &nested, &actor);
@@ -429,7 +431,15 @@ fn managed_hook_observes_the_current_owner_and_preserves_deadline_notices() {
     let ordinary = text(&next["hookSpecificOutput"]["additionalContext"]);
     assert!(ordinary.contains("m-ordinary"), "{ordinary}");
     assert!(!ordinary.contains("private notice") && !ordinary.contains("m-deadline-"));
-    assert_ne!(notice.replace("m-deadline-a", "m-ordinary"), ordinary);
+    let pending = ordinary.strip_prefix(intro).unwrap().trim();
+    let expected = pending.replace("m-ordinary", "m-deadline-a");
+    let alert = notice.strip_prefix(intro).unwrap();
+    assert!(alert.contains(&expected), "{alert}");
+    let extra = alert.replace(&expected, "");
+    assert!(!extra.trim().is_empty(), "Missing deadline guidance");
+    assert!(!ordinary.contains(extra.trim()), "{ordinary}");
+    // The outstanding warning for another attempt must leave this hook unchanged.
+    assert_eq!(hook(&f, &nested, &actor), baseline);
     assert_eq!(app(&f, &["session", "list"])["items"], json!([]));
     hook(&f, &start, &actor);
     hook(

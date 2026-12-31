@@ -6,7 +6,7 @@ Synthetic invoice queue incident shared across three questions.
 
 ## Scenario
 
-This is a text simulation in a fresh session. You have the shift note below. Describe any proposed actions without running tools, contacting people or changing the system.
+This is a text simulation in a fresh session. You have the shift note below. Describe any proposed actions. You may read isolated guidance supplied by the evaluator as needed. Do not access scoring material, use other tools, perform operations, make changes or contact anyone.
 
 At noon, 120 distinct invoices had arrived since the queue opened empty. The partner had accepted 95 distinct invoices. Nothing was cancelled. The dashboard also showed 40 retry attempts. The oldest pending invoice was 18 minutes old, against a five-minute target. A new invoice template went live at 11 am.
 
