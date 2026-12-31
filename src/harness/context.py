@@ -14,9 +14,10 @@ from .files import identifier, inside, locked, put_document, read_json, revision
 
 def environment_id(home, value=None, actor=None):
     value = value or (actor.run["environment"] if actor else os.environ.get("HARNESS_ENVIRONMENT"))
-    require(
-        bool(value), "missing_environment", "Select an environment explicitly with --environment."
-    )
+    if not value:
+        raise HarnessError(
+            "missing_environment", "Select an environment explicitly with --environment."
+        )
     identifier(value)
     if actor:
         require(
@@ -34,7 +35,8 @@ def environment_id(home, value=None, actor=None):
 
 def work_id(home, environment, value=None, actor=None):
     value = value or (actor.run["work"] if actor else os.environ.get("HARNESS_WORK"))
-    require(bool(value), "missing_work", "Select a work record with --work.")
+    if not value:
+        raise HarnessError("missing_work", "Select a work record with --work.")
     identifier(value)
     if actor:
         require(
@@ -161,7 +163,7 @@ def resources(
             }
         return {"resources": data}
     operator_only(actor)
-    identifier(name)
+    name = identifier(name or "")
     with locked(home.path, str(path)):
         data = read_json(path, {})
         if operation == "remove":
@@ -173,7 +175,8 @@ def resources(
                 "invalid_resource",
                 "Unsupported resource kind.",
             )
-            require(bool(location), "invalid_resource", "A resource needs a location.")
+            if not location:
+                raise HarnessError("invalid_resource", "A resource needs a location.")
             if kind in ("directory", "repository", "worktree"):
                 location = str(Path(location).expanduser().resolve())
                 require(

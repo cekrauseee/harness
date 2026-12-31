@@ -1,6 +1,6 @@
 # Contributing
 
-Use Python 3.11+ on macOS or Linux. The checkout runs directly:
+Use Python 3.11+ on macOS or Linux. The checkout runs directly.
 
 ```sh
 ./bin/harness --help
@@ -9,6 +9,18 @@ python3 -m unittest discover -s tests -v
 ```
 
 Select a maintained interpreter with `HARNESS_PYTHON` for the launcher when needed. Run the tests with that interpreter as well. No package dependencies or provider credentials are required for the deterministic test suite.
+
+## Verification
+
+Run the same checks as CI in a virtual environment. Only development checks require Ruff and ty.
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r scripts/check-requirements.txt
+.venv/bin/python scripts/check.py
+```
+
+The command checks formatting, lint, types, deprecated API usage, package references, the test suite, doctor and local diff whitespace. It does not rewrite sources. Process supervision tests need access to `ps` on the test machine. CI checks pull requests, pushes to `main` and version tags on macOS and Ubuntu with Python 3.11 and 3.14.
 
 Tests use temporary data roots and fake provider executables. They exercise observable CLI flows and critical concurrency, authority, cancellation, budget, and recovery contracts. They do not call real models. Keep real provider smoke checks minimal and explicitly separate from this suite.
 

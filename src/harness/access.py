@@ -8,7 +8,7 @@ import json
 import os
 
 from .database import connect
-from .errors import require
+from .errors import HarnessError, require
 
 
 def digest(secret: str) -> str:
@@ -28,8 +28,9 @@ class Actor:
         ]
         if not any(values):
             return None
-        require(all(values), "invalid_identity", "Managed execution identity is incomplete.")
         run_id, actor_id, token = values
+        if not (run_id and actor_id and token):
+            raise HarnessError("invalid_identity", "Managed execution identity is incomplete.")
         with connect(home) as db:
             participant = db.execute(
                 "SELECT * FROM participants WHERE id=? AND run_id=?", (actor_id, run_id)
