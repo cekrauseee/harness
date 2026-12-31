@@ -325,10 +325,10 @@ fn trials(home: &Home, directory: &str) -> Result<impl Iterator<Item = Result<Tr
 // Serialize comparison-set updates so two concurrent judgments cannot count the
 // same measured run or turn as independent evidence.
 fn ensure_fresh(home: &Home, path: &str, inputs: &Inputs, snapshot: &Snapshot) -> Result<()> {
-    let refs = snapshot.references();
-    if refs.is_empty() {
+    if snapshot.observations.is_empty() {
         return Ok(());
     }
+    let refs = snapshot.references();
     for data in trials(home, path)? {
         let prior = data?;
         if prior.inputs.case == inputs.case

@@ -82,7 +82,8 @@ impl Group {
         if let Some(strategy) = snapshot.strategy {
             *self.strategies.entry(strategy).or_default() += 1;
         }
-        self.partial += usize::from(snapshot.partial);
+        let partial = snapshot.incomplete();
+        self.partial += usize::from(partial);
         self.retries.add(snapshot.retries);
         self.corrections.add(snapshot.corrections);
         self.elapsed_ms.add(snapshot.elapsed_ms);
@@ -92,8 +93,8 @@ impl Group {
 
         let mut execution = false;
         let mut evaluation = false;
-        let mut priced = !snapshot.partial;
-        let mut evaluator_priced = !snapshot.partial;
+        let mut priced = !partial;
+        let mut evaluator_priced = !partial;
         for s in snapshot.observations {
             let row = json!({"duration_ms":s.duration_ms, "state":s.outcome, "outcome":s.outcome});
             let known = s.usage["cost_usd"].is_number();

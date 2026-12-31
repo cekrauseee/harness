@@ -97,16 +97,49 @@ pub(super) struct Snapshot {
     pub observations: Vec<Sample>,
 }
 
+#[derive(Default)]
+pub(super) struct References<'a> {
+    runs: HashSet<&'a str>,
+    managed_sessions: HashSet<&'a str>,
+    turns: HashSet<(&'a str, &'a str)>,
+}
+
+impl References<'_> {
+    // A managed attempt has no native event ID to distinguish overlapping work.
+    // Two native observations in one session still have distinct event IDs.
+    pub fn is_disjoint(&self, other: &Self) -> bool {
+        let separate =
+            |a: &Self, b: &Self| a.turns.iter().all(|(s, _)| !b.managed_sessions.contains(s));
+        self.runs.is_disjoint(&other.runs)
+            && self.turns.is_disjoint(&other.turns)
+            && separate(self, other)
+            && separate(other, self)
+    }
+}
+
 impl Snapshot {
-    /// The same measured work must not masquerade as two independent repetitions.
-    pub fn references(&self) -> HashSet<String> {
-        self.observations
-            .iter()
-            .map(|sample| match &sample.origin {
-                Origin::Managed { run, .. } => format!("run/{run}"),
-                Origin::Native { session, event } => format!("turn/{session}/{event}"),
-            })
-            .collect()
+    pub fn references(&self) -> References<'_> {
+        let mut refs = References::default();
+        for sample in &self.observations {
+            match &sample.origin {
+                Origin::Managed { run, session, .. } => {
+                    refs.runs.insert(run);
+                    refs.managed_sessions.extend(session.as_deref());
+                }
+                Origin::Native { session, event } => {
+                    refs.turns.insert((session, event));
+                }
+            }
+        }
+        refs
+    }
+
+    pub fn incomplete(&self) -> bool {
+        let observed = |role| self.observations.iter().any(|sample| sample.role == role);
+        self.partial
+            || !observed(Role::Execution)
+            || (matches!(self.strategy, Some(Strategy::Delegated | Strategy::Graph))
+                && !observed(Role::Coordination))
     }
 }
 
@@ -336,14 +369,7 @@ impl Sources {
         if let Some(strategy) = self.strategy {
             snapshot.strategy = Some(strategy);
         }
-        // One owner's turn cannot time or price a multi-agent assignment.
-        if self.run.is_empty()
-            && (self.turn.is_empty()
-                || (native == 1
-                    && matches!(self.strategy, Some(Strategy::Delegated | Strategy::Graph))))
-        {
-            snapshot.partial = true;
-        }
+        snapshot.partial = snapshot.incomplete();
         if executions != 1 || snapshot.partial {
             snapshot.elapsed_ms = None;
         }

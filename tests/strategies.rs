@@ -16,9 +16,9 @@ fn eval(f: &Fixture, args: &[&str]) -> Value {
     Fixture::execute(app(f).arg("eval").args(args))
 }
 
-fn session(f: &Fixture, name: &str) -> String {
+fn session(f: &Fixture, host: &str, name: &str) -> String {
     let linked =
-        Fixture::execute(app(f).args(["session", "link", "--host", "codex", "--native-id", name]));
+        Fixture::execute(app(f).args(["session", "link", "--host", host, "--native-id", name]));
     text(&linked["session"]["id"]).to_owned()
 }
 
@@ -78,7 +78,7 @@ fn row<'a>(report: &'a Value, variant: &str) -> &'a Value {
 #[test]
 fn compare_charges_all_judged_work_and_separates_evaluation_from_execution() {
     let f = Fixture::new();
-    let s = session(&f, "experiment");
+    let s = session(&f, "codex", "experiment");
     let original = prepare(&f, "solo", &["--category", "routing"]);
     for (outcome, cost) in [
         ("pass", "1"),
@@ -231,11 +231,55 @@ fn compare_charges_all_judged_work_and_separates_evaluation_from_execution() {
     assert_eq!(team["with_evaluation_per_pass_usd"], 10.0);
     assert_eq!(team["elapsed_ms"]["total"].as_f64(), Some(400.0));
 
-    let graph = repeat(&f, &original, "parallel");
-    let branch = |id| event(&f, &s, id, &["--cost-usd", "1", "--duration-ms", "100"]);
+    prepare(&f, "solo", &[]);
+    let evidence = eval(&f, &["evidence", "routing"]);
+    assert_eq!(items(&evidence["items"]).len(), 2);
+    assert_eq!(row(&evidence, "team")["performance"], *team);
+    assert_eq!(row(&evidence, "solo")["quality"], group["baseline"]);
+}
+
+#[test]
+fn multi_agent_cost_requires_owner_coverage_even_with_multiple_workers() {
+    let f = Fixture::new();
+    let workers = session(&f, "codex", "workers");
+    let owner = session(&f, "claude", "owner");
+    let evaluator = session(&f, "codex", "judge");
+    let branch = |id: &str| {
+        event(
+            &f,
+            &workers,
+            id,
+            &["--cost-usd", "1", "--duration-ms", "100"],
+        )
+    };
+
+    for strategy in ["delegated", "graph"] {
+        let trial = prepare(&f, strategy, &[]);
+        record(
+            &f,
+            &trial,
+            "pass",
+            &[
+                "--strategy",
+                strategy,
+                "--turn",
+                &branch(&format!("{strategy}-left")),
+                "--turn",
+                &branch(&format!("{strategy}-right")),
+            ],
+        );
+    }
+    let complete = prepare(&f, "complete", &[]);
+    let lead = event(&f, &owner, "lead", &["--cost-usd", "0"]);
+    let judge = event(
+        &f,
+        &evaluator,
+        "judge",
+        &["--cost-usd", "3", "--duration-ms", "500"],
+    );
     record(
         &f,
-        &graph,
+        &complete,
         "pass",
         &[
             "--strategy",
@@ -244,24 +288,41 @@ fn compare_charges_all_judged_work_and_separates_evaluation_from_execution() {
             &branch("left"),
             "--turn",
             &branch("right"),
+            "--coordination-turn",
+            &lead,
+            "--evaluation-turn",
+            &judge,
+            "--elapsed-ms",
+            "125",
         ],
     );
-    prepare(&f, "solo", &[]);
-    let evidence = eval(&f, &["evidence", "routing"]);
-    assert_eq!(items(&evidence["items"]).len(), 3);
-    assert_eq!(row(&evidence, "team")["performance"], *team);
-    assert_eq!(row(&evidence, "solo")["quality"], group["baseline"]);
-    let parallel = &row(&evidence, "parallel")["performance"];
-    assert_eq!(parallel["strategies"]["graph"], 1);
-    assert_eq!(parallel["cost_per_pass_usd"], 2.0);
-    assert_eq!(parallel["elapsed_ms"]["samples"], 0);
-    assert_eq!(parallel["elapsed_ms"]["total"], Value::Null);
+
+    let report = eval(&f, &["compare", "graph", "complete"]);
+    let measured = &report["items"][0]["performance"]["candidate"];
+    assert_eq!(measured["strategies"]["graph"], 1);
+    assert_eq!(measured["partial"], 0);
+    assert_eq!(measured["coordination"]["cost_usd"]["total"], 0.0);
+    assert_eq!(measured["cost_per_pass_usd"], 2.0);
+    assert_eq!(measured["with_evaluation_per_pass_usd"], 5.0);
+    assert_eq!(measured["mean_pass_elapsed_ms"].as_f64(), Some(125.0));
+
+    let evidence = eval(&f, &["evidence", "native-routing"]);
+    for strategy in ["delegated", "graph"] {
+        let parallel = &row(&evidence, strategy)["performance"];
+        assert_eq!(parallel["strategies"][strategy], 1);
+        assert_eq!(parallel["execution"]["cost_usd"]["total"], 2.0);
+        assert_eq!(parallel["partial"], 1);
+        assert_eq!(parallel["cost_per_pass_usd"], Value::Null);
+        assert_eq!(parallel["mean_pass_elapsed_ms"], Value::Null);
+        assert_eq!(parallel["elapsed_ms"]["samples"], 0);
+        assert_eq!(parallel["elapsed_ms"]["total"], Value::Null);
+    }
 }
 
 #[test]
 fn provenance_missing_measurements_partial_coverage_and_zero_are_distinct() {
     let f = Fixture::new();
-    let s = session(&f, "native");
+    let s = session(&f, "codex", "native");
     event(&f, &s, "unrelated", &["--cost-usd", "99"]);
     let run = |variant, flags: &[&str]| record(&f, &prepare(&f, variant, &[]), "pass", flags);
     run("legacy", &["--source", "fixture"]);
@@ -309,7 +370,7 @@ fn provenance_missing_measurements_partial_coverage_and_zero_are_distinct() {
 #[test]
 fn only_distinct_native_turns_in_scope_can_be_charged() {
     let f = Fixture::new();
-    let s = session(&f, "native");
+    let s = session(&f, "codex", "native");
     let turn = event(&f, &s, "turn", &["--cost-usd", "1"]);
     let tool = event(&f, &s, "tool", &["--tool", "read"]);
     let trial = prepare(&f, "scope", &[]);

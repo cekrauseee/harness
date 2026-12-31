@@ -547,6 +547,66 @@ fn managed_evidence_freezes_the_graph_and_charges_evaluation_separately() {
 
 #[cfg(feature = "fixtures")]
 #[test]
+fn a_linked_managed_session_cannot_supply_an_independent_native_repeat() {
+    let f = Fixture::new();
+    let run = f.start("reply");
+    let state = f.wait(&run, |s| s["state"] == "waiting");
+    f.call(&[
+        "run",
+        "decide",
+        &run,
+        "--event",
+        "accept",
+        "--revision",
+        &state["revision"].to_string(),
+        "--reason",
+        "Verified.",
+    ]);
+    let session = text(&state["attempts"][0]["session_id"]);
+    f.call(&[
+        "--environment",
+        "app",
+        "telemetry",
+        "record",
+        session,
+        "--event-id",
+        "same-work",
+        "--cost-usd",
+        "0.25",
+    ]);
+    let turn = format!("{session}/same-work");
+    let managed = ["--run", run.as_str()];
+    let native = ["--turn", turn.as_str()];
+    for (conditions, first, second) in [
+        ("managed first", managed, native),
+        ("native first", native, managed),
+    ] {
+        let a = prepare(&f, "native-routing", "first", conditions);
+        let b = eval(&f, &["repeat", text(&a["trial"]), "--variant", "second"]);
+        let record = |trial: &Value, args: [&str; 2]| {
+            let mut cmd = f.command();
+            cmd.args([
+                "--environment",
+                "app",
+                "eval",
+                "record",
+                text(&trial["trial"]),
+                "--outcome",
+                "pass",
+                "--evidence",
+                "The same observed decision.",
+            ])
+            .args(args);
+            cmd
+        };
+        Fixture::execute(&mut record(&a, first));
+        assert_eq!(Fixture::reject(&mut record(&b, second))["code"], "conflict");
+        assert!(eval(&f, &["show", text(&b["trial"])])["result"].is_null());
+    }
+}
+
+#[cfg(feature = "fixtures")]
+#[test]
 fn scoped_managed_sources_cannot_cross_work_or_repeat_in_a_race() {
     let f = Fixture::new();
     let run = f.start("reply");
