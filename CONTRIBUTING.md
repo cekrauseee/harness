@@ -1,5 +1,11 @@
 # Contributing
 
+For plugin setup, see [Installation](docs/installation.md). For development, run commands from the repository root. The [repository layout](docs/architecture.md#repository-layout) describes where the plugin, CLI, website and artwork live.
+
+## CLI and plugin
+
+Cargo builds and tests `apps/cli/` independently of Node.js, pnpm and Turborepo.
+
 Use Rust 1.89 or newer on macOS or Linux. Install a C compiler for bundled SQLite and Git for the worktree tests. The launcher builds the release binary on first use. After source changes, run `cargo build --locked --release --bin harness` to refresh the launcher target or use `cargo run --locked --bin harness --` for a development build. Cargo needs access to the locked dependencies or a populated local cache.
 
 ```sh
@@ -8,9 +14,7 @@ Use Rust 1.89 or newer on macOS or Linux. Install a C compiler for bundled SQLit
 cargo test --locked --all-features
 ```
 
-## Verification
-
-Run the same checks as CI with the stable Rust toolchain.
+Run the plugin checks used by CI with the stable Rust toolchain.
 
 ```sh
 rustup toolchain install stable --profile minimal --component rustfmt,clippy
@@ -21,9 +25,22 @@ The script checks formatting, Clippy warnings, deprecated API usage, package ref
 
 Tests use temporary homes and data roots. The `fixtures` feature builds an inert provider executable for managed execution tests. Keep it enabled for verification of delegation, authority, cancellation, budgets and recovery. The default build excludes it. The suite never calls real models or requires provider credentials. Keep real provider smoke checks minimal and explicitly separate from this suite.
 
-Keep source modules focused on their contracts. Human context remains Markdown; operational state remains SQLite. Preserve unknown user configuration fields and detect concurrent record updates. Add tests for meaningful behavior or critical invariants, not for implementation wording.
+## Workspace tasks
 
-Product documentation belongs in `docs/`; process guidance belongs in `skills/`. Update only the affected guides and references. Internal plans and execution notes belong in a Harness environment outside this repository. Use Conventional Commit titles and the verified contributor identity; do not add automatic coauthor or generated-by attribution.
+Use Node.js 24+ and the pnpm 12 version pinned in [package.json](package.json). Install the workspace dependencies with `pnpm install --frozen-lockfile --ignore-scripts`.
+
+| Scope | Build | Verify | Prerequisites |
+| --- | --- | --- | --- |
+| Static site | `pnpm build:web` | `pnpm check:web` | Node.js and pnpm |
+| Static site and Rust CLI | `pnpm build` | `pnpm check` | Both toolchains, including the [plugin prerequisites](#cli-and-plugin) |
+
+The combined build produces a release binary and the static site. See the [website guide](apps/web/README.md) for local preview, visual checks and publication, and the [brand guide](packages/brand/README.md) for shared assets.
+
+## Change guidelines
+
+Keep source modules focused on their contracts. Human context remains Markdown. Operational state remains SQLite. Preserve unknown user configuration fields and detect concurrent record updates. Test meaningful behavior and critical invariants.
+
+Product documentation belongs in `docs/` and process guidance in `skills/`. Update only the affected guides and references. Internal plans and execution notes belong in a Harness environment outside this repository. Use Conventional Commit titles and the verified contributor identity. Omit automatic coauthor and generated-by attribution.
 
 Before changing plugin packaging, validate both manifests against their supported host and verify the marketplace installation from an isolated configuration. Provider adapters must preserve native permissions and clearly report unsupported capabilities.
 

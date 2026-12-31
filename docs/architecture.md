@@ -8,6 +8,20 @@ Harness separates cognitive guidance, persistent human context, and mechanical e
 
 Native agent coordination stays with the current host when its capabilities meet the assignment. Harness supplies managed execution for cross-host work or missing native capabilities. Persistent work records are independent of that choice; process supervision covers only Harness-managed participants and processes.
 
+## Repository layout
+
+The repository root is the plugin package. Both [Codex](../plugin.json) and [Claude Code](../.claude-plugin/plugin.json) discover resources relative to that root. Keeping `bin/harness`, `hooks/`, `skills/`, `instructions/` and `docs/` there preserves launcher commands, hook paths and references from installed skills.
+
+| Location | Responsibility |
+| --- | --- |
+| `apps/cli/` | Rust binary and integration tests. The root Cargo workspace owns the lockfile and build output. |
+| [`apps/web/`](../apps/web/README.md) | The interactive site explains agent decisions independently of the CLI and local user data. |
+| `packages/brand/` | The [brand guide](../packages/brand/README.md) and original marks. The README references these files directly and the site build copies them into its output. |
+
+For development, pnpm links workspace packages and Turborepo schedules tasks. The plugin builds directly with Cargo. See [Contributing](../CONTRIBUTING.md) for workspace commands.
+
+## Runtime modules
+
 | Module | Ownership |
 | --- | --- |
 | `main`, `presentation` | Argument and result contracts, concise human output, structured agent output. |

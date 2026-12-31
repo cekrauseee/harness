@@ -14,6 +14,8 @@ GitHub distribution does not automatically publish a plugin to the universal pub
 
 ## Marketplace commands
 
+The [marketplace](https://github.com/cekrauseee/marketplace) currently installs [v0.1.0](https://github.com/cekrauseee/harness/blob/v0.1.0/docs/installation.md), which requires Python 3.11 or newer on macOS or Linux. The Rust build requirements below apply to this source checkout.
+
 Codex CLI and the local ChatGPT desktop installation share marketplace configuration:
 
 ```sh

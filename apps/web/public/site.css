@@ -1,0 +1,663 @@
+@font-face {
+  font-family: "Schibsted Grotesk";
+  src: url(fonts/schibsted-grotesk.woff2) format("woff2");
+  font-weight: 400 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: "DM Mono";
+  src: url(fonts/dm-mono.woff2) format("woff2");
+  font-display: swap;
+}
+
+:root {
+  --ground: #eef0ef;
+  --ink: #14171a;
+  --soft: #555c62;
+  --hair: #c3c8c8;
+  --request: #e6331f; /* The request, and nothing else. */
+  --edge: max(clamp(20px, 3.4vw, 56px), env(safe-area-inset-left), env(safe-area-inset-right));
+  --bar: calc(72px + env(safe-area-inset-top));
+  --settle: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  background: var(--ground);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  color: var(--ink);
+  font: 400 1.0625rem/1.5 "Schibsted Grotesk", system-ui, sans-serif;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, p, ul, pre, fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+h1, h2, h3 {
+  font-weight: 500;
+  text-wrap: balance;
+}
+a {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+}
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 4px;
+}
+main:focus,
+h2:focus {
+  outline: 0;
+}
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.skip {
+  position: fixed;
+  z-index: 9;
+  top: calc(12px + env(safe-area-inset-top));
+  left: var(--edge);
+  padding: 12px 16px;
+  color: var(--ground);
+  background: var(--ink);
+  transform: translateY(calc(-200% - env(safe-area-inset-top)));
+}
+.skip:focus {
+  transform: none;
+}
+
+/* Header */
+.bar {
+  position: absolute;
+  z-index: 3;
+  inset: 0 0 auto;
+  height: var(--bar);
+  padding: env(safe-area-inset-top) var(--edge) 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.bar a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: none;
+}
+.name {
+  gap: 10px;
+  font-size: 1.3125rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.bar nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(18px, 2.4vw, 34px);
+}
+.bar nav a:not(.act):hover,
+footer a:hover {
+  text-decoration: underline;
+}
+.bar .act {
+  padding: 0 20px;
+  color: var(--ground);
+  background: var(--ink);
+  transition: background 0.2s;
+}
+.bar .act:hover {
+  background: #383e44;
+}
+
+/* First screen. The canvas fills it, .field marks where the form is centred. */
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  height: 100vh;
+  height: 100svh;
+  min-height: 560px;
+  max-height: 1180px;
+  padding: var(--bar) var(--edge) clamp(24px, 4vh, 44px);
+  display: grid;
+  grid-template: "field field" minmax(0, 1fr) "lead tour" auto / minmax(19rem, 1fr) minmax(0, 470px);
+  column-gap: 40px;
+  align-items: end;
+}
+.stage {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+}
+.stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y pinch-zoom;
+  cursor: grab;
+  opacity: 0;
+}
+.stage canvas.on {
+  opacity: 1;
+}
+.held,
+.held * {
+  cursor: grabbing !important;
+}
+.still {
+  display: none;
+}
+.field {
+  position: relative;
+  grid-area: field;
+  align-self: stretch;
+  pointer-events: none;
+}
+.lead {
+  grid-area: lead;
+}
+.lead h1 {
+  font-size: clamp(2.5rem, 1.1rem + 3.1vw, 4.25rem);
+  line-height: 1;
+  letter-spacing: -0.042em;
+}
+.lead p {
+  margin-top: 18px;
+  color: var(--soft);
+}
+.tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  font-size: 0.9375rem;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-shadow: 0 0 3px var(--ground), 0 0 3px var(--ground), 0 0 5px var(--ground);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+/* The five moments */
+.tour {
+  grid-area: tour;
+}
+.notes {
+  display: grid;
+}
+.js .note {
+  grid-area: 1 / 1;
+  align-self: end;
+  padding-bottom: 20px;
+  font-size: 1.25rem;
+  line-height: 1.35;
+  letter-spacing: -0.012em;
+  text-wrap: pretty;
+  visibility: hidden;
+  opacity: 0;
+}
+.js .note.on {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 0.2s;
+}
+.js .note b {
+  display: none;
+}
+.steps {
+  position: relative;
+  touch-action: pan-y pinch-zoom;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+}
+.steps label {
+  position: relative;
+  min-height: 52px;
+  padding-top: 21px;
+  color: var(--soft);
+  cursor: pointer;
+}
+.steps input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.steps label:hover,
+.steps label:has(:checked) {
+  color: var(--ink);
+}
+.steps label:has(:checked) {
+  font-weight: 600;
+}
+.steps input:focus-visible + span {
+  outline: 2px solid var(--ink);
+  outline-offset: 4px;
+}
+.rule {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 14px;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(90deg, var(--ink) 0 1px, transparent 1px 20%) 0 0 / 100% 12px no-repeat,
+    repeating-linear-gradient(90deg, #8c9395 0 1px, transparent 1px 2.5%) 0 0 / 100% 6px no-repeat;
+}
+.rule i {
+  position: absolute;
+  top: -5px;
+  left: -1px;
+  width: 3px;
+  height: 21px;
+  background: var(--request);
+}
+
+/* Install */
+.install {
+  padding: clamp(88px, 15vh, 168px) var(--edge) clamp(80px, 12vh, 136px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.1fr);
+  gap: 32px 40px;
+}
+.install h2 {
+  font-size: clamp(2rem, 1.2rem + 1.9vw, 3rem);
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+}
+.hosts {
+  display: flex;
+  gap: 28px;
+}
+.hosts button {
+  min-height: 48px;
+  color: var(--soft);
+  border-bottom: 1px solid transparent;
+}
+.hosts button:hover {
+  color: var(--ink);
+}
+.hosts [aria-selected="true"] {
+  color: var(--ink);
+  font-weight: 600;
+  border-color: currentColor;
+}
+.js .host h3 {
+  display: none;
+}
+.host {
+  margin-top: 28px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px 32px;
+}
+.host[hidden] {
+  display: none;
+}
+.host h3 {
+  flex-basis: 100%;
+}
+pre,
+code {
+  font: 400 clamp(0.9375rem, 0.8rem + 0.55vw, 1.25rem)/1.5 "DM Mono", ui-monospace, monospace;
+}
+pre {
+  min-width: 0;
+  white-space: normal;
+}
+code span {
+  display: block;
+  padding-left: 1.5em;
+  text-indent: -1.5em;
+  overflow-wrap: anywhere;
+}
+code span + span {
+  margin-top: 0.45em;
+}
+.copy {
+  min-width: 104px;
+  min-height: 48px;
+  padding: 0 22px;
+  color: var(--ground);
+  background: var(--ink);
+  transition: background 0.2s;
+}
+.copy:hover {
+  background: #383e44;
+}
+.then {
+  margin-top: 36px;
+  max-width: 34em;
+}
+details {
+  margin-top: 8px;
+  max-width: 38em;
+  color: var(--soft);
+}
+summary {
+  width: fit-content;
+  min-height: 44px;
+  padding: 9px 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary:hover {
+  color: var(--ink);
+}
+details p {
+  margin: 8px 0 14px;
+}
+
+/* Footer */
+footer {
+  padding: 0 var(--edge) max(28px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 32px;
+  color: var(--soft);
+  font-size: 0.9375rem;
+}
+footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 28px;
+}
+footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: none;
+}
+
+/* Skills */
+dialog {
+  width: min(600px, 100%);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0 0 0 auto;
+  padding: 0 max(clamp(20px, 4vw, 48px), env(safe-area-inset-left), env(safe-area-inset-right)) max(40px, env(safe-area-inset-bottom));
+  color: var(--ink);
+  background: var(--ground);
+  border: 0;
+  overscroll-behavior: contain;
+  scroll-padding-top: calc(var(--bar) + 8px);
+}
+dialog[open] {
+  animation: arrive 0.45s var(--settle);
+}
+dialog::backdrop {
+  background: rgb(20 23 26 / 0.28);
+  animation: dim 0.3s;
+}
+@keyframes arrive {
+  from {
+    transform: translateX(48px);
+    opacity: 0;
+  }
+}
+@keyframes dim {
+  from {
+    opacity: 0;
+  }
+}
+.head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  min-height: var(--bar);
+  padding-top: env(safe-area-inset-top);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--ground);
+}
+.head h2 {
+  font-size: 1.75rem;
+  letter-spacing: -0.03em;
+}
+.close {
+  min-width: 48px;
+  min-height: 48px;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+}
+dialog h3 {
+  margin: 34px 0 4px;
+  font-size: 1.0625rem;
+  color: var(--soft);
+}
+dialog ul {
+  list-style: none;
+}
+dialog li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 7.2em 1fr;
+  column-gap: 16px;
+  align-items: baseline;
+}
+dialog li a {
+  padding: 10px 0;
+  font-weight: 600;
+  text-decoration-color: var(--hair);
+}
+dialog li a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+dialog li:hover a {
+  text-decoration-color: currentColor;
+}
+dialog li span {
+  color: var(--soft);
+}
+.fine {
+  margin-top: 34px;
+  color: var(--soft);
+  font-size: 0.9375rem;
+}
+
+@media (max-width: 479px) {
+  .bar .roomy {
+    display: none;
+  }
+  dialog li {
+    grid-template-columns: 1fr;
+    padding: 9px 0;
+  }
+  dialog li a {
+    padding: 0;
+  }
+}
+
+@media (max-width: 359px) {
+  .steps {
+    font-size: 0.9375rem;
+  }
+}
+
+/* Portrait phones: words, form, then controls under the thumb. */
+@media (max-width: 719px) {
+  :root {
+    --bar: calc(64px + env(safe-area-inset-top));
+  }
+  .bar .act {
+    padding: 0 16px;
+  }
+  .hero {
+    min-height: 520px;
+    max-height: 940px;
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+    grid-template: "lead" auto "field" minmax(0, 1fr) "tour" auto / minmax(0, 1fr);
+  }
+  .lead {
+    padding-top: clamp(0px, 1.6vh, 14px);
+  }
+  .lead h1 {
+    font-size: clamp(2.375rem, min(11.4vw, 8vh), 3.25rem);
+  }
+  .lead p {
+    margin-top: 12px;
+    max-width: 19em;
+    line-height: 1.4;
+  }
+  .js .note {
+    padding-bottom: 18px;
+    font-size: 1.125rem;
+  }
+  .install {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    padding-top: 88px;
+  }
+  .copy {
+    width: 100%;
+  }
+  footer {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* Keep the full canvas width on nearly square screens. */
+@media (min-width: 540px) and (max-width: 719px) {
+  .hero {
+    min-height: 480px;
+  }
+}
+
+/* Short and wide: words beside the form. */
+@media (max-height: 479px) and (min-width: 540px), (max-height: 560px) and (min-width: 720px) {
+  :root {
+    --bar: calc(56px + env(safe-area-inset-top));
+  }
+  .bar {
+    background: var(--ground);
+  }
+  .hero {
+    --bottom: max(14px, env(safe-area-inset-bottom));
+    min-height: calc(var(--bar) + 240px + var(--bottom));
+    padding-bottom: var(--bottom);
+    grid-template: "lead field" 1fr "tour field" auto / minmax(0, clamp(19.5rem, 62%, 21.5rem)) minmax(0, 1fr);
+    column-gap: 24px;
+  }
+  .hero .field .still {
+    inset: 0;
+    width: 100%;
+    object-fit: contain;
+  }
+  .lead {
+    align-self: start;
+    padding-top: 6px;
+  }
+  .lead h1 {
+    font-size: clamp(1.875rem, min(9.4vh, 6.8vw), 2.75rem);
+  }
+  .lead p {
+    margin-top: 8px;
+    font-size: 1rem;
+    line-height: 1.35;
+  }
+  .js .note {
+    padding-bottom: 14px;
+    font-size: 1.0625rem;
+  }
+  .steps label {
+    min-height: 46px;
+    padding-top: 18px;
+  }
+}
+
+/* Without the script the five moments are a plain list and both hosts show. */
+html:not(.js) :is(.steps, .hosts, .copy, .tag, canvas, .close) {
+  display: none;
+}
+html:not(.js) .hero {
+  min-height: 0;
+  height: auto;
+  max-height: none;
+}
+html:not(.js) .field {
+  min-height: clamp(250px, 44vw, 620px);
+}
+html:not(.js) .note + .note {
+  margin-top: 8px;
+}
+html:not(.js) .note b {
+  font-weight: 600;
+  margin-right: 0.3em;
+}
+html:not(.js) dialog {
+  display: block;
+  position: static;
+  height: auto;
+  margin: 0;
+  padding: 0 var(--edge) 72px;
+}
+html:not(.js) .still,
+.flat .still {
+  display: block;
+  position: absolute;
+  inset: 0 calc(50% - 50vw);
+  width: 100vw;
+  height: min(100%, 64vw);
+  margin: auto 0;
+  object-fit: cover;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  *::backdrop {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+@media (forced-colors: active) {
+  .act,
+  .copy {
+    border: 1px solid;
+  }
+}

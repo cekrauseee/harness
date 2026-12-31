@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <title>Harness: ask one agent, get a team</title>
+    <meta name="description" content="Harness is a local plugin for Codex and Claude Code. One agent splits the work, checks the evidence and keeps the context.">
+    <meta name="theme-color" content="#eef0ef">
+    <meta name="color-scheme" content="light">
+    <link rel="icon" href="brand/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="brand/icon-180.png">
+    <link rel="stylesheet" href="site.css">
+    <script src="site.js" defer></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="bar">
+      <a class="name" href="#top" aria-label="Harness, top of page"><img src="brand/mark.svg" width="26" height="26" alt="">Harness</a>
+      <nav aria-label="Main">
+        <a href="#skills" data-open="skills">Skills</a>
+        <a class="roomy" href="https://github.com/cekrauseee/harness">GitHub</a>
+        <a class="act" href="#install">Install</a>
+      </nav>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <section class="hero" id="top" aria-labelledby="title">
+        <div class="stage" aria-hidden="true">
+          <canvas></canvas>
+          <!-- state, group, stretch of cable (from, to), above 1 or below -1. Group -1 is the whole cable. -->
+          <span class="tag" data-at="0 -1 -0.5 0.5 -1">Your agent</span>
+          <span class="tag" data-at="1 0 -0.88 -0.6 -1" data-tall="1 0 -0.88 -0.6 1">Your agent</span>
+          <span class="tag" data-at="1 1 -0.6 0.6 -1">Frontier model, high effort</span>
+          <span class="tag" data-at="1 4 0 0.7 1" data-tall="1 2 -0.6 0.2 1">Lighter model, low effort</span>
+          <span class="tag" data-at="2 1 -0.8 0 1">One position</span>
+          <span class="tag" data-at="2 2 0 0.8 1">Another</span>
+          <span class="tag" data-at="3 1 -0.7 0 -1">Evidence</span>
+          <span class="tag" data-at="3 0 0.47 0.73 -1">Your agent</span>
+          <span class="tag" data-at="4 -1 -1 1 -1">Saved decisions</span>
+        </div>
+        <div class="field"><img class="still" src="form.svg" width="1440" height="624" alt="" loading="lazy"></div>
+
+        <div class="lead">
+          <h1 id="title">Ask one agent.<br>Get a team.</h1>
+          <p>Harness is a local plugin for Codex and Claude&nbsp;Code.</p>
+        </div>
+
+        <div class="tour">
+          <div class="notes">
+            <p class="note" id="note-0"><b>Ask</b> Your agent stays with you while the team works toward your goal.</p>
+            <p class="note" id="note-1"><b>Split</b> Your agent picks a model and reasoning effort for each task.</p>
+            <p class="note" id="note-2"><b>Debate</b> On hard decisions, independent peers challenge each other’s reasoning.</p>
+            <p class="note" id="note-3"><b>Check</b> Your agent checks the evidence and adjusts the plan as work unfolds.</p>
+            <p class="note" id="note-4"><b>Keep</b> Save key decisions locally so the next session can pick up the work.</p>
+          </div>
+          <fieldset class="steps">
+            <legend class="vh">Follow a request</legend>
+            <div class="rule" aria-hidden="true"><i></i></div>
+            <label><input type="radio" name="step" value="0" aria-describedby="note-0"><span>Ask</span></label>
+            <label><input type="radio" name="step" value="1" aria-describedby="note-1" checked><span>Split</span></label>
+            <label><input type="radio" name="step" value="2" aria-describedby="note-2"><span>Debate</span></label>
+            <label><input type="radio" name="step" value="3" aria-describedby="note-3"><span>Check</span></label>
+            <label><input type="radio" name="step" value="4" aria-describedby="note-4"><span>Keep</span></label>
+          </fieldset>
+        </div>
+      </section>
+
+      <section class="install" id="install" aria-labelledby="install-title">
+        <h2 id="install-title">Install</h2>
+        <div class="setup">
+          <div class="hosts" role="tablist" aria-label="Host">
+            <button type="button" role="tab" id="tab-codex" aria-controls="codex" aria-selected="true">Codex</button>
+            <button type="button" role="tab" id="tab-claude" aria-controls="claude" aria-selected="false" tabindex="-1">Claude Code</button>
+          </div>
+          <div class="host" id="codex">
+            <h3>Codex</h3>
+            <pre><code><span>codex plugin marketplace add cekrauseee/marketplace</span>
+<span>codex plugin add harness@marketplace</span></code></pre>
+            <button type="button" class="copy" aria-label="Copy Codex commands">Copy</button>
+          </div>
+          <div class="host" id="claude">
+            <h3>Claude Code</h3>
+            <pre><code><span>claude plugin marketplace add cekrauseee/marketplace</span>
+<span>claude plugin install harness@marketplace</span></code></pre>
+            <button type="button" class="copy" aria-label="Copy Claude Code commands">Copy</button>
+          </div>
+          <p class="then">Start a new session and run the setup skill. Then ask your agent to use a team for your task.</p>
+          <details>
+            <summary>Versions and permissions</summary>
+            <p>The marketplace installs <a href="https://github.com/cekrauseee/harness/blob/v0.1.0/docs/installation.md">v0.1.0</a>, which needs macOS or Linux and Python 3.11+. The <a href="https://github.com/cekrauseee/harness/blob/main/docs/installation.md">source on main</a> requires Rust 1.89+, Cargo and a C compiler.</p>
+            <p>Setup turns off your host’s built-in memory. In Claude Code it also turns off automatic attribution for commits and pull requests. Review hooks in your host before approving them.</p>
+            <p>Native agents follow your host’s permissions. Harness-managed runs launch the provider CLI in <a href="https://github.com/cekrauseee/harness/blob/v0.1.0/docs/execution.md">full access</a> mode. System and organization policies still apply.</p>
+          </details>
+          <p class="vh" role="status" id="status"></p>
+        </div>
+      </section>
+    </main>
+
+    <dialog id="skills" aria-labelledby="skills-title">
+      <div class="head">
+        <h2 id="skills-title" tabindex="-1">17 skills</h2>
+        <form method="dialog"><button class="close">Close</button></form>
+      </div>
+      <p>A lead can bring in other leads and workers. A frontier model might weigh the risks of retrying a payment while a lighter model counts failed attempts.</p>
+      <h3>Ask</h3>
+      <ul>
+        <li><a href="https://github.com/cekrauseee/harness/blob/main/skills/setup/SKILL.md">Setup</a> <span>Prepares the install and connects it to your host.</span></li>
+        <li><a href="https://github.com/cekrauseee/harness/blob/main/skills/environment/SKILL.md">Environment</a> <span>Groups repositories, links and knowledge by purpose.</span></li>
+        <li><a href="https://github.com/cekrauseee/harness/blob/main/skills/work/SKILL.md">Work</a> <span>Keeps purpose, decisions and next steps across sessions.</span></li>
+        <li><a href="https://github.com/cekrauseee/harness/blob/main/skills/plan/SKILL.md">Plan</a> <span>Sets the outcome, the limits and the proof.</span></li>
+      </ul>
+      <h3>Split</h3>
+      <ul>
+        <li><a href="https://github.com/cekrauseee/harness/blob/main/skills/orchestrate/SKILL.md">Orchestrate</a> <span>Assigns scoped work, models and effort.</span></li>
+        <li><a href="https://github.com/cekrauseee/harness/blob/main/skills/implement/SKILL.md">Implement</a> <span>Builds the change to fit the code already there.</span></li>
+      </ul>
+      <h3>Debate</h3>
+      <ul>
+        <li><a href="https://github.com/cekrauseee/harness/blob/main/skills/deliberate/SKILL.md">Deliberate</a> <span>Puts independent peers on a question that matters.</span></li>
+      </ul>
+      <h3>Check</h3>
+      <ul>
+        <li><a href="https://github.com/cekrauseee/harness/blob/main/skills/test/SKILL.md">Test</a> <span>Tests where a failure would hurt.</span></li>
+        <li><a href="https://github.com/cekrauseee/harness/blob/main/skills/review/SKILL.md">Review</a> <span>Judges a change against what was asked.</span></li>
+        <li><a href="https://github.com/cekrauseee/harness/blob/main/skills/audit/SKILL.md">Audit</a> <span>Finds wasted time, cost and repetition.</span></li>
+        <li><a href="https://github.com/cekrauseee/harness/blob/main/skills/evaluate/SKILL.md">Evaluate</a> <span>Compares models and approaches on repeatable cases.</span></li>
+      </ul>
+      <h3>Keep</h3>
+      <ul>
+        <li><a href="https://github.com/cekrauseee/harness/blob/main/skills/memory/SKILL.md">Memory</a> <span>Saves findings with their source.</span></li>
+        <li><a href="https://github.com/cekrauseee/harness/blob/main/skills/handoff/SKILL.md">Handoff</a> <span>Gives the next agent what it needs to continue.</span></li>
+        <li><a href="https://github.com/cekrauseee/harness/blob/main/skills/session/SKILL.md">Session</a> <span>Links your host’s own history to the work.</span></li>
+        <li><a href="https://github.com/cekrauseee/harness/blob/main/skills/document/SKILL.md">Document</a> <span>Keeps product guidance current.</span></li>
+        <li><a href="https://github.com/cekrauseee/harness/blob/main/skills/git/SKILL.md">Git</a> <span>Handles branches, commits, pull requests and releases.</span></li>
+        <li><a href="https://github.com/cekrauseee/harness/blob/main/skills/clean/SKILL.md">Clean</a> <span>Removes merged branches and checkouts it owns.</span></li>
+      </ul>
+      <p class="fine">The marketplace release v0.1.0 includes 14 skills. The main branch adds Audit, Evaluate and Session.</p>
+    </dialog>
+
+    <footer>
+      <nav aria-label="Reference">
+        <a href="https://github.com/cekrauseee/harness/blob/main/docs/execution.md">How delegation works</a>
+        <a href="https://github.com/cekrauseee/harness/tree/main/docs">Documentation</a>
+        <a href="https://github.com/cekrauseee/harness">GitHub</a>
+        <a href="https://github.com/cekrauseee/harness/blob/main/LICENSE">MIT License</a>
+      </nav>
+      <p>Not affiliated with Harness Inc.</p>
+    </footer>
+  </body>
+</html>
