@@ -1,40 +1,46 @@
 ---
 name: orchestrate
-description: Coordinate authorized agent work through native host tools; use managed execution only for a required native capability gap or an explicit runtime request.
+description: Keep the primary focused on the user and technical decisions, assign execution to scoped owners, choose models and effort, and assess results.
 ---
 
 # Orchestrate
 
-Use orchestration to improve the accepted result enough to justify context and coordination cost. A full tree or workflow requires the user's request. Autonomous delegation is limited to economical reconnaissance or bounded assistance with a clear benefit. Respect explicit model and reasoning-effort choices; do not silently substitute or escalate them.
+The top-level primary collaborates with the user and owns the technical outcome. Handle conversation, clarification and decisions directly. Interpret what success means, make or surface consequential tradeoffs, and define the shared interfaces and evidence needed for acceptance.
 
-Before choosing a model for a delegated task, read [model selection](references/models.md). The delegating agent chooses the provider, model, and effort according to the assignment. Scout, worker, and coordinator describe responsibilities, without a preferred provider or fixed model mapping. The tools execute and record the choice; they do not make it.
+When another agent delegates work to you, carry it out and report evidence to that agent. Even when you inherit the primary's instructions, follow your assigned role. A leaf executes directly. A lead may subdivide within its authority and remains responsible for local decisions, corrections and integration.
 
-## Choose the execution mechanism
+## Shape the work
 
-Inspect the native agent tools and supported selection controls in the current session. Use them whenever they can honor the assignment's required model, effort, context, permissions, and lifecycle. Native execution is required in that case. Model differences within the same host do not constitute cross-host work: for example, a Claude Code parent delegates compatible Opus or Sonnet assignments through its native agent tools even when the parent uses another model.
+- As the top-level primary, assign all separable operational work by default. One owner often suffices, even for a small task or a sequence spanning investigation, implementation, checks, repairs and authorized delivery.
+- Split independent branches when concurrency or a second judgment earns the extra handoff. Give each shared surface one writer. Pass verified outputs to dependent owners as needed.
+- If the user or host bars delegation, a required capability is unavailable or a real limit prevents assignment, name the constraint and keep direct execution to the smallest authorized scope. Respect stops and approval boundaries.
 
-Use Harness-managed execution only when a required capability is unavailable natively, such as access to an unsupported provider, or when the user explicitly requests the managed runtime. Before a managed launch, state the concrete missing capability and the evidence for that limitation, or identify the explicit runtime request. A request for subagents, roles, a graph, or a Harness work record does not select the runtime. Preference for Harness tracking or the availability of workflow templates is not a capability gap. A host name alone does not establish session capabilities; denied permission must not be bypassed through external execution.
+For a slow checkout, agree on the latency target and the payment guarantees with the user. Give one owner the trace, permitted code areas and expected measurements. Have it diagnose, patch and check the change. If a speedup depends on relaxing a guarantee, settle that decision before the owner proceeds.
+
+## Assign and integrate
+
+Read [model selection](references/models.md) before delegating. Choose the agent, provider, model and effort for each assignment within user and host constraints. Consult relevant category evidence for recurring work. Budget for context transfer, corrections and integration.
+
+Turn the user's request into a brief with the outcome, relevant inputs, interfaces, allowed writes, limits, expected evidence and who accepts the result. Specify whether further delegation is authorized. Preserve the user's constraints and language without forwarding the raw prompt.
+
+As primary, answer the user's questions without waiting for an owner's report. Distinguish what you know from what still needs checking. Explain consequential tradeoffs with a recommendation and its practical impact. Skip step-by-step updates and repeated approval requests for routine authorized work. Steer affected owners when the user changes direction. Avoid repeating their investigation or checks in parallel.
+
+Inspect the evidence against the acceptance criteria, especially across boundaries. Reconcile conflicting results and route missing checks or corrections to the responsible owner. Decide whether the combined outcome holds and explain your conclusion, tradeoffs and remaining limitations in your own words.
 
 ## Scope ownership
 
-Make the owner, outcome, boundaries, acceptance responsibility, and limits clear in each assignment. The primary agent owns work until a separate owner is assigned. An assigned owner conducts execution through completion or explicit reassignment: it plans, coordinates authorized participants, makes local decisions, follows up on results, and resolves corrections within its mandate. Apply this policy to individual tasks and any graph shape.
+Route feedback through the direct owner. An assigned owner plans, makes local decisions, coordinates any permitted help and resolves corrections within its mandate. Escalate only a question requiring missing context, capability or authority. Retain the rest of the work. Reports and help requests never transfer ownership. Reassignment requires explicit authorization and a handoff that reconciles active work.
 
-Ancestors receive progress and results, supply context, and coordinate their own boundaries. Route requests and corrections through the assigned owner. Do not direct its participants, implement its corrections, or require routine local decisions to return upward. Respect separately assigned review and integration authority: assess the agreed deliverable and return defects to its owner without taking over execution.
+When a human decision is required, request it through the executing host’s native channel. Explain the exact operation, destination, consequence and reason. If the agent has no interactive channel, send the request to its owner and continue independent work. Respect a denial. Never switch runtimes to bypass a restriction. Respect a user stop immediately.
 
-Resolve issues locally while the assignment permits it. Escalate a concrete blocker only when it requires scope, authority, context, resources, or capabilities the owner lacks. State the specific decision or assistance needed and retain responsibility for the remaining work. Questions spanning scopes go to the owner of the shared boundary. Reports, requests for help, failed attempts, and waiting do not transfer ownership or turn remaining work into instructions for an ancestor to execute.
+## Choose the execution mechanism
 
-Reassignment requires explicit authorization and a clear handoff to the affected agents; being an ancestor alone does not grant that authority. Preserve context and reconcile active work before a replacement proceeds. The user's stop and execution limits still apply. Ownership does not grant new permissions or bypass configured acceptance roles.
+Use the host’s native tools when they support the required capability, model, effort, context, permissions and lifecycle. A compatible child model or a graph can use the same host. Keep native identifiers for follow-up and cancellation. Each owner accounts for its own children. Use [session references](../session/SKILL.md) for continuity and evidence when useful.
 
-## Execution and continuity
+Use [managed execution](references/managed-execution.md) for a concrete missing capability or an explicit user request for that runtime. State the gap or request before launching. Preserve an existing managed assignment’s identity, required transitions and shared limits. Finish or stop any native help before yielding that assignment.
 
-For native agents, use the host's lifecycle and identifiers. Keep durable context, decisions, and results in Harness records when useful. Native agents are not Harness-managed participants: the runtime does not track or enforce their individual limits, messages, or cancellation. Each delegating agent must account for completion and stopping of the native agents it starts within the agreed limits. These lifecycle obligations do not authorize bypassing a designated scope owner.
+Use the [develop](references/develop.md) and [review](references/review.md) references for tasks that call for those modular workflows. A single isolated decision needs only its brief and a way to check the result.
 
-When already participating in a managed run, preserve its configured graph, identity, decisions, and shared limits. A native helper remains part of the parent's assignment; collect its result and finish or stop it before returning. Use native help only when these constraints can be honored. Do not replace configured participants or leave native work running after the managed assignment ends.
+## Respond to events
 
-Start with the task's coherent boundaries and available context. A module graph has a coordinator and configured workers. Assign each participant the context it needs, interfaces it owns, acceptance responsibility, and limits. Preserve the user's conversation language in the brief when the English work records would otherwise hide it. A child requests context outside its assignment from the parent. Parallelism alone is not token efficiency.
-
-Use [develop](references/develop.md) or [review](references/review.md) for the requested workflow. Apply their responsibilities through native tools when native execution meets the assignment.
-
-## Harness-managed execution
-
-Read [managed execution](references/managed-execution.md) only after establishing the capability gap or explicit runtime request above, or when continuing an existing managed assignment. Keep this operational path separate from native delegation; Harness context and memory remain available with either mechanism.
+When a deadline approaches, decide what can still finish. Save a useful checkpoint with evidence, outstanding decisions and any active effects. If a tool fails, distinguish a missing capability, a transient failure and a flawed approach. Check what actually happened before retrying. Repeat only with a reason to expect new information or a different outcome. On exhaustion, report the remaining work and its owner.

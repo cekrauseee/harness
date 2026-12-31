@@ -1,17 +1,24 @@
 #!/bin/sh
 set -eu
-root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-if [ -n "${HARNESS_PYTHON:-}" ]; then
-  if ! "$HARNESS_PYTHON" -c 'import sys; sys.exit(sys.version_info < (3, 11))' 2>/dev/null; then
-    printf '%s\n' 'Harness requires Python 3.11 or newer. Check HARNESS_PYTHON.' >&2
+HARNESS_PLUGIN_ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+export HARNESS_PLUGIN_ROOT
+target="${CARGO_TARGET_DIR:-$HARNESS_PLUGIN_ROOT/target}"
+binary=$target/release/harness
+if [ ! -x "$binary" ]; then
+  # A cold build can outlast the host's hook timeout. Setup builds explicitly.
+  if [ "${1:-}" = hook ]; then
+    printf '%s\n' '{}'
+    exit 0
+  fi
+  if ! command -v cargo >/dev/null 2>&1 && command -v rustup >/dev/null 2>&1; then
+    compiler=$(rustup which rustc)
+    PATH=$(dirname "$compiler"):$PATH
+    export PATH
+  fi
+  if ! command -v cargo >/dev/null 2>&1; then
+    echo 'Harness needs Cargo and Rust 1.89+ to build this installation. Run setup again after installing a stable Rust toolchain.' >&2
     exit 2
   fi
-  exec "$HARNESS_PYTHON" "$root/scripts/entry.py" "$@"
+  cargo build --locked --quiet --release --bin harness --manifest-path "$HARNESS_PLUGIN_ROOT/Cargo.toml" --target-dir "$target"
 fi
-for candidate in python3.15 python3.14 python3.13 python3.12 python3.11 python3 "$HOME/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/bin/python3"; do
-  if command -v "$candidate" >/dev/null 2>&1 && "$candidate" -c 'import sys; sys.exit(sys.version_info < (3, 11))' 2>/dev/null; then
-    exec "$candidate" "$root/scripts/entry.py" "$@"
-  fi
-done
-printf '%s\n' 'Harness requires Python 3.11 or newer.' 'Install a maintained Python release or set HARNESS_PYTHON to its executable.' >&2
-exit 2
+exec "$binary" "$@"

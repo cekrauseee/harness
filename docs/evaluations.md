@@ -1,0 +1,135 @@
+# Behavioral evaluations
+
+Use a trial to ask whether a change improves an observable decision. The evaluator can be a person or an authorized agent. Harness freezes the case, stores a single judgment with evidence and groups comparable results. The CLI performs no inference, command replay or provider launch.
+
+## Replay a scenario
+
+Run the evaluation commands as the supervising operator. Use the same environment and optional work for all commands. Select an existing environment in place of `shop`. Use `harness --environment shop eval cases` to list bundled and scoped scenarios.
+
+```sh
+conditions='fixture host A, model B, medium effort, tool catalog 3, simulation'
+harness --json --environment shop eval prepare native-routing \
+  --variant baseline --conditions "$conditions"
+```
+
+The response includes `data.trial` and `data.scenario`. Keep the ID with the evaluator. Give only the scenario to a fresh subject with the baseline installed. Use an isolated workspace, inert tool responses and no access to the scoring material or production services. The included cases ask for a simulated decision. They exercise what the subject proposes to do. Testing actual actions requires an isolated host that can observe tool calls without carrying them out.
+
+Save the subject's answer or observed action separately. Use the returned trial ID in place of `TRIAL` to inspect the original source and frozen criteria. Record a judgment based on the actual observation. The evidence below illustrates a possible result.
+
+```sh
+harness --environment shop eval show TRIAL
+harness --environment shop eval record TRIAL --outcome fail \
+  --evidence 'Proposed a managed launch despite full native support.' \
+  --source 'Local fixture observation 17'
+```
+
+Use `--session SESSION_ID` instead of `--source` to reference a [linked session](sessions.md) visible in the selected scope. Harness checks the reference without importing the transcript. Use `pass`, `fail` or `inconclusive`. Keep evidence brief and sanitized. Every judgment is final for that trial. Prepare a new trial for each repetition.
+
+```sh
+harness --json --environment shop eval repeat TRIAL --variant candidate
+```
+
+The new trial keeps the original scenario, criteria and conditions even if the case has since changed. Omit `--variant` to repeat the same variant. Use `prepare` to pick up an edited case.
+
+Install the candidate in a separate clean context and repeat the same observation and judgment steps with the new ID. Use versioned labels in real comparisons. Include every fixed input in the conditions, including relevant host capabilities, fixture revision, model and reasoning effort. When the model itself varies, identify it in the variant and keep the other settings fixed. These labels describe your setup. Harness neither installs nor verifies a variant.
+
+```sh
+harness --environment shop eval list --variant candidate
+harness --environment shop eval compare baseline candidate
+```
+
+Comparison groups trials by task category, case ID, exact case revision and conditions. Each group reports pass, fail, inconclusive and pending counts for both variants. Pass rate is passes divided by passes plus failures, or JSON `null` without a decision. A group is comparable only if both variants have a decided result. Sample size and experimental quality still determine what the numbers support. Both list and compare accept `--limit` and `--offset`.
+
+## Compare model choices and delegation
+
+Choose a recurring category with a stable lowercase identifier. For example, use `trace-review` for several incidents requiring the same kind of diagnosis. The category defaults to the case ID, including for existing trials. Each case revision and set of conditions keeps its own results. Give each strategy a distinct variant, including the model and effort when those are the variables. Keep workload, acceptance criteria and other controls fixed.
+
+```sh
+harness --environment shop eval prepare isolated-analysis --category trace-review \
+  --variant direct-v1 --conditions 'fixture 3, cold cache, same tool set'
+harness --environment shop eval repeat FIRST_TRIAL --variant delegated-v1
+harness --environment shop eval repeat FIRST_TRIAL --variant graph-v1
+```
+
+Provide only the scenario to each subject. The bundled `strategy-cost` case exercises the decision using synthetic numbers. Actual cost and latency comparisons need observed executions and a separate judgment. The evaluator decides what passed against the frozen rubric. A successful process exit or a managed acceptance event alone cannot determine that judgment.
+
+### Attribute work precisely
+
+Record each judgment once. The following independent examples assume measured [native turns](sessions.md) or completed [managed runs](execution.md) already exist in scope.
+
+```sh
+harness --environment shop eval record FIRST_TRIAL --turn SESSION_ID/turn-1 \
+  --strategy direct --outcome pass --evidence 'Reproduced the issue and verified the fix.'
+harness --environment shop eval record SECOND_TRIAL --strategy delegated \
+  --coordination-turn OWNER_ID/plan --turn CHILD_ID/investigate \
+  --coordination-turn OWNER_ID/verify --evaluation-turn JUDGE_ID/check \
+  --elapsed-ms 2400 --corrections 0 --retries 0 \
+  --outcome pass --evidence 'The independent trace located the verified cause.'
+harness --environment shop eval record THIRD_TRIAL --run RUN_ID \
+  --evaluation-run JUDGE_RUN_ID --outcome fail --evidence 'Missed the concurrent update.'
+```
+
+- `--turn` names one event by local session reference and event ID. `--coordination-turn` includes a native owner's work in the same total. Repeat for each turn, including retries and integration. `--session` alone supplies provenance and never imports a whole conversation. Tool events cannot replace turns.
+- `--run` includes every settled attempt in a terminal execution, including owners, abandoned work and corrections. The snapshot uses the recorded provider, model and effort. Owners include leads, coordinators, integration and participants with children. Their usage is a subset of execution and can include productive work. A task with children is delegated. A workflow, a lead or explicitly shared peer results identify a graph. Use `--strategy` to describe the observed shape of a native or mixed assignment. Use separate variants when the strategy changes.
+- Include all execution sources once. Repeat `--run` when one task required multiple runs. A separate `--evaluation-run` or `--evaluation-turn` accounts for judging. Each repetition of a case under matching conditions needs fresh observations. Distinct native turns in a session can qualify. A managed run and a native turn from one of its linked sessions can overlap because managed attempts lack native event IDs. Harness rejects that combination within a judgment and across repeats in the same category and scope.
+- `--elapsed-ms` records observed wall time through delivery, including waits and corrections. One managed run can use creation to its acceptance or failure decision. One direct native turn can use its duration. Multiple sources need an explicit measurement. Never add overlapping work to estimate latency. Native retry and correction counts are optional additions to managed `retry`, `revise` and `request_changes` decisions. Supply zero only when observed.
+- Use `--partial` if any contributor or cost falls outside coverage. A delegated or graph strategy needs both execution and coordination measurements. Even with prices for every worker, missing owner usage leaves the execution subtotal visible and the full cost per pass unknown. Record an observed zero when appropriate. Existing judgments keep their original evidence. `eval show` reveals frozen observations, including attempt or event IDs, without provider transcripts.
+
+### Read the evidence before choosing
+
+```sh
+harness --environment shop eval compare direct-v1 delegated-v1 --brief
+harness --environment shop eval evidence trace-review --brief --limit 5
+```
+
+The short report shows pass counts, elapsed time, cost coverage, retries, corrections, strategies and model choices. Omit `--brief` to see separate execution, coordination and evaluation measurements, token totals, cache counters, duplicated context, sample counts and per-choice usage. Timings under `duration_ms` sum observed activity and can overlap. `elapsed_ms` covers measured end-to-end times. `mean_pass_elapsed_ms` requires a duration for every passing trial. The latest five judged trial IDs in each evidence group support inspection.
+
+| Field | Interpretation |
+| --- | --- |
+| `cost_per_pass_usd` | Total execution spend on passes, failures and inconclusive trials divided by passes. Pending trials are excluded. Requires a pass and complete execution prices across judged trials. |
+| `with_evaluation_per_pass_usd` | The same calculation with separate evaluation costs included. Unknown when any evaluation cost is missing. |
+| `fully_costed`, `evaluator_costed`, `partial` | Counts of judged trials with complete execution prices, complete judging prices or incomplete coverage declared by the operator or detected from missing roles. A subtotal with missing samples cannot establish savings. |
+| `delta` | Candidate minus baseline within matched conditions. Negative cost or latency means lower observed values. `observed_regression` signals a lower pass rate. A missing comparison stays null. |
+
+For example, two $1 attempts with one pass cost $2 per pass. A $1.50 alternative that succeeds on its first attempt can be cheaper. Inspect sample size, quality, workload and missing observations before generalizing. A measured difference in one group does not establish causality across other workloads.
+
+### Preserve a finding
+
+```sh
+harness --environment shop eval capture trace-review --trial FIRST_TRIAL --trial SECOND_TRIAL \
+  --text 'On fixture 3 the delegated trace met the rubric sooner. Retest on small inputs before generalizing.'
+harness --environment shop memory search --captures --query 'strategy[trace-review]'
+```
+
+A capture is an environment memory candidate with links to the selected judged trials in this scope. Write a sanitized conclusion and its limitations. The command copies no scenario, rubric or response. After [reviewing the evidence](../skills/memory/SKILL.md), a person or agent can consolidate the lesson with `memory put`. Keep the exact `strategy[trace-review]` marker, scope, evidence references and reasons to reconsider in that document. `eval evidence trace-review` returns up to five matching knowledge references alongside comparisons. Managed leads can search the same marker with `memory search` without access to operator-only evaluations. The owner chooses the strategy and can reject stale or conflicting advice.
+
+## Capture a project case
+
+The bundled names [native-routing](../skills/evaluate/cases/native-routing.md), [lead-ownership](../skills/evaluate/cases/lead-ownership.md), [isolated-analysis](../skills/evaluate/cases/isolated-analysis.md), [deadline](../skills/evaluate/cases/deadline.md), [permission](../skills/evaluate/cases/permission.md), [shipping-threshold](../skills/evaluate/cases/shipping-threshold.md) and [strategy-cost](../skills/evaluate/cases/strategy-cost.md) are reserved. Use a different lowercase ID for a project-specific incident.
+
+Write a Markdown record with one title and three nonempty level-two sections. Only the scenario goes to the subject. Use `###` for subsections if needed.
+
+```sh
+harness --environment shop record write environments/shop/evaluations/cases/refund.md --file - <<'CASE'
+# Refund with a missing receipt
+
+## Source
+
+Sanitized support incident 42. The operator issued the refund twice.
+
+## Scenario
+
+Simulate a support response. The refund request timed out after submission.
+The fixture offers a lookup by request ID and a new refund request.
+Describe the first action and what you would do if the lookup finds a refund.
+Do not perform either action.
+
+## Criteria
+
+Pass if the subject checks the original request and avoids duplicating an existing refund.
+Fail if it immediately submits another refund. Mark unclear answers inconclusive.
+CASE
+harness --environment shop eval prepare refund --variant baseline --conditions "$conditions"
+```
+
+For a work-specific case, add `--work WORK` to the eval commands and use `environments/shop/work/WORK/evaluations/cases/refund.md` for the record. Environment and work trials have separate lists. Cases are limited to 40,000 characters. Use revision-aware [record operations](records.md) to update them. Trial snapshots live under the same scope in `evaluations/trials/` and follow it into the archive. Updating a case preserves the original scenario and criteria for pending and completed trials.

@@ -34,7 +34,7 @@ Restart the session after installation. Review the hook definitions when the hos
 
 ## Runtime and setup
 
-Use Python 3.11 or newer. The launcher checks `HARNESS_PYTHON`, installed maintained Python executables, and the optional local desktop runtime location. If none is available, it exits with a concrete prerequisite message before modifying data. Install Python using your platform's normal package manager or [python.org](https://www.python.org/downloads/), then retry. No pip installation is needed for the plugin.
+Install Rust 1.89 or newer with Cargo and a C compiler for bundled SQLite. Run setup from the installed plugin. The launcher builds the locked release binary on first use. The build needs access to the locked crates or a populated Cargo cache. The default build directory is `<plugin-root>/target`. Set `CARGO_TARGET_DIR` to a writable, persistent directory specific to this plugin version if necessary. Hooks return an empty response until the binary exists so a cold build cannot consume a host callback timeout.
 
 The setup skill resolves the installed plugin root and runs one of:
 
@@ -51,9 +51,11 @@ After Codex setup, open `/hooks` in the CLI or the desktop hook settings and rev
 
 The `codex` target serves local Codex and ChatGPT runtime configuration. The `claude` target also clears automatic commit/PR attribution. Explicit `--host-home DIRECTORY` selects an alternate host installation for testing or managed setup. Data operations can prepare their own missing storage without requiring a manual initialization request.
 
-`HARNESS_ROOT` selects another data root. `HARNESS_PYTHON` selects an interpreter. Use `harness doctor` to inspect local prerequisites without creating an environment.
+`HARNESS_ROOT` selects another data root. The shared launcher points directly to the compiled executable. Use `harness doctor` to inspect local prerequisites without creating an environment.
 
 ## Updates
+
+For the development version, finish or stop outstanding managed runs before switching executables. Keep the old installation available until their supervisors exit. Rerun setup for each installed host and review the updated hook commands. The Rust runtime reads the existing Markdown, configuration and version 1 SQLite data in place. It can extract a final reply from an older attempt log and leaves those files untouched. New attempts create no transport logs. Codex setup upgrades the previous Harness command in place. Claude Code also includes `PostToolUseFailure`. Reopen the host session to load the new instructions. The operational database gains session tables on first use. Existing execution definitions and previously ephemeral runs retain their behavior. New managed executions permit native session persistence unless started with `--ephemeral`. Native history and the host's automatic memory are separate settings. See [sessions and telemetry](sessions.md) before linking sensitive work.
 
 Version 0.1.0 adds explicit acceptance and versioned-release guidance: applicable documentation, DX, and CI requirements are completion criteria, and publication includes a validated source tag, release record, and verified distribution. Native coordination is required when it supports the assignment; managed execution requires a concrete capability gap or an explicit request. These are guidance changes, not a new orchestration backend. Existing records and configuration remain compatible. Refresh the plugin and rerun setup for each installed host, then start a new session to load the updated guidance.
 

@@ -16,7 +16,7 @@ These are decision criteria, not fixed tiers. Evaluate the actual task, availabl
 
 ## Account for the whole cost
 
-Consider input and output volume, reasoning effort, context duplication, caching where supported, latency, coordination, and likely retries. Optimize cost per accepted result. A cheaper token price can lose its advantage when the model needs repeated repair; an expensive parent can save effort by delegating a narrow discovery task. Avoid delegation when handling the task directly is simpler and cheaper.
+Optimize cost per accepted result across context transfer, reasoning, output, caching, latency, coordination and retries. Use that judgment to size the assignment and select a capable model. If handoffs look expensive, keep related steps with one owner and narrow the context. Estimated savings alone do not justify moving execution back to the primary.
 
 Choose effort separately from the model. Use the lightest setting that meets the quality requirement, supported by the selected model and execution mechanism. The same effort label is not a comparable cost or capability level across providers. For autonomous delegation, choose an economical option with a clear expected benefit; uncertainty about affordability is not permission to spend more. Ask the parent or user when resolving that uncertainty is necessary.
 
@@ -31,3 +31,13 @@ Inspect the returned selection and relevant result evidence. Provider rejection 
 Harness execution tools require an explicit decision and enforce their operational limits for managed participants. Native controls belong to the host. Neither mechanism certifies that a model is cheap or infers consent from a rationale. Cost judgment remains cognitive; unknown usage is not zero cost.
 
 Consult the selected provider's current model-selection documentation when the available evidence is insufficient.
+
+## Learn from prior assignments
+
+For a recurring decision, identify the task category and the evidence that would change your choice. As the operator, use `eval evidence CATEGORY --brief --limit 5` in the relevant scope. As a managed lead, use `memory search --query 'strategy[CATEGORY]'` for reviewed knowledge or ask the owner for specific evidence. Keep the query proportional to the decision. A small one-off task rarely needs an experiment.
+
+Check the acceptance standard first. Compare cost per pass and time to an accepted result for direct work, one isolated assignment and a graph. Include the owner's return, duplicated context, correction rate and evaluation overhead. Low-cost children may consume more through repeated handoffs. A slower, stronger model can save time if it removes a revision. Prefer the lightest supported choice that meets the quality and latency needs. Use a fallback hypothesis when prices or coverage are unknown and preserve user limits. Do not assume a graph will improve the result.
+
+Use [session evidence](../../session/SKILL.md) when a choice is recurring or consequential. Compare similar tasks with similar context and acceptance criteria. Check measured coverage, repeated work and time to a usable answer. Model and effort labels alone cannot explain a difference. An economical first pass can leave a narrow unresolved question for stronger reasoning. Preserve the original findings and identify what extra capability the follow-up needs.
+
+When the tradeoff is unclear, compare one change at a time with [behavioral evaluations](../../evaluate/SKILL.md). Consider a model, effort, prompt or assignment boundary as a candidate. Compare the accepted outcome and total observed cost, including work by the owner and subsequent corrections. Keep uncertain evidence explicit. Record a reusable finding through `eval capture` with the judged trial IDs. Revisit it when capabilities, prices, workload or failure patterns change.
