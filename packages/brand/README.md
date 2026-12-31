@@ -5,56 +5,23 @@
   <img src="assets/lockup.svg" alt="Harness">
 </picture>
 
-**Split the work. Keep the thread.** A single stitch joins two panels to form the H.
+Two panels and a diagonal stitch form the H. The [shared artwork](assets/) uses paths for both the symbol and the lettering. The site build copies these files to `apps/web/dist/brand/`.
 
-## Files
+## Shared artwork
 
-The canonical files live in [assets/](assets/). The site build copies them to `apps/web/dist/brand/`.
-
-| File | Use |
+| Asset | Use |
 | --- | --- |
-| [`mark.svg`](assets/mark.svg) | Default mark. Ink on a transparent ground, for light surfaces. |
-| [`mark-dark.svg`](assets/mark-dark.svg) | The same mark in paper, for dark surfaces. |
-| [`mark-thread.svg`](assets/mark-thread.svg) | Ink panels with a red stitch. Light surfaces, 24 px and up. |
-| [`icon.svg`](assets/icon.svg) | Single tile for light and dark surfaces. Used for the site favicon, the [Codex logo and composer icon](../../plugin.json) and the [Claude Code directory icon](../../.claude-plugin/plugin.json). |
-| [`icon-180.png`](assets/icon-180.png) | The same icon for iOS home screens. |
-| [`lockup.svg`](assets/lockup.svg), [`lockup-dark.svg`](assets/lockup-dark.svg) | Mark and wordmark together. |
-| [`wordmark.svg`](assets/wordmark.svg) | Wordmark alone, where the mark already appears nearby. |
+| [Mark](assets/mark.svg) and [dark background variant](assets/mark-dark.svg) | Single-color symbols in ink `#17190f` and paper `#f1e9d8`. |
+| [Two-color mark](assets/mark-thread.svg) | Ink panels with a red stitch in `#d5362b`. |
+| [Square icon](assets/icon.svg) | A 128 × 128 tile for both themes, the site favicon, [Codex listing and composer](../../plugin.json) and [Anthropic directory](../../.claude-plugin/plugin.json). |
+| [Touch icon](assets/icon-180.png) | A 180 × 180 PNG for home screens. |
+| [Light](assets/lockup.svg) and [dark](assets/lockup-dark.svg) lockups | The mark and outlined wordmark together. |
+| [Wordmark](assets/wordmark.svg) | The outlined name alone. |
 
-Everything is outlined and self-contained. The square marks use a 64 × 64 view box and the icon uses 128 × 128.
+## Website
 
-## Mark
+The [site header](../../apps/web/public/index.html) pairs the shared mark with “Harness” set in Schibsted Grotesk. The same sans serif carries headings, body text and controls. DM Mono sets the install commands. Keep the [Schibsted Grotesk](../../apps/web/public/fonts/OFL-schibstedgrotesk.txt) and [DM Mono](../../apps/web/public/fonts/OFL-dmmono.txt) SIL Open Font License files with their fonts.
 
-- Minimum size is 16 px. Below 24 px use one color.
-- Leave clear space equal to half the width of one panel.
-- Keep the gap around the stitch transparent. It is what makes the H readable.
-- Do not rotate, outline, stretch or round the panels. Do not recolor the panels in red, straw or green.
-- In the wordmark the H carries the stitch as its crossbar. Do not retype it in a font.
-- Write the name as “Harness” in text. This project is not affiliated with Harness Inc.
+The [site palette](../../apps/web/public/site.css) uses a light gray ground `#eef0ef`, dark text `#14171a` and red `#e6331f` for the request and step marker. The Codex plugin retains its green accent `#1d5a46`.
 
-## Color
-
-| Name | Value | Role |
-| --- | --- | --- |
-| Paper | `#f1e9d8` | Main ground. Text on ink and green. |
-| Ink | `#17190f` | Text, the mark, dark grounds. |
-| Thread | `#d5362b` | The thread and nothing else. |
-| Green | `#1d5a46` | Fields, confirmations and the Codex plugin accent. |
-| Straw | `#dba936` | Selection, one loud section at a time. |
-| Thread, for text | `#b3271d` | Small red text or red buttons on paper. |
-
-Reserve red for the thread and its related actions. Thread red has a contrast ratio of 3.96:1 on paper and 3.71:1 on ink. Use it for graphics. For small red text on paper, use `#b3271d`.
-
-## Type
-
-- Use **Brygada 1918** at 500 for tightly set headings and short statements.
-- Use **Schibsted Grotesk** at 400 and 600 for body copy and controls.
-- Use **DM Mono** for commands, paths and records.
-
-All three are subset in [apps/web/public/fonts/](../../apps/web/public/fonts/) under the SIL Open Font License. Keep the license files with them.
-
-## Artwork
-
-The landscape, the seam and the field map are original and drawn by code from one element, a stitch. Fields are separate pieces of work. The red seam is the only thing that crosses them. Do not add node diagrams, gradients or drop shadows to it.
-
-See the [website guide](../../apps/web/README.md#source-and-artwork) for the generators and their output.
+See the [website guide](../../apps/web/README.md) for preview and publishing.

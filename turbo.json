@@ -6,8 +6,7 @@
       "persistent": true
     },
     "@harness/web#build": {
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/brand/assets/**"],
-      "outputs": ["dist/**"]
+      "cache": false
     },
     "@harness/web#check": {
       "dependsOn": ["build"],

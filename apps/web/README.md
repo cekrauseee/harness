@@ -1,23 +1,29 @@
 # Harness website
 
-The site walks through a checkout failure. Readers can change what the team knows at the start, explore each assignment on the map and look up the skills used along the way.
+The static site follows one request through Ask, Split, Debate, Check and Keep. The teams and model choices are examples. The page runs locally without calling Harness or a model.
 
-## Local preview
+## Preview and publish
 
-Follow the [workspace setup](../../CONTRIBUTING.md#workspace-tasks), then run `pnpm dev` from the repository root. Open `apps/web/dist/index.html` directly in a browser. The watcher rebuilds the page when the source, artwork generators or shared marks change. Reload after each build. No web server is required.
+Follow the [workspace setup](../../CONTRIBUTING.md#workspace-tasks). Run `pnpm dev` from the repository root, open `apps/web/dist/index.html` in a browser and reload after each rebuild.
 
-## Source and artwork
+Edit the [HTML](public/index.html), [CSS](public/site.css) and [renderers and controls](public/site.js) in `public/`. The build copies [shared artwork](../../packages/brand/README.md) into `dist/brand/` and replaces `dist/` on each build.
 
-Edit [page content](public/index.html), [styles](public/site.css) and [interactions](public/site.js) in `public/`. Keep shared marks in the [brand package](../../packages/brand/README.md). The build copies them into `dist/brand/`.
+Run `pnpm build:web` and `pnpm check:web` from the root. Publish the contents of `apps/web/dist/` together, keeping relative paths intact. The host only needs to serve static files.
 
-The [artwork generators](art/) draw the landscapes and seam in `dist/assets/` and insert the interactive field map into `dist/index.html`. Screens up to 700 px wide use a separate landscape composition. Each build replaces `dist/`, so make changes in the sources.
+## Interaction checks
 
-## Check and publish
+- Start at **Split**. Select a step, drag the scale or swipe across the strands. Tab to the radio group and use arrow keys. Each selection has a text description independent of the canvas.
+- Follow **Skip to content** with the keyboard. Open **Skills** and check focus on the heading. Use Escape or **Close** to return.
+- Switch install tabs with Left, Right, Home and End. Compare each copied pair with the [marketplace commands](../../docs/installation.md#marketplace-commands). Check that copy feedback is announced and the text stays selectable.
 
-Run `pnpm check:web` and `pnpm build:web` from the repository root. Check the built page on narrow and wide screens.
+## Layout and motion
 
-- Try each starting condition. Follow the map and the previous and next links. Verify that the team and skipped assignments agree.
-- Use the keyboard to open records, select skills and follow links back to the example. Check reduced motion and confirm the notes, definitions and commands remain readable without JavaScript.
-- Compare each copied command pair with the [installation guide](../../docs/installation.md#marketplace-commands). Check links, fonts, artwork and the browser console.
+Wide screens place the strands above the introduction and controls. Narrow screens stack the introduction, strands and controls. Short, wide screens put the strands beside the text. Resize through a nearly square window and zoom in. Check that notes stay clear of the artwork, controls remain reachable and commands wrap.
 
-Publish the entire contents of `apps/web/dist/` as the static document root, preserving relative asset paths. The deployed site needs no application server, database or local Harness installation.
+Pointer movement parts the strands. Scrolling turns them slightly. After a few idle seconds, the strands settle and the animation loop stops. It also pauses offscreen or in a hidden tab. Reduced motion switches steps immediately.
+
+## Fallback checks
+
+- Disable WebGL 2 and reload. Canvas 2D should draw a simpler version of the same five steps.
+- Disable both renderers or simulate a lost graphics context. Check that the [static illustration](public/form.svg) appears and step descriptions still respond to selection.
+- Block `site.js` and reload. All five notes, both command pairs and the skill list should remain readable.

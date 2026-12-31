@@ -1,4 +1,3 @@
-import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, lstatSync, rmSync, watch } from "node:fs";
 import { basename, dirname } from "node:path";
 
@@ -20,15 +19,14 @@ function build() {
   const options = { recursive: true, filter: includeAsset };
   cpSync("public", "dist", options);
   cpSync(brand, "dist/brand", options);
-  execFileSync(process.execPath, ["art/build.mjs"], { stdio: "inherit" });
   console.log("Built apps/web/dist/index.html");
 }
 
 build();
 if (process.argv.includes("--watch")) {
-  console.log("Watching site, artwork and brand assets. Reload the page after each build.");
+  console.log("Watching site and brand assets. Reload the page after each build.");
   let timer;
-  for (const source of ["public", "art", brand]) {
+  for (const source of ["public", brand]) {
     watch(source, { recursive: true }, () => {
       clearTimeout(timer);
       timer = setTimeout(build, 100);
