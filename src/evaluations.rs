@@ -291,7 +291,11 @@ impl Counts {
 
     fn summary(&self) -> Value {
         let decided = self.pass + self.fail;
-        let rate = (decided > 0).then(|| self.pass as f64 / decided as f64);
+        let rate = if decided == 0 {
+            None
+        } else {
+            Some(self.pass as f64 / decided as f64)
+        };
         json!({"pass": self.pass, "fail": self.fail, "inconclusive": self.inconclusive,
                "pending": self.pending, "pass_rate": rate})
     }
