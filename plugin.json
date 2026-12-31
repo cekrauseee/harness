@@ -16,7 +16,9 @@
         "developerName": "Henrique K",
         "category": "Productivity",
         "capabilities": ["Read", "Write"],
-        "brandColor": "#0F766E"
+        "brandColor": "#1d5a46",
+        "logo": "./packages/brand/assets/icon.svg",
+        "composerIcon": "./packages/brand/assets/icon.svg"
       }
     }
   }

@@ -5,6 +5,7 @@
   "author": {"name": "Henrique K"},
   "repository": "https://github.com/cekrauseee/harness",
   "license": "MIT",
+  "icon": "./packages/brand/assets/icon.svg",
   "skills": "./skills/",
   "hooks": "./hooks/claude.json"
 }

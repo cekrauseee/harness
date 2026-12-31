@@ -23,12 +23,29 @@ fn manifests_reference_the_distributed_package() {
         assert_eq!(manifest["name"], "harness");
         assert_eq!(manifest["version"], version);
     }
-    let root = Path::new(ROOT);
-    let intro = root.join(
-        plugin["extensions"]["com.openai"]["onboardingSkill"]
+    let root = Path::new(ROOT).canonicalize().unwrap();
+    let openai = &plugin["extensions"]["com.openai"];
+    let interface = &openai["interface"];
+    let check_icon = |field: &str, value: &Value| {
+        let path = value
             .as_str()
-            .unwrap(),
-    );
+            .unwrap_or_else(|| panic!("missing {field} path"));
+        assert!(path.starts_with("./"), "{field}: {path}");
+        let icon = root
+            .join(path)
+            .canonicalize()
+            .unwrap_or_else(|e| panic!("{field}: {path}: {e}"));
+        assert!(icon.is_file() && icon.starts_with(&root), "{field}: {path}");
+    };
+    check_icon("icon", &claude["icon"]);
+    check_icon("logo", &interface["logo"]);
+    check_icon("composerIcon", &interface["composerIcon"]);
+    for field in ["logoDark", "composerIconDark"] {
+        if let Some(path) = interface.get(field) {
+            check_icon(field, path);
+        }
+    }
+    let intro = root.join(openai["onboardingSkill"].as_str().unwrap());
     let skills = root.join(claude["skills"].as_str().unwrap());
     assert!(intro.is_file());
     assert_eq!(intro.file_name().unwrap(), "SKILL.md");
