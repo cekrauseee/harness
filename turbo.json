@@ -1,0 +1,25 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "tasks": {
+    "dev": {
+      "cache": false,
+      "persistent": true
+    },
+    "@harness/web#build": {
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/brand/assets/**"],
+      "outputs": ["dist/**"]
+    },
+    "@harness/web#check": {
+      "dependsOn": ["build"],
+      "cache": false
+    },
+    "@harness/cli#build": {
+      "cache": false,
+      "passThroughEnv": ["CARGO_*", "RUST*"]
+    },
+    "@harness/cli#check": {
+      "cache": false,
+      "passThroughEnv": ["CARGO_*", "RUST*"]
+    }
+  }
+}
