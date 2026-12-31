@@ -5,10 +5,12 @@ description: Resolve a consequential question through independent peer judgments
 
 # Deliberate with peers
 
-Define the question, relevant evidence, constraints, open choices and stopping condition. Use the participants and models the user authorized. Follow [orchestration](../orchestrate/SKILL.md) to engage peers within shared limits. Several compatible models can run natively. Report unavailable choices without substitution.
+Use independent judgment when a consequential tradeoff remains open and competing views could change the decision. Name the decision owner, constraints, evidence that would settle the question and the stopping condition.
+
+Engage authorized peers through [orchestration](../orchestrate/SKILL.md). Honor explicit selections and shared limits. Use the best available frontier model with high reasoning effort for deliberation. If unavailable, raise the gap with the owner before considering an alternative.
 
 Give each peer the context needed to form an independent position. Leave conclusions open. Contribute your own position, exchange substantive arguments and test assumptions and tradeoffs against evidence. Revise your view when warranted.
 
-Circulate the provisional synthesis for correction. Identify agreement, changes of view, remaining disputes and uncertainty. Silence does not establish agreement. Stop when the question is resolved or the agreed round or effort limit is reached.
+Circulate the provisional synthesis for correction. Identify agreement, changes of view, remaining disputes and uncertainty. Silence does not establish agreement. Stop when the evidence supports a decision, further exchange would no longer change it or the agreed limit is reached.
 
-Return a concise decision with reasons, evidence and unresolved tradeoffs. Save useful conclusions through work or memory tools when appropriate. Keep private reasoning out of records. Deliberation grants no additional authority to implement or publish.
+The owner decides within their authority. Give the decision, evidence and tradeoffs. If blocked, return a recommendation and the specific unresolved question. Save useful conclusions through work or memory tools when appropriate. Keep private reasoning out of records. Deliberation grants no additional authority to implement or publish.

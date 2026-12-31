@@ -8,9 +8,11 @@ Check native controls for per-call overrides, configured subagents and inheritan
 
 ## Compare the whole assignment
 
-Choose the model by the work involved. A worker diagnosing a subtle failure may need stronger reasoning than a coordinator checking a simple interface. Choose effort separately. The same effort label can mean different costs and capabilities across providers.
+For a slow checkout, a worker can summarize a trace economically against a known latency target. Deciding whether to relax a payment guarantee changes the contract. Bring that tradeoff to the user. Whoever evaluates the alternatives or accepts the integrated change needs the best available frontier model with high reasoning effort.
 
-Favor the lightest supported choice that meets quality and latency needs. Keep related steps together when handoffs cost more than they save. Count context transfer, caching, reasoning, output, waiting, review and retries through acceptance.
+If a routine task exposes such a decision, preserve the findings. Return the specific question and any capability gap to the owner before committing to a direction. Continue checks independent of that choice. A stronger model never grants extra authority.
+
+Check actual effort support. Identical labels can mean different capabilities and costs across providers. Keep related steps together when handoffs cost more than they save. Count context transfer, caching, reasoning, output, waiting, review and retries through acceptance.
 
 Unknown usage or prices leave cost uncertain. Seek a decision from your owner or the user when affordability is in doubt. Tools enforce limits without certifying affordability or consent.
 
