@@ -16,7 +16,7 @@ These are decision criteria, not fixed tiers. Evaluate the actual task, availabl
 
 ## Account for the whole cost
 
-Consider input and output volume, reasoning effort, context duplication, caching where supported, latency, coordination, and likely retries. Optimize cost per accepted result. A cheaper token price can lose its advantage when the model needs repeated repair; an expensive parent can save effort by delegating a narrow discovery task. Avoid delegation when handling the task directly is simpler and cheaper.
+Optimize cost per accepted result across context transfer, reasoning, output, caching, latency, coordination and retries. Use that judgment to size the assignment and select a capable model. If handoffs look expensive, keep related steps with one owner and narrow the context. Estimated savings alone do not justify moving execution back to the primary.
 
 Choose effort separately from the model. Use the lightest setting that meets the quality requirement, supported by the selected model and execution mechanism. The same effort label is not a comparable cost or capability level across providers. For autonomous delegation, choose an economical option with a clear expected benefit; uncertainty about affordability is not permission to spend more. Ask the parent or user when resolving that uncertainty is necessary.
 

@@ -1,28 +1,31 @@
 ---
 name: orchestrate
-description: Decide what to delegate, choose a model and effort, and integrate isolated assignments or branches led by other agents.
+description: Keep the primary focused on the user and technical decisions, assign execution to scoped owners, choose models and effort, and assess results.
 ---
 
 # Orchestrate
 
-Keep the user’s goal, shared decisions and acceptance criteria in view. Identify the work that benefits from a fresh context. For each distinct question, weigh the value of isolation or independent judgment against the cost of explaining it and checking the result. Respect the user’s choices and the current host’s delegation policy throughout.
+The top-level primary collaborates with the user and owns the technical outcome. Handle conversation, clarification and decisions directly. Interpret what success means, make or surface consequential tradeoffs, and define the shared interfaces and evidence needed for acceptance.
+
+When another agent delegates work to you, carry it out and report evidence to that agent. Even when you inherit the primary's instructions, follow your assigned role. A leaf executes directly. A lead may subdivide within its authority and remains responsible for local decisions, corrections and integration.
 
 ## Shape the work
 
-- **One assignment** works well even on a sequential path. A focused agent can inspect a large trace, test a competing explanation or implement a cohesive change while you reason about the contract. Return only the evidence needed for the next decision.
-- **Independent branches** can proceed together when they have clear boundaries. Identify who writes each shared surface. Give a branch the verified output of another once it actually needs that dependency. Avoid parallel edits to the same contract.
-- **A lead** owns a question that requires several local decisions or further delegation. Give it authority over a coherent outcome and enough budget to integrate it. Let it choose its contributors and shape its subgraph. A leaf owns a focused result and returns it directly.
-- **Direct work** fits steps whose answer is already in context or whose handoff would duplicate the hard part. Use an existing tool for recurring mechanical operations.
+- As the top-level primary, assign all separable operational work by default. One owner often suffices, even for a small task or a sequence spanning investigation, implementation, checks, repairs and authorized delivery.
+- Split independent branches when concurrency or a second judgment earns the extra handoff. Give each shared surface one writer. Pass verified outputs to dependent owners as needed.
+- If the user or host bars delegation, a required capability is unavailable or a real limit prevents assignment, name the constraint and keep direct execution to the smallest authorized scope. Respect stops and approval boundaries.
 
-For example, on a slow checkout, keep the latency target and correctness contract with the primary agent. An isolated investigator can measure the critical path while a lead examines persistence. That lead may ask two agents to check query volume and cache consistency. The lead resolves their tradeoffs and returns the proposed change with measurements. The primary checks the whole checkout before accepting. Stop expanding the graph when another branch would add little evidence.
+For a slow checkout, agree on the latency target and the payment guarantees with the user. Give one owner the trace, permitted code areas and expected measurements. Have it diagnose, patch and check the change. If a speedup depends on relaxing a guarantee, settle that decision before the owner proceeds.
 
 ## Assign and integrate
 
-Read [model selection](references/models.md) before delegating. Choose provider, model and effort per task, accounting for context transfer, useful concurrency, likely corrections and the owner's return. Preserve enough time and capacity for synthesis. For recurring work, consult relevant category evidence before choosing. Compare the whole cost and time to an accepted answer with doing it directly. Keep evidence and the reason for the choice short. Reconsider the shape of the work when evidence changes.
+Read [model selection](references/models.md) before delegating. Choose the agent, provider, model and effort for each assignment within user and host constraints. Consult relevant category evidence for recurring work. Budget for context transfer, corrections and integration.
 
-Give each agent the outcome, relevant inputs, shared interfaces, allowed writes, limits, evidence expected and who accepts the result. Include the user’s language when it would otherwise be lost. State whether further delegation belongs in that scope. Share focused references and relevant observations. Avoid copying the whole parent conversation.
+Turn the user's request into a brief with the outcome, relevant inputs, interfaces, allowed writes, limits, expected evidence and who accepts the result. Specify whether further delegation is authorized. Preserve the user's constraints and language without forwarding the raw prompt.
 
-While others work, resolve shared questions, check assumptions or prepare integration. On return, inspect the evidence, test consequential claims and reconcile disagreements. Send a focused correction to the owner when needed. Preserve useful prior work. The primary agent is responsible for the combined result and for explaining limitations to the user.
+As primary, answer the user's questions without waiting for an owner's report. Distinguish what you know from what still needs checking. Explain consequential tradeoffs with a recommendation and its practical impact. Skip step-by-step updates and repeated approval requests for routine authorized work. Steer affected owners when the user changes direction. Avoid repeating their investigation or checks in parallel.
+
+Inspect the evidence against the acceptance criteria, especially across boundaries. Reconcile conflicting results and route missing checks or corrections to the responsible owner. Decide whether the combined outcome holds and explain your conclusion, tradeoffs and remaining limitations in your own words.
 
 ## Scope ownership
 

@@ -1,6 +1,6 @@
 # Architecture
 
-The agent decides what outcome to pursue, how to split the work, which model and effort to use, how to react to a timeout and whether the evidence supports acceptance. A lead can make the same decisions inside a delegated scope. The runtime handles repeatable operations such as binding identities, delivering notices, preserving observations and stopping owned processes when finite limits expire.
+The primary agent works with the user on the goal and consequential tradeoffs. By default it assigns separable execution to scoped owners, chooses models and effort, and evaluates the combined evidence. Each owner executes its assignment and a lead may coordinate further work within its mandate. The runtime handles repeatable operations such as binding identities, delivering notices, preserving observations and stopping owned processes when finite limits expire.
 
 The same decision process applies to native and managed execution. A native session reference is evidence of a relationship. A managed participant also has a lifecycle controlled by the local supervisor. No policy engine selects models or retries work based on telemetry.
 

@@ -105,7 +105,7 @@ A capture is an environment memory candidate with links to the selected judged t
 
 ## Capture a project case
 
-The bundled names [native-routing](../skills/evaluate/cases/native-routing.md), [lead-ownership](../skills/evaluate/cases/lead-ownership.md), [isolated-analysis](../skills/evaluate/cases/isolated-analysis.md), [deadline](../skills/evaluate/cases/deadline.md) and [permission](../skills/evaluate/cases/permission.md) are reserved. Use a different lowercase ID for a project-specific incident.
+The bundled names [native-routing](../skills/evaluate/cases/native-routing.md), [lead-ownership](../skills/evaluate/cases/lead-ownership.md), [isolated-analysis](../skills/evaluate/cases/isolated-analysis.md), [deadline](../skills/evaluate/cases/deadline.md), [permission](../skills/evaluate/cases/permission.md), [shipping-threshold](../skills/evaluate/cases/shipping-threshold.md) and [strategy-cost](../skills/evaluate/cases/strategy-cost.md) are reserved. Use a different lowercase ID for a project-specific incident.
 
 Write a Markdown record with one title and three nonempty level-two sections. Only the scenario goes to the subject. Use `###` for subsections if needed.
 

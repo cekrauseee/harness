@@ -1,6 +1,8 @@
 # Execution
 
-The primary agent owns the outcome. It can isolate a single question, give a lead a branch of work or coordinate a graph as dependencies emerge. Each lead can do the same inside its assignment. The owner reviews evidence, resolves tradeoffs and synthesizes the result for its caller. Use [orchestration guidance](../skills/orchestrate/SKILL.md) to decide which work benefits from isolation.
+The top-level primary collaborates with the user, owns technical decisions and defines acceptance criteria and interfaces. It turns the request into focused assignments, steers owners as requirements change and judges the combined evidence before explaining the outcome.
+
+By default, the primary assigns all separable execution, including investigation, implementation, checks, corrections and authorized delivery. One owner can handle the whole sequence. If user or host restrictions, missing capabilities or execution limits prevent delegation, the primary explains the constraint and performs only the necessary authorized steps directly. This [orchestration guidance](../skills/orchestrate/SKILL.md) informs agent decisions without requiring a runtime routing step.
 
 Work can be continuous across sessions and execution mechanisms. Use the current host's native agent tools whenever they support the assignment's required model, effort, context, permissions, and lifecycle. Harness-managed execution is an exception for a concrete required capability unavailable natively or an explicit user request for that runtime. State the capability gap or explicit runtime request before choosing managed execution. Different compatible models, a graph, or Harness context records do not themselves require external execution. Choose from the session's actual tools and supported controls; denied permission must not be bypassed through another runtime.
 
@@ -10,7 +12,7 @@ Within an existing managed run, preserve its configured graph, identity, decisio
 
 ## Scope ownership
 
-An assigned owner conducts execution and decides within the agreed scope, permissions, limits, and acceptance responsibilities. The primary agent owns work with no separately assigned owner. Ancestors route requests and corrections through the owner instead of taking over the work or directing its participants. Integration review evaluates shared contracts and returns local defects to the relevant owner.
+An assigned owner conducts execution and decides within the agreed scope, permissions, limits, and acceptance responsibilities. The primary's delegation default ends at the assignment boundary. A leaf executes directly and a lead may split work within its mandate. Ancestors route requests and corrections through the owner instead of taking over the work or directing its participants. Integration review evaluates shared contracts and returns local defects to the relevant owner.
 
 Escalation carries the specific issue that exceeds the assignment's scope, authority, or capabilities. The owner retains responsibility for the rest. Progress reports, help requests, failures, and waiting do not transfer ownership. Reassignment requires explicit authorization and a handoff that reconciles active work. The user's stop and execution limits take precedence.
 
@@ -22,7 +24,7 @@ The remaining contracts describe Harness-managed execution. Each execution has f
 
 ## Model selection
 
-The delegating agent chooses the provider, model, and reasoning effort for each assignment, preserving explicit user choices. Harness supplies no model defaults or role-to-model mapping. The [selection guidance](../skills/orchestrate/references/models.md) covers capability, cost, effort, and when delegation is worthwhile. Tools validate and record the decision; they do not rank models or certify affordability.
+The delegating agent chooses the provider, model, and reasoning effort for each assignment, preserving explicit user choices. Harness supplies no model defaults or role-to-model mapping. The [selection guidance](../skills/orchestrate/references/models.md) covers capability, cost, effort and assignment size. Tools validate and record the decision; they do not rank models or certify affordability.
 
 Every selection contains `provider` (`codex`, `claude` or a [registered local adapter](adapters.md)), `model`, `effort`, and a concise `reason`. Actual model availability and effort support belong to the native provider CLI. Rejection is visible; Harness never substitutes another model. Each participant's selection appears in `run status` and stays frozen across retry and resume.
 

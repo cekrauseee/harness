@@ -8,7 +8,9 @@ Session context → Focused skills → One local CLI
                                   └── SQLite: session references, observations and managed runs
 ```
 
-The primary agent decides which questions need an isolated context, delegates to a single agent or a lead with its own team, and verifies the combined result. The host owns conversation history and resumption. Harness links native sessions, delivers assignments and final replies, and keeps local measurements and [evaluation cases](docs/evaluations.md). [Runtime adapters](docs/adapters.md) let another host join the same process.
+The primary agent works with the user on the goal and technical tradeoffs, [assigns execution](docs/execution.md) to scoped owners by default and judges the combined evidence before answering. One owner can carry a change from investigation through authorized delivery.
+
+The host owns conversation history and resumption. Harness links native sessions, delivers assignments and final replies, and keeps local measurements and [evaluation cases](docs/evaluations.md). [Runtime adapters](docs/adapters.md) let another host join the same process.
 
 Harness keeps durable knowledge outside application repositories. Environments group resources; work records preserve continuity without requiring a plan or lifecycle. Memory separates permissive capture from agent-led synthesis. Agent coordination prefers the current host's native tools; Harness-managed execution covers cross-host work and missing native capabilities with explicit model choices and finite limits. Session hooks supply context without adding instructions to the host's global files.
 
@@ -69,7 +71,7 @@ harness --environment storefront --work checkout eval prepare deadline --variant
 
 A link does not import earlier activity. New managed runs request native persistence by default. Use `run start --ephemeral` to omit native history and references for that execution. Automatic tool observations require a trusted hook and a linked session or explicitly selected environment.
 
-For recurring tasks, use `harness --environment storefront eval evidence trace-review --brief` to inspect observed quality, cost per passing trial, elapsed time and reviewed findings. Compare direct work, one delegated assignment and a graph on matched cases. Include failed attempts and coordination. Attribute evaluation separately. The agent decides which strategy fits the next task.
+For recurring tasks, use `harness --environment storefront eval evidence trace-review --brief` to inspect observed quality, cost per passing trial, elapsed time and reviewed findings. Compare direct work, one delegated assignment and a graph on matched cases. Include failed attempts and coordination. Attribute evaluation separately. Use the results to size assignments and choose models and effort.
 
 ## Documentation
 

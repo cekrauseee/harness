@@ -38,6 +38,10 @@ const BUNDLED: &[(&str, &str)] = &[
         include_str!("../skills/evaluate/cases/permission.md"),
     ),
     (
+        "shipping-threshold",
+        include_str!("../skills/evaluate/cases/shipping-threshold.md"),
+    ),
+    (
         "strategy-cost",
         include_str!("../skills/evaluate/cases/strategy-cost.md"),
     ),
