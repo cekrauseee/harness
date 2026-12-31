@@ -156,6 +156,7 @@
   addEventListener("hashchange", () => arrive(true));
   settle($(".what-if input:checked")?.value || "disputed");
   define("orchestrate");
+  document.documentElement.classList.add("js");
   arrive(false);
 
   // Copy, with a fallback for file:// and older browsers
