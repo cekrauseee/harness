@@ -1,11 +1,11 @@
 # Synthesize memory
 
-Choose a bounded scope: an environment, topic, or set of captures. Read the relevant consolidated records and candidates, following source references only when they affect confidence or the decision.
+Bound the review by topic, environment or capture set. Compare candidates with existing knowledge. Follow sources where they affect confidence or the decision. Weigh reuse, specificity, scope, evidence and freshness. Neither recency nor confidence alone resolves a conflict.
 
-For each useful claim, consider its expected reuse, specificity, evidence, scope, and freshness. Combine duplicates and supersede obsolete statements when supported. Preserve unresolved conflicts as uncertainty; a newer capture or a confident assertion is not proof by itself. Discard noise, transient progress, secrets, and unsupported generalizations.
+Combine duplicates, correct obsolete claims when supported and keep unresolved conflicts visible. Exclude secrets, noise, transient progress and unsupported generalizations. Group claims by questions a future agent will search for. Split independent topics when it improves retrieval.
 
-Organize around questions a future agent will search for. Prefer a focused title, a short actionable statement, relevant conditions, and source references. Split independent topics when it improves retrieval; avoid a taxonomy that costs more to maintain than it helps. Global scope requires cross-environment applicability.
+Write focused English records with searchable titles, concise guidance, conditions and sources. For evaluation findings, retain the exact `strategy[CATEGORY]` marker, trial references and reasons to reconsider. Other documents retain their own authority and ownership.
 
-Write the English record through memory/record tools using the observed revision. On conflict, reread and reconcile rather than overwriting another agent's work. Verify the saved record before deleting a processed capture; preserve the capture if the update fails. No tool performs this judgment for you.
+Use `memory put ID --file FILE`, adding `--revision HASH` from `record read` for updates. On conflict, reread and reconcile. Verify the saved record before removing a processed capture with [record delete](../../../docs/records.md#record-operations) and its current revision. Keep the capture if saving fails.
 
-Report the meaningful additions, corrections, exclusions, and unresolved questions briefly. The same synthesis technique can improve other context documents, but their authority and ownership still come from their module.
+Briefly report meaningful additions, corrections, exclusions and open questions.

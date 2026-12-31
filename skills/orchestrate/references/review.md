@@ -1,17 +1,19 @@
-# Review a modular workflow
+# Coordinate modular review
 
-Use native agent tools whenever they can meet the assignment, following the orchestration skill's mechanism decision. A review graph does not itself require managed execution. These responsibilities apply to either mechanism; the named runtime transitions below apply only to an eligible Harness-managed graph.
+Use native tools when they support the assignment. A graph alone never requires managed execution. In an existing managed graph, preserve configured roles, model choices, granted context, rounds, deadlines and shared attempt limits. Only managed graphs use the transitions below.
 
-Partition the implemented feature into important, clearly identifiable responsibilities. Avoid fragmentation created only to increase the number of agents. The review partition may differ from the development modules.
+## Assign review coverage
 
-The module coordinator owns review execution, local decisions, correction follow-up, and module acceptance. It defines the review focus, relevant contracts, code boundaries, and evidence required for acceptance. Give the worker enough context for a detailed investigation without loading unrelated history. Escalate only the specific issue outside the assignment's scope, authority, or capabilities; retain responsibility for the review.
+Partition the change by meaningful responsibilities. Review boundaries may differ from implementation boundaries. Split only when it helps reviewers understand the change.
 
-The worker reviews the assigned part deeply, identifies supported defects, and applies authorized patches. It verifies affected behavior and returns findings, corrections, evidence, and unresolved concerns in useful prose. Tests are a review stage, selected by criticality and observable behavior.
+The module coordinator owns local decisions, follow-up and module acceptance. Identify the relevant contracts, code boundaries and evidence needed for judgment. Give the worker focused context and explicit limits on corrections. Escalate only gaps in authority, capability or information while retaining responsibility.
 
-In a managed graph, use `delegate` for the initial assignment and `request_changes` for a justified follow-up. The coordinator evaluates the patch and its evidence, preserving valid work between iterations. Wait or yield according to the chosen mechanism; avoid busy polling or a new micro plan for every correction.
+The worker follows the [review skill](../../review/SKILL.md). Investigate the assigned behavior deeply, support findings with evidence and verify any authorized patches. Return findings, corrections, checks and unresolved concerns.
 
-Accept the module only when its criteria hold. The integration coordinator examines effects across reviewed boundaries and owns the final decision. A clean local review does not automatically settle shared interfaces or combined behavior.
+## Resolve findings
 
-Return integration defects to the responsible module coordinator. Ancestors and integration reviewers must not bypass it to direct workers or implement the module's correction themselves. In a managed graph, use `request_changes --to MODULE_COORDINATOR_ID` to reopen an accepted module, then yield. Keep the correction within the original scope and remaining limits; do not reset the review or its accumulated worker rounds. Final acceptance requires all module and helper work to be resolved.
+The coordinator checks the patch and its evidence against the module criteria. Preserve valid work between corrections. In a managed graph, use `delegate` for initial assignment and `request_changes` for justified corrections. Yield for the worker's result. Avoid busy polling.
 
-Respect the selected models and effort, context grants, rounds, deadline, and shared attempt allowance. If those limits prevent resolution, preserve the actionable remainder and stop rather than silently escalating cost.
+The integration coordinator owns final acceptance. Check shared interfaces and combined behavior across locally accepted modules. Return integration defects through the responsible module coordinator. Never bypass it to direct its workers or fix the module yourself.
+
+In a managed graph, use `request_changes --to MODULE_COORDINATOR_ID` to reopen an accepted module, then yield. Preserve accumulated rounds and scope. Accept only after resolving all module and helper work. Honor stops and return unresolved findings with evidence before limits expire.

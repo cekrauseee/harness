@@ -8,11 +8,13 @@ Session context → Focused skills → One local CLI
                                   └── SQLite: session references, observations and managed runs
 ```
 
-The primary agent works with the user on the goal and technical tradeoffs, [assigns execution](docs/execution.md) to scoped owners by default and judges the combined evidence before answering. One owner can carry a change from investigation through authorized delivery.
+The agent chooses guidance by the decision at hand. For example, measuring a delay calls for [session evidence](skills/session/SKILL.md). Deciding which delay to address calls for an [audit](skills/audit/SKILL.md).
 
-The host owns conversation history and resumption. Harness links native sessions, delivers assignments and final replies, and keeps local measurements and [evaluation cases](docs/evaluations.md). [Runtime adapters](docs/adapters.md) let another host join the same process.
+The primary works with the user, [delegates execution](docs/execution.md) by default and judges the combined evidence. The usual graph starts with a lead and a worker. The primary can lead. Additional leads own coherent parts of larger changes.
 
-Harness keeps durable knowledge outside application repositories. Environments group resources; work records preserve continuity without requiring a plan or lifecycle. Memory separates permissive capture from agent-led synthesis. Agent coordination prefers the current host's native tools; Harness-managed execution covers cross-host work and missing native capabilities with explicit model choices and finite limits. Session hooks supply context without adding instructions to the host's global files.
+The host retains conversation history and controls native agents. Harness links sessions, records observations and supports [behavioral evaluations](docs/evaluations.md). Use native tools when they meet the assignment. [Managed execution](docs/execution.md#managed-runtime) adds supervision and finite limits when a required capability is missing or the user requests that runtime. [Adapters](docs/adapters.md) can connect other hosts.
+
+Session hooks supply context without adding global instruction files. Harness keeps durable knowledge outside application repositories. Environments group resources, work records preserve continuity and memory separates capture from agent-led synthesis.
 
 ## Install
 
@@ -57,7 +59,6 @@ Use `--json` before a command for compact agent-readable output. Tools prepare m
 | Execution | Shared budgets, deadline warnings, explicit corrections and retries, cancellation, recovery. |
 | Evidence | Native session references, local tool and model measurements with coverage, reproducible behavioral trials. |
 | Communication | Persistent messages, lifecycle notifications, explicit reading and acknowledgment. |
-| Guidance | Setup, context, planning, implementation, review, testing, Git, documentation, cleanup, orchestration, deliberation, handoff, session analysis, audits and evaluations. |
 
 ## Learn from a session
 
@@ -71,7 +72,7 @@ harness --environment storefront --work checkout eval prepare deadline --variant
 
 A link does not import earlier activity. New managed runs request native persistence by default. Use `run start --ephemeral` to omit native history and references for that execution. Automatic tool observations require a trusted hook and a linked session or explicitly selected environment.
 
-For recurring tasks, use `harness --environment storefront eval evidence trace-review --brief` to inspect observed quality, cost per passing trial, elapsed time and reviewed findings. Compare direct work, one delegated assignment and a graph on matched cases. Include failed attempts and coordination. Attribute evaluation separately. Use the results to size assignments and choose models and effort.
+For recurring tasks, use `harness --environment storefront eval evidence trace-review --brief` to inspect observed quality, cost per passing trial, elapsed time and reviewed findings. Compare assignment boundaries on matched cases. Include failed attempts and coordination. Attribute evaluation separately. Use the results to size assignments and inform [model selection](docs/execution.md#model-selection).
 
 ## Documentation
 

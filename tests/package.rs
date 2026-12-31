@@ -42,6 +42,51 @@ fn manifests_reference_the_distributed_package() {
     }
 }
 
+#[test]
+fn packaged_skills_have_discoverable_names_and_descriptions() {
+    let manifest = json(".claude-plugin/plugin.json");
+    let skills = Path::new(ROOT).join(manifest["skills"].as_str().unwrap());
+    assert_eq!(skills, Path::new(ROOT).join("skills"));
+    for entry in fs::read_dir(skills).unwrap() {
+        let entry = entry.unwrap();
+        if !entry.path().is_dir() {
+            continue;
+        }
+        let path = entry.path().join("SKILL.md");
+        let source =
+            fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+        // The package uses single-line scalars for the two discovery fields.
+        let mut lines = source.lines();
+        assert_eq!(lines.next(), Some("---"), "{}", path.display());
+        let header: Vec<_> = lines.by_ref().take_while(|s| *s != "---").collect();
+        assert!(
+            lines.any(|s| !s.trim().is_empty()),
+            "Missing body or closing delimiter in {}",
+            path.display()
+        );
+        let field = |key: &str| {
+            let mut values = header.iter().filter_map(|line| {
+                let (name, value) = line.split_once(':')?;
+                (name == key).then(|| value.trim().trim_matches(['"', '\'']).trim())
+            });
+            let value = values.next().unwrap_or_default();
+            assert!(
+                !value.is_empty() && !value.starts_with('#') && values.next().is_none(),
+                "Missing, empty or duplicate {key} in {}",
+                path.display()
+            );
+            value
+        };
+        assert_eq!(
+            field("name"),
+            entry.file_name().to_str().unwrap(),
+            "{}",
+            path.display()
+        );
+        field("description");
+    }
+}
+
 fn check_links(root: &Path, dir: &Path) {
     for entry in fs::read_dir(dir).unwrap() {
         let entry = entry.unwrap();

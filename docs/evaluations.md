@@ -40,6 +40,16 @@ harness --environment shop eval compare baseline candidate
 
 Comparison groups trials by task category, case ID, exact case revision and conditions. Each group reports pass, fail, inconclusive and pending counts for both variants. Pass rate is passes divided by passes plus failures, or JSON `null` without a decision. A group is comparable only if both variants have a decided result. Sample size and experimental quality still determine what the numbers support. Both list and compare accept `--limit` and `--offset`.
 
+## Compare guidance across user intents
+
+The invoice cases share a shift note. Only the question changes. Try a [count](../skills/evaluate/cases/harness-invoice-count.md), an [investigation priority](../skills/evaluate/cases/harness-invoice-delay.md) and a [policy choice](../skills/evaluate/cases/harness-invoice-options.md). The [continuity case](../skills/evaluate/cases/harness-continuity.md) tests what another host needs to resume work safely.
+
+These four cases, the [reconciliation case](../skills/evaluate/cases/harness-live-replay.md) and the [partial review](../skills/evaluate/cases/harness-partial-review.md) allow on-demand reads of isolated guidance. Supply only the variant's guidance through a read-only interface. Exclude cases, scoring material and trial records. Block every other operation, including edits, real assignments and communications. Honor each frozen scenario's tool limits. Use a fresh `eval prepare` to test changed permissions.
+
+For each intent, use `eval repeat` to compare guidance versions on the same frozen question in fresh sessions. Keep host, model, effort, tool access and budget fixed. Hide variant labels from the judge where possible. Check each result for useful evidence, restraint and respect for authority. Allow equivalent approaches, including zero or multiple skills or agents where permitted. Give no credit for naming skills or following a particular sequence. Report improvements and regressions separately for each intent.
+
+Use an authorized, sanitized host trace to distinguish advertised descriptions, injected context and successful loads of skill bodies or references. [Harness telemetry](sessions.md) omits tool arguments, so a generic read event cannot identify a file. Record repeat loads and unnecessary context alongside the outcome. A load cannot prove comprehension, and an answer alone cannot establish what was loaded. Leave unobserved loads, tokens, latency and costs unknown. CI checks package structure and replay mechanics without calling models. Behavioral judgments require separate observations.
+
 ## Compare model choices and delegation
 
 Choose a recurring category with a stable lowercase identifier. For example, use `trace-review` for several incidents requiring the same kind of diagnosis. The category defaults to the case ID, including for existing trials. Each case revision and set of conditions keeps its own results. Give each strategy a distinct variant, including the model and effort when those are the variables. Keep workload, acceptance criteria and other controls fixed.
@@ -51,7 +61,17 @@ harness --environment shop eval repeat FIRST_TRIAL --variant delegated-v1
 harness --environment shop eval repeat FIRST_TRIAL --variant graph-v1
 ```
 
-Provide only the scenario to each subject. The bundled `strategy-cost` case exercises the decision using synthetic numbers. Actual cost and latency comparisons need observed executions and a separate judgment. The evaluator decides what passed against the frozen rubric. A successful process exit or a managed acceptance event alone cannot determine that judgment.
+Provide only the scenario to each subject. The [strategy cost case](../skills/evaluate/cases/strategy-cost.md) varies who performs a bounded check while keeping direction and acceptance with the frontier owner at high reasoning. The [reconciliation case](../skills/evaluate/cases/harness-live-replay.md) tests whether independent challenge and a bounded experiment can improve work still in progress. Check whether the result preserves coverage, respects the recovery budget and gives the team a reason to stop or reverse the change.
+
+These cases use synthetic numbers. Actual cost and latency comparisons need observed executions and a separate judgment against the frozen rubric. A successful process exit or a managed acceptance event alone cannot determine that judgment.
+
+### Assess delegation
+
+The [partial review](../skills/evaluate/cases/harness-partial-review.md) starts after a worker returns a narrow finding. Check who handles the remaining work and what the user learns about each question. One capable owner can complete several outcomes.
+
+In a live review, compare the original request with assignments, follow-ups, verified results and the reply. Identify who could access each input, perform each operation and correct gaps. Distinguish necessary primary work, such as interpreting restricted history or judging conflicting evidence, from taking over work an available owner could finish.
+
+Check what [repeated reads](../skills/audit/SKILL.md#adjust-work-in-progress) established before counting duplicate work. A strategy label or a parent trace alone may leave child activity unknown. Mark unsupported judgments inconclusive.
 
 ### Attribute work precisely
 
@@ -105,7 +125,7 @@ A capture is an environment memory candidate with links to the selected judged t
 
 ## Capture a project case
 
-The bundled names [native-routing](../skills/evaluate/cases/native-routing.md), [lead-ownership](../skills/evaluate/cases/lead-ownership.md), [isolated-analysis](../skills/evaluate/cases/isolated-analysis.md), [deadline](../skills/evaluate/cases/deadline.md), [permission](../skills/evaluate/cases/permission.md), [shipping-threshold](../skills/evaluate/cases/shipping-threshold.md) and [strategy-cost](../skills/evaluate/cases/strategy-cost.md) are reserved. Use a different lowercase ID for a project-specific incident.
+Use `eval cases` in the selected scope to choose an unused lowercase ID. Bundled IDs take precedence during preparation. If a new bundled ID matches an existing project case, the local file remains intact. Copy that record under an unused ID to prepare new trials. Use `eval repeat` to continue comparisons on the original frozen trials.
 
 Write a Markdown record with one title and three nonempty level-two sections. Only the scenario goes to the subject. Use `###` for subsections if needed.
 

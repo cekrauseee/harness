@@ -156,10 +156,12 @@ pub fn prompt(home: &Home, run: &Value, p: &Value, attempt: &Value) -> Result<St
     let profile = db::field(p, "profile_json")?;
     let (id, role, job) = (string(p, "id"), string(p, "role"), string(run, "id"));
     let refs = db::field(p, "context_json")?;
+    let read_only = profile["read_only"] == true;
+    let mode = if read_only { " (read-only)" } else { "" };
     let mut lines = vec![
         setup::instructions(home)?,
         format!(
-            "## Assigned execution\nRun {job} | participant {id} | role {role} | module {} | attempt deadline {} UTC (Unix seconds).",
+            "## Assigned execution\nRun {job} | participant {id}{mode} | role {role} | module {} | attempt deadline {} UTC (Unix seconds).",
             string(p, "module"),
             attempt["deadline"]
         ),
@@ -206,8 +208,8 @@ pub fn prompt(home: &Home, run: &Value, p: &Value, attempt: &Value) -> Result<St
     if !children.is_empty() {
         lines.push(format!("Inspect your delegated results with run result, resolve failures and synthesize the answer. Use run revise for a correction, run retry for a justified retry and run dismiss only for a failed optional leaf. Each takes RUN_ID PARTICIPANT_ID --reason TEXT. Direct assignments {}",json!(children)));
     }
-    if profile["read_only"] == true {
-        lines.push("This assignment is read-only. Return evidence and leave application files and knowledge unchanged.".into());
+    if read_only {
+        lines.push("Return evidence and leave application files and knowledge unchanged.".into());
     }
     if role == "helper" {
         lines.push("This leaf cannot delegate. Return your findings directly to the owner.".into());

@@ -1,16 +1,14 @@
 ---
 name: handoff
-description: Preserve the context another agent needs to continue a bounded piece of work.
+description: Transfer the context a specific recipient needs to continue an assignment.
 ---
 
 # Handoff
 
-Prepare a handoff when responsibility or context is moving to another agent, or when continuity would otherwise be lost. Tailor it to the recipient's task instead of copying the whole conversation.
+When responsibility shifts or context may be lost, write a focused English record in the relevant [work](../work/SKILL.md) through Harness tools. Start with what the recipient needs to do next and why.
 
-Preserve the objective, scope and exclusions, user constraints, accepted decisions, current state, relevant evidence and record paths, unresolved questions, and the next useful action. Include exact values or identifiers only when continuation depends on them. Separate confirmed facts from assumptions.
+Preserve the objective, scope, exclusions, user constraints and accepted decisions. Distinguish confirmed state from assumptions and open questions. Identify pending effects so the recipient can check before repeating an operation. Link evidence, plans, results and product guidance. Keep only essential identifiers and values, with internal IDs inside Harness.
 
-Write the English record through Harness tools in the relevant work. Link plans, results, and product documentation instead of reproducing them. Keep internal identifiers inside Harness.
+For an active recipient, send the record path and requested action through the execution's message tools. Distinguish notification, reading, acknowledgment and completion. A message grants no ownership, permission, resources or budget. Reassignment requires [explicit authority](../orchestrate/SKILL.md#scope-ownership).
 
-Send a bounded message pointing to the handoff and the required action through the execution's message tools. Notification, reading, acknowledgment, and task completion are distinct. A handoff transfers context within existing authorization; it does not grant additional resources, budget, or permission.
-
-When receiving a handoff, read what the assigned role needs, verify drift-prone facts where it matters, and request missing context from the parent. Continue accepted work rather than restarting its design unnecessarily.
+On receipt, read the relevant context, verify facts that may have changed and request missing context from the direct owner. Continue from accepted decisions.

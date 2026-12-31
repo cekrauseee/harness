@@ -82,7 +82,7 @@ fn main() {
     let mut result = "Fixture result verified.".to_string();
     match agent.mode.as_str() {
         "sleep" | "orphan" => descendant(agent.mode == "orphan"),
-        "cooperate" => agent.checkpoint(host),
+        "cooperate" => agent.checkpoint(host, &attempt),
         "effect" => fs::write("executed_after_stop", "Provider received a prompt.").unwrap(),
         "fail" => {
             println!("Fixture failure");
@@ -100,7 +100,7 @@ fn main() {
             };
             result = json!({"provider":host,"model":model,"effort":effort}).to_string();
         }
-        mode if mode.starts_with("assign") => agent.assignments(),
+        mode if mode.starts_with("assign") => agent.assignments(&attempt),
         mode if mode.starts_with("graph") => agent.graph(),
         "reply" => {}
         other => panic!("Unknown fixture mode {other}"),
@@ -173,7 +173,8 @@ impl Agent {
         response["data"].take()
     }
 
-    fn checkpoint(&self, host: &str) {
+    fn checkpoint(&self, host: &str, attempt: &str) {
+        let warning = format!("m-deadline-{attempt}");
         for _ in 0..80 {
             let mut hook = Command::new(&self.cli)
                 .args(["hook", "--host", host])
@@ -193,10 +194,17 @@ impl Agent {
                 .as_str()
                 .unwrap_or_default();
             if Path::new("checkpoint").exists() {
-                assert!(!context.contains("Deadline approaching"));
+                assert!(context.trim().is_empty(), "{context}");
                 return;
             }
-            if context.contains("Deadline approaching") {
+            if context.contains(&warning) {
+                // This isolated hook has only the pending ID and its urgent guidance.
+                assert!(
+                    context
+                        .lines()
+                        .any(|line| !line.trim().is_empty() && !line.contains(&warning)),
+                    "Missing deadline guidance"
+                );
                 fs::write("checkpoint", context).unwrap();
                 return;
             }
@@ -236,7 +244,9 @@ impl Agent {
         }
     }
 
-    fn assignments(&self) {
+    fn assignments(&self, attempt: &str) {
+        const CONFIRM_INPUT: &str = "Confirm the initial observation.";
+        const LEAD_CORRECTION: &str = "Include adverse conditions.";
         let state = self.call(&["run", "status", &self.run]);
         let group = items(&state["participants"]);
         let me = group.iter().find(|p| p["id"] == self.actor).unwrap();
@@ -252,7 +262,17 @@ impl Agent {
                 .filter(|a| a["participant_id"] == source)
                 .collect::<Vec<_>>()
         };
-        assert!(self.brief.contains("attempt deadline"));
+        let current = attempts(&self.actor)
+            .into_iter()
+            .find(|a| a["id"] == attempt)
+            .unwrap();
+        let deadline = current["deadline"].as_f64().unwrap() as u64;
+        assert!(self.brief.contains(&deadline.to_string()));
+        let read_only = self
+            .brief
+            .lines()
+            .any(|line| line.contains(&self.actor) && line.contains("read-only"));
+        assert_eq!(me["read_only"], read_only);
         let run = self.run.as_str();
         if self.mode == "assign-limit" {
             self.spawn("over budget", &[], Some("budget_exhausted"));
@@ -267,7 +287,8 @@ impl Agent {
                     assert_eq!(shared.len(), 1);
                     let result = self.call(&["run", "result", run, source]);
                     assert_eq!(result["attempt"], shared[0]["id"]);
-                    if self.brief.contains("Owner follow-up") {
+                    if attempts(&self.actor).len() > 1 {
+                        assert!(self.brief.contains(CONFIRM_INPUT));
                         assert_eq!(
                             result["attempt"],
                             fs::read_to_string("original-attempt").unwrap()
@@ -283,14 +304,7 @@ impl Agent {
             } else {
                 for name in ["source", "reader"] {
                     if attempts(id(name)).len() == 1 {
-                        self.call(&[
-                            "run",
-                            "revise",
-                            run,
-                            id(name),
-                            "--reason",
-                            "Confirm the initial observation.",
-                        ]);
+                        self.call(&["run", "revise", run, id(name), "--reason", CONFIRM_INPUT]);
                         break;
                     }
                 }
@@ -302,7 +316,6 @@ impl Agent {
                 process::exit(7);
             }
             assert_eq!(me["read_only"], true);
-            assert!(self.brief.contains("This assignment is read-only"));
             self.spawn("recursive", &[], Some("scope_denied"));
             let denied = self.request(&[
                 "record",
@@ -360,8 +373,7 @@ impl Agent {
                 self.spawn("compare", &["--after", id("inspect")], None);
             } else {
                 assert_eq!(child("compare").unwrap()["state"], "complete");
-                if self.brief.contains("Owner follow-up") {
-                    assert!(self.brief.contains("Include adverse conditions."));
+                if self.brief.contains(LEAD_CORRECTION) {
                     fs::write("lead-revised", "").unwrap();
                 }
             }
@@ -388,7 +400,7 @@ impl Agent {
                 run,
                 id("analysis"),
                 "--reason",
-                "Include adverse conditions.",
+                LEAD_CORRECTION,
             ]);
         } else {
             assert!(Path::new("lead-revised").exists());
@@ -413,6 +425,7 @@ impl Agent {
     }
 
     fn graph(&self) {
+        const INTEGRATION_FEEDBACK: &str = "Verify the integrated result against fixture 42.";
         let run = self.run.as_str();
         for retry in 0..8 {
             let state = self.call(&["run", "status", run]);
@@ -524,8 +537,7 @@ impl Agent {
                         .unwrap();
                     let id = Some(text(&worker["id"]));
                     let correction = worker["rounds"] == 1
-                        || (worker["rounds"] == 2
-                            && self.brief.contains("## Integration correction"));
+                        || (worker["rounds"] == 2 && self.brief.contains(INTEGRATION_FEEDBACK));
                     match text(&worker["state"]) {
                         "idle" => ("delegate", id),
                         "failed" | "interrupted" => ("request_changes", id),
@@ -543,7 +555,11 @@ impl Agent {
                 "--event",
                 event,
                 "--reason",
-                "Implement and verify the assigned behavior.",
+                if role == "integration" && event == "request_changes" {
+                    INTEGRATION_FEEDBACK
+                } else {
+                    "Implement and verify the assigned behavior."
+                },
                 "--revision",
                 &revision,
             ];

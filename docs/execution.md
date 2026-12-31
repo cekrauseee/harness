@@ -2,7 +2,7 @@
 
 The top-level primary collaborates with the user, owns technical decisions and defines acceptance criteria and interfaces. It turns the request into focused assignments, steers owners as requirements change and judges the combined evidence before explaining the outcome.
 
-By default, the primary assigns all separable execution, including investigation, implementation, checks, corrections and authorized delivery. One owner can handle the whole sequence. If user or host restrictions, missing capabilities or execution limits prevent delegation, the primary explains the constraint and performs only the necessary authorized steps directly. This [orchestration guidance](../skills/orchestrate/SKILL.md) informs agent decisions without requiring a runtime routing step.
+The primary [delegates separable execution](../skills/orchestrate/SKILL.md) for each requested outcome, even on small tasks. One worker can investigate, implement, check, correct and deliver several related outcomes within authorization. Split independent work when the benefit justifies coordination. Add a lead when a coherent part needs its own decisions and integration. If restrictions, capabilities or limits prevent delegation, explain the constraint and perform only the necessary authorized steps directly.
 
 Work can be continuous across sessions and execution mechanisms. Use the current host's native agent tools whenever they support the assignment's required model, effort, context, permissions, and lifecycle. Harness-managed execution is an exception for a concrete required capability unavailable natively or an explicit user request for that runtime. State the capability gap or explicit runtime request before choosing managed execution. Different compatible models, a graph, or Harness context records do not themselves require external execution. Choose from the session's actual tools and supported controls; denied permission must not be bypassed through another runtime.
 
@@ -12,23 +12,35 @@ Within an existing managed run, preserve its configured graph, identity, decisio
 
 ## Scope ownership
 
-An assigned owner conducts execution and decides within the agreed scope, permissions, limits, and acceptance responsibilities. The primary's delegation default ends at the assignment boundary. A leaf executes directly and a lead may split work within its mandate. Ancestors route requests and corrections through the owner instead of taking over the work or directing its participants. Integration review evaluates shared contracts and returns local defects to the relevant owner.
+An [assigned owner](../skills/orchestrate/SKILL.md#scope-ownership) conducts execution and decides within the agreed scope, permissions, limits, and acceptance responsibilities. The primary's delegation default ends at the assignment boundary. A leaf executes directly and a lead may split work within its mandate. Ancestors route requests and corrections through the owner instead of taking over the work or directing its participants. Integration review evaluates shared contracts and returns local defects to the relevant owner.
 
 Escalation carries the specific issue that exceeds the assignment's scope, authority, or capabilities. The owner retains responsibility for the rest. Progress reports, help requests, failures, and waiting do not transfer ownership. Reassignment requires explicit authorization and a handoff that reconciles active work. The user's stop and execution limits take precedence.
 
-This agent behavior policy applies to individual tasks and any graph shape. The [orchestration guidance](../skills/orchestrate/SKILL.md#scope-ownership) describes the responsibilities in detail. Managed operations still enforce their configured roles and transitions; native lifecycle controls remain with the host.
+For example, a user asks why a checkout slowed down and whether a patch preserves discounts. A worker locates the slow query. That finding leaves both the timing of the fix and the discount behavior to verify. Extend the assignment to measure the patched checkout and check discounted totals, or assign an independent check where useful. If only the primary can see production timings, it can supply an authorized aggregate and leave the fixture checks with the worker. The primary compares the evidence and answers both questions, including any uncertainty about the live result.
+
+## Adjust work as evidence arrives
+
+Watch for repeated effort, delays and quality risks that affect the current priority. Test a competing explanation before changing course. Try the smallest authorized adjustment and compare quality and cost before continuing. When a consequential tradeoff remains open, [deliberate](../skills/deliberate/SKILL.md) with authorized peers if independent views could change the decision. The owner decides or escalates the unresolved question when further discussion stops helping or the agreed limit is reached.
+
+When a trace takes several reads, check which pages and revisions each read returned. Reuse a verified result within its original scope while it remains available, current and authorized. A changed revision or an incomplete page can require another read. Compare findings against the source and measure elapsed time and reads. Send actionable evidence to an active owner while it can still change the remaining work.
+
+An ordinary message cannot wake a managed owner that has yielded. When repetition could be costly, assign a small initial batch and return findings at the handoff. The owner can adjust the remainder once the group settles. Native scheduling stays with the host.
+
+Only the operator can run [telemetry](sessions.md) and [evaluation](evaluations.md) commands. Final managed usage, when reported, arrives after the attempt. During work, use observable delays, retries and direct checks. Leave unmeasured costs unknown.
+
+## Model selection
+
+The delegating agent chooses provider, model and reasoning effort within explicit user choices, budget and host controls. Use the best available frontier model with high reasoning effort to set direction, weigh priorities, resolve ambiguity, deliberate or judge consequential integration and acceptance. This applies to a worker making those decisions too. Reserve lighter settings for bounded, verifiable operations.
+
+Check native overrides and inheritance. If the required capability is unavailable, raise the gap with the owner or user before settling the decision. Continue independent bounded work. [Selection guidance](../skills/orchestrate/references/models.md) informs agent judgment. Harness supplies no model ranking, role defaults or automatic substitutions.
 
 ## Managed runtime
 
 The remaining contracts describe Harness-managed execution. Each execution has finite limits and may contain multiple attempts and resumptions. Harness invokes authenticated provider CLIs, keeps operational state in SQLite, and starts local supervisory processes only for that execution.
 
-## Model selection
+Every selection contains `provider` (`codex`, `claude` or a [registered local adapter](adapters.md)), `model`, `effort`, and a concise `reason`. Actual model availability and effort support belong to the native provider CLI. Harness validates the selection fields and reports provider rejection. Each participant's selection appears in `run status` and stays frozen across retry and resume.
 
-The delegating agent chooses the provider, model, and reasoning effort for each assignment, preserving explicit user choices. Harness supplies no model defaults or role-to-model mapping. The [selection guidance](../skills/orchestrate/references/models.md) covers capability, cost, effort and assignment size. Tools validate and record the decision; they do not rank models or certify affordability.
-
-Every selection contains `provider` (`codex`, `claude` or a [registered local adapter](adapters.md)), `model`, `effort`, and a concise `reason`. Actual model availability and effort support belong to the native provider CLI. Rejection is visible; Harness never substitutes another model. Each participant's selection appears in `run status` and stays frozen across retry and resume.
-
-Autonomous execution is limited by the skill to economical assistance with a clear expected benefit; the runtime bounds it to at most five minutes, one attempt, and one concurrent participant. A full workflow requires recorded user authorization. The CLI cannot infer consent from a selection reason or a peer's message. Managed participants cannot create a new root execution or edit global settings.
+The [managed execution guide](../skills/orchestrate/references/managed-execution.md) reserves `--autonomous` for economical assistance with a clear expected benefit. The runtime enforces at most five minutes, one attempt and one concurrent participant. A full workflow requires recorded user authorization. The CLI cannot infer consent from a selection reason or a peer's message. Managed participants cannot create a new root execution or edit global settings.
 
 The built-in managed adapters request full access. Codex uses `--sandbox danger-full-access` with `--ask-for-approval never`, and Claude uses `--dangerously-skip-permissions` with no interactive permission wait. This is an explicit launch policy, not permission inheritance from the supervising session, and applies to each new attempt, including helpers, retries, and resumed participants. Native agents remain subject to their host's permission configuration. Operating-system permissions, authentication, and enforced provider or organization policies can still prevent an operation.
 
