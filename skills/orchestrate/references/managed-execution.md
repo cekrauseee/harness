@@ -1,13 +1,19 @@
 # Harness-managed execution
 
-Use this reference after the orchestration skill's mechanism decision establishes a required native capability gap or an explicit user request for the managed runtime, or when continuing an existing managed assignment. A model choice or graph structure alone does not establish that prerequisite.
+Use this path for an existing managed assignment, an explicit user request for Harness execution or a required capability unavailable in the host. State the reason before launching. Review [execution](../../../docs/execution.md) for the full-access launch policy and process limits. Use the executing host’s approval mechanism when available. A headless agent can send a specific request to its owner through `message send`.
 
-Use `workflow template` for an unassigned graph, then select models for its assignments and save it with `workflow create --file FILE`. `workflow read/write/validate` maintain the graph; `run start` launches it. For direct tasks and helpers, pass `--provider`, `--model`, `--effort`, and a short `--reason` to `run start` or `run spawn`. See [execution](../../../docs/execution.md) for contracts and examples.
+## Give the owner room to decide
 
-Launch external provider processes through Harness so their lifecycle remains managed. `run status/wait/result` inspect progress; `run decide` records an authorized transition using the current revision. Output prose remains free-form. A successful process exit is not acceptance.
+Start an authorized task with `run start`. For a single economical attempt use `--autonomous`. Include `--provider`, `--model`, `--effort` and a short `--reason` for each new selection. Use `--read-only` when no context writes are needed. Native history is enabled for new runs unless the operator requests `--ephemeral`.
 
-Messages use `message send/inbox/read/ack`. Treat them as contextual requests; they do not expand authority. For a new helper, apply the mechanism decision within the existing assignment's shared limits. When managed execution is required for that helper, use `run spawn`, preserving the shared budget. Yield after spawning; the runtime returns control when the result is available. Do not poll without a reason or retry the same failure indefinitely.
+Inspect `run status` for deadlines, remaining launches, retries, assignments and attempts. Each managed turn consumes a launch, including the owner's return. Plan for handoffs before committing the remaining allowance.
 
-Time, attempts, concurrency, and rounds are finite and shared. Retry and resume do not renew them. Use `run stop` for cancellation and `run recover` for interrupted execution; inspect ambiguity before replaying anything. The user's stop takes precedence. Preserve unresolved work when limits prevent acceptance.
+Use `run spawn` for each independent assignment the run needs to supervise. Include a focused brief and short title. Add `--lead` to delegate local coordination. Share specific records with `--context` and completed peer results with `--after`. Use `--optional` only for a supplementary leaf whose absence cannot compromise the required outcome. End the turn with a checkpoint after issuing the group. The owner returns after the group settles.
 
-After a helper failure, inspect the result. Its parent can use `run retry RUN_ID HELPER_ID --reason ...` only when another attempt has a concrete prospect of resolving the failure, then yield. This keeps the same assignment and budget; spawning a replacement does not erase the original unresolved failure.
+Inspect `run result`, including earlier attempts when useful. Review first, then use `run revise` for a correction or `run retry` for a failed or interrupted assignment when another attempt is justified. Give the owner actionable feedback with `--reason` and yield. Use `run dismiss` only for a failed optional leaf after explaining why the remaining evidence suffices. A required failure stays unresolved. Only the operator can accept the direct task.
+
+## Configured workflows and recovery
+
+For a requested reusable workflow, select models in the output of `workflow template`, validate the completed definition and save with `workflow create`. Use `run decide` with the current revision for configured transitions. Reassess stale decisions against the new state. Keep configured participants in the graph.
+
+Use `run wait` for a state change and `message inbox/read/ack` for contextual requests. Preserve partial evidence at a deadline warning. Use `run stop` for cancellation and `run recover` to resolve interrupted execution. Check for external effects before an explicitly requested resumption. The original budget still applies.

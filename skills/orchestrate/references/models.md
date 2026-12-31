@@ -31,3 +31,9 @@ Inspect the returned selection and relevant result evidence. Provider rejection 
 Harness execution tools require an explicit decision and enforce their operational limits for managed participants. Native controls belong to the host. Neither mechanism certifies that a model is cheap or infers consent from a rationale. Cost judgment remains cognitive; unknown usage is not zero cost.
 
 Consult the selected provider's current model-selection documentation when the available evidence is insufficient.
+
+## Learn from prior assignments
+
+Use [session evidence](../../session/SKILL.md) when a choice is recurring or consequential. Compare similar tasks with similar context and acceptance criteria. Check measured coverage, repeated work and time to a usable answer. Model and effort labels alone cannot explain a difference. An economical first pass can leave a narrow unresolved question for stronger reasoning. Preserve the original findings and identify what extra capability the follow-up needs.
+
+When the tradeoff is unclear, compare one change at a time with [behavioral evaluations](../../evaluate/SKILL.md). Consider a model, effort, prompt or assignment boundary as a candidate. Compare the accepted outcome and total observed cost, including work by the owner and subsequent corrections. Keep uncertain evidence explicit.

@@ -1,12 +1,14 @@
 # Harness
 
-A local cognitive environment for agents: readable context, deliberate memory, and explicit workflows.
+A local cognitive runtime for agents working across Codex, Claude Code and other hosts.
 
 ```text
 Session context → Focused skills → One local CLI
                                   ├── Markdown: context and knowledge
-                                  └── SQLite: managed execution and communication
+                                  └── SQLite: session references, observations and managed runs
 ```
+
+The primary agent decides which questions need an isolated context, delegates to a single agent or a lead with its own team, and verifies the combined result. Tools handle recurring operations, preserve evidence and bound managed processes.
 
 Harness keeps durable knowledge outside application repositories. Environments group resources; work records preserve continuity without requiring a plan or lifecycle. Memory separates permissive capture from agent-led synthesis. Agent coordination prefers the current host's native tools; Harness-managed execution covers cross-host work and missing native capabilities with explicit model choices and finite limits. Session hooks supply context without adding instructions to the host's global files.
 
@@ -49,11 +51,28 @@ Use `--json` before a command for compact agent-readable output. Tools prepare m
 | --- | --- |
 | Context | Environments, scoped resources, small or continuous work, revision-aware Markdown records. |
 | Memory | Global/environment capture, selective textual retrieval, agent-led consolidation. |
-| Execution | Explicit development/review graphs, model choices per assignment, shared limits, cancellation, recovery. |
+| Orchestration | Independent assignments, nested leads, shared results, model and effort choices, optional saved workflows. |
+| Execution | Shared budgets, deadline warnings, explicit corrections and retries, cancellation, recovery. |
+| Evidence | Native session references, local tool and model measurements with coverage, reproducible behavioral trials. |
 | Communication | Persistent messages, lifecycle notifications, explicit reading and acknowledgment. |
-| Guidance | Setup, context, planning, implementation, review, testing, Git, documentation, cleanup, orchestration, deliberation, handoff. |
+| Guidance | Setup, context, planning, implementation, review, testing, Git, documentation, cleanup, orchestration, deliberation, handoff, session analysis, audits and evaluations. |
+
+## Learn from a session
+
+Keep history in its native host. Link a known session to the selected work, inspect measured activity and prepare an isolated scenario when a failure recurs.
+
+```sh
+harness --environment storefront --work checkout session link --host claude --native-id NATIVE_ID
+harness --environment storefront --work checkout telemetry summary
+harness --environment storefront --work checkout eval prepare deadline --variant baseline --conditions 'Simulated host, fixed model and effort'
+```
+
+A link does not import earlier activity. New managed runs request native persistence by default. Use `run start --ephemeral` to omit native history and references for that execution. Automatic tool observations require a trusted hook and a linked session or explicitly selected environment.
 
 ## Documentation
+
+- [Sessions and telemetry](docs/sessions.md) covers host history, attribution and measurement gaps.
+- [Behavioral evaluations](docs/evaluations.md) explains scenarios, observations and comparisons.
 
 - [Tools](docs/tools.md): command contracts and examples.
 - [Records](docs/records.md): layout, scope, formatting, and concurrent updates.

@@ -13,4 +13,4 @@ Raise actionable, supported findings: the triggering situation, observed or like
 
 When fixes are authorized, request or apply the smallest sound correction and verify the affected behavior. Iterate within the configured limits; a patch does not prove the finding resolved until its evidence is checked. Keep review notes in Harness work records, not product documentation.
 
-Use `orchestrate` and its review workflow only when a tree was requested. A direct review or UI adjustment can remain one agent's iterative work. The final reviewer is responsible for combined behavior and unresolved risks.
+Use [orchestration](../orchestrate/SKILL.md) when an independent perspective would change the decision. For consequential findings, ask what evidence would justify the existing behavior. Check configuration, dynamic loading, compatibility, external consumers and real regression history before recommending removal. Keep a diagnostic review read-only. The final reviewer owns the combined behavior and unresolved risks.

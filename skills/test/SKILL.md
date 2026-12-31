@@ -18,3 +18,5 @@ Use project-required checks and tests appropriate to the affected risk. After a 
 Separate a product defect from an environment failure. Investigate repeated failures before retrying; obey execution limits and escalate missing prerequisites instead of looping indefinitely. Tests are stages of development and review, not a separate mandatory orchestration.
 
 Report what the evidence demonstrates and any important gap. A passing command alone is not acceptance of an entire feature.
+
+For a recurring failure in agent judgment, use a [behavioral evaluation](../evaluate/SKILL.md) alongside any deterministic regression check. For test cost or flakiness, use an [audit](../audit/SKILL.md) to identify the critical path and the failures each candidate can detect before changing coverage.

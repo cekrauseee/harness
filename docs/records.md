@@ -12,10 +12,12 @@
 │   ├── environment.md
 │   ├── resources.json
 │   ├── memory/{captures,knowledge}/
+│   ├── evaluations/{cases/*.md,trials/*.json}
 │   ├── code/repositories/<repository-resource>/worktrees/<checkout>/
 │   └── work/<work>/
 │       ├── work.md
 │       ├── workflows/*.json
+│       ├── evaluations/{cases/*.md,trials/*.json}
 │       └── optional context records
 ├── archive/
 └── .runtime/<run>/
@@ -63,6 +65,6 @@ Search returns titles and short excerpts with pagination. Memory search defaults
 
 ## Operational content
 
-SQLite stores runs, participants, attempts, decisions, messages, and receipts. Runtime files contain credentials and bounded provider transport logs. These are not canonical knowledge, and they are not automatically injected into future tasks. Tokens are local participant capabilities, never part of public tool output.
+SQLite stores [session references, ownership links and telemetry](sessions.md) alongside runs, participants, attempts, decisions, messages and receipts. Session content remains in the host's own history. An [evaluation](evaluations.md) keeps a Markdown case and separate JSON snapshots under its environment or work. Use the evaluation commands to record judgments. Runtime files contain credentials and bounded provider transport logs. These are not canonical knowledge, and they are not automatically injected into future tasks. Tokens are local participant capabilities, never part of public tool output.
 
 Do not version the data root. Archive environments or work through their tools; active or unresolved executions prevent archival, and environment archival requires empty worktree areas. Archival preserves knowledge and history rather than deleting it.

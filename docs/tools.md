@@ -21,11 +21,14 @@ harness --json --environment storefront --work checkout memory search --query re
 | `record` | `read`, `write`, `delete`, `list`, `search`. |
 | `memory` | `capture`, `put`, `list`, `search`. Generic record tools provide reads and revision-aware deletion. |
 | `config` | `show`, `write`, `limits`. |
+| [`session`](sessions.md) | `link`, `list`, `show`. |
+| [`telemetry`](sessions.md) | `record`, `summary`. |
+| [`eval`](evaluations.md) | `cases`, `prepare`, `repeat`, `show`, `record`, `list`, `compare`. |
 | `workflow` | `template`, `create`, `read`, `write`, `validate`. |
-| `run` | `start`, `list`, `status`, `wait`, `result`, `decide`, `stop`, `resume`, `recover`, `spawn`, `retry`. |
+| `run` | `start`, `list`, `status`, `wait`, `result`, `decide`, `stop`, `resume`, `recover`, `spawn`, `retry`, `revise`, `dismiss`. |
 | `message` | `send`, `inbox`, `read`, `ack`. |
 
-Use a family's `--help` for arguments. Content inputs accept `--text` or `--file`; `--file -` reads stdin. Decisions use `--reason` or `--reason-file`.
+Use a family's `--help` for arguments. Content inputs accept `--text` or `--file`; `--file -` reads stdin. Configured workflow decisions use `--reason` or `--reason-file`. Dynamic follow-ups take `--reason`.
 
 ## Common operations
 
@@ -50,7 +53,7 @@ Use native agent tools when they support the assignment. The `workflow`, `run`, 
 
 `config show` returns `settings` and a `revision`. To replace settings, preserve unrelated fields in a local input copy and use `config write --file FILE --revision HASH`. A stale revision is rejected. Global settings contain operational limits, without model preferences or role mappings.
 
-For direct tasks and helpers, `run start` and `run spawn` require `--provider`, `--model`, `--effort`, and `--reason`. `--read-only` independently restricts Harness context writes. Workflow nodes carry the same choices in their `selection` objects. `workflow template` returns an unassigned definition; `workflow create ID --file FILE` persists it only after all selections are complete. Existing runs retain their selections when definitions or global settings change.
+For direct tasks, leads and helpers, `run start` and `run spawn` require `--provider`, `--model`, `--effort`, and `--reason`. `--read-only` independently restricts Harness context writes. Workflow nodes carry the same choices in their `selection` objects. `workflow template` returns an unassigned definition; `workflow create ID --file FILE` persists it only after all selections are complete. Existing runs retain their selections when definitions or global settings change.
 
 `config limits --file FILE` changes defaults for new definitions/executions. It does not renew an existing run's budget. See [execution](execution.md) before changing workflow limits.
 

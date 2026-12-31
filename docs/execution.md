@@ -1,10 +1,12 @@
 # Execution
 
+The primary agent owns the outcome. It can isolate a single question, give a lead a branch of work or coordinate a graph as dependencies emerge. Each lead can do the same inside its assignment. The owner reviews evidence, resolves tradeoffs and synthesizes the result for its caller. Use [orchestration guidance](../skills/orchestrate/SKILL.md) to decide which work benefits from isolation.
+
 Work can be continuous across sessions and execution mechanisms. Use the current host's native agent tools whenever they support the assignment's required model, effort, context, permissions, and lifecycle. Harness-managed execution is an exception for a concrete required capability unavailable natively or an explicit user request for that runtime. State the capability gap or explicit runtime request before choosing managed execution. Different compatible models, a graph, or Harness context records do not themselves require external execution. Choose from the session's actual tools and supported controls; denied permission must not be bypassed through another runtime.
 
-Native agents use the host's identifiers and lifecycle. Harness records can retain their context, decisions, and results, but native agents are not registered managed participants. Harness run status, messages, budgets, recovery, and cancellation cover only the participants and processes it manages. Each delegating agent must account for completion and stopping of the native agents it starts, while respecting assigned scope ownership. Do not present native activity as supervised by Harness.
+Native agents use the host's identifiers and lifecycle. [Link their sessions](sessions.md) to preserve evidence and ownership across hosts. Harness records can retain their context, decisions, and results, but native agents are not registered managed participants. Harness run status, messages, budgets, recovery, and cancellation cover only the participants and processes it manages. Each delegating agent must account for completion and stopping of the native agents it starts, while respecting assigned scope ownership. Do not present native activity as supervised by Harness.
 
-Within an existing managed run, preserve its configured graph, identity, decisions, and shared limits. A native helper remains part of its parent's assignment and must finish or be stopped before the parent returns. Native delegation is appropriate only when those constraints can be honored; it does not replace configured graph participants. Managed helper assignments cannot delegate further through either mechanism.
+Within an existing managed run, preserve its configured graph, identity, decisions, and shared limits. A native helper remains part of its parent's assignment and must finish or be stopped before the parent returns. Native delegation is appropriate only when those constraints can be honored; it does not replace configured graph participants. A managed leaf (`helper`) returns a focused result. A managed `lead` may delegate within the same run.
 
 ## Scope ownership
 
@@ -29,6 +31,41 @@ Autonomous execution is limited by the skill to economical assistance with a cle
 Harness-managed provider processes always launch with full access (YOLO): Codex uses `--sandbox danger-full-access` with `--ask-for-approval never`, and Claude uses `--dangerously-skip-permissions` with no interactive permission wait. This is an explicit launch policy, not permission inheritance from the supervising session, and applies to each new attempt, including helpers, retries, and resumed participants. Native agents remain subject to their host's permission configuration. Operating-system permissions, authentication, and enforced provider or organization policies can still prevent an operation.
 
 The independent `read_only` assignment flag restricts Harness context mutations and instructs reconnaissance; it is not an OS sandbox for application code. Helpers cannot gain context write access their parent lacks. Harness identity, record scope, role checks, acceptance, cancellation, and execution limits remain enforced by the runtime.
+
+When an operation needs human intervention, use the executing host's permission channel. A headless participant without one sends the exact request to its owner. Check the destination and effects before retrying. Respect a denial, retain prepared work and continue independent authorized steps.
+
+## Delegate as the work develops
+
+A direct task can grow into a graph without a saved workflow. The operator supplies the brief and selection. The assigned agent can spawn a single leaf or a lead. For instance, the following launches an explicitly authorized task and then shows commands available to its participants. Replace the example variables with the decisions for each assignment.
+
+```sh
+# Operator
+harness --environment storefront --work checkout run start --resource app \
+  --provider "$PROVIDER" --model "$MODEL" --effort "$EFFORT" --reason "$WHY" \
+  --authorization "$AUTHORIZATION" --file /path/to/brief.md
+
+# Managed owner
+harness run spawn "$RUN" --lead --read-only --title 'Query latency' \
+  --provider "$PROVIDER" --model "$MODEL" --effort "$EFFORT" --reason "$WHY" \
+  --text 'Own the trace investigation and verify which queries affect latency.'
+
+# Lead, after an earlier direct assignment has completed
+harness run spawn "$RUN" --after "$TRACE_READER" --title 'Check the proposed cause' \
+  --provider "$PROVIDER" --model "$MODEL" --effort "$EFFORT" --reason "$WHY" \
+  --text 'Check the shared findings against the slow fixture and return contrary evidence.'
+```
+
+Issue independent assignments in the same turn and yield with a short checkpoint. Every managed launch consumes one attempt, including the owner's return. Children start after the owner yields. The last active child returns control to its direct owner, including when something failed. A returning owner receives its brief, the previous attempt reference and instructions for inspecting the results. The new turn may have a different native session. Use `run result RUN_ID PARTICIPANT_ID --attempt ATTEMPT_ID` to inspect an earlier turn.
+
+Children inherit their owner's resource, run limits, baseline record access and any read-only restriction. Grant additional accessible records with repeated `--context RECORD` flags. Dynamic participants see their own attempts, direct children and the completed peer inputs explicitly shared with them. Each `--after` binds the current completed attempt of a direct child of the delegating owner. Later revisions do not change the input. Create dependent work only after its inputs exist. File writes in the shared resource still need coordination.
+
+- Use `run revise RUN_ID PARTICIPANT_ID --reason TEXT` to return a correction to the owner of a completed assignment.
+- Use `run retry RUN_ID PARTICIPANT_ID --reason TEXT` when a failed or interrupted assignment can now succeed. Inspect ambiguous process state first.
+- Use `run dismiss RUN_ID PARTICIPANT_ID --reason TEXT` only as the direct owner of a failed or interrupted leaf marked `--optional` at creation. A required failure remains unresolved.
+
+A correction or retry preserves the selection and context, carries the new reason to the child and requires the owner to yield. The operator can follow up a direct task's immediate assignments while the run is waiting. Route nested follow-ups through the lead. The supervising operator accepts the task with `run decide RUN_ID --event accept --revision N --reason TEXT` after checking its result.
+
+New runs permit [native session persistence](sessions.md) unless started with `--ephemeral`. This choice applies across the run. Harness still keeps its own bounded operational logs.
 
 ## Define a workflow
 
@@ -58,7 +95,7 @@ The JSON definition contains:
 
 Nodes and integration may set `read_only: true` independently of model choice. A workflow launch uses the saved per-assignment selections; launch-wide model overrides are rejected. A saved definition may be reused when its choices still suit the task and current availability.
 
-Each module has one coordinator and 1–16 configured workers. Edges enumerate `delegate`, `request_changes`, `result`, and `accept`. Correction loops are bounded. Module dependencies are acyclic; the worker/coordinator graph intentionally has loops. The initial release supports this specific workflow vocabulary rather than arbitrary embedded expressions.
+Each module has one coordinator and 1–16 configured workers. Edges enumerate `delegate`, `request_changes`, `result`, and `accept`. Correction loops are bounded. Module dependencies are acyclic; the worker/coordinator graph intentionally has loops. Use these reusable templates for explicitly configured responsibilities. Dynamic leads can also participate within a configured module.
 
 ```text
 Macro modules
@@ -89,7 +126,7 @@ A coordinator uses `run decide RUN_ID --event delegate --to WORKER_ID --reason-f
 
 Workers return useful prose, not a Harness-mandated output schema. Provider JSON is a transport envelope; `run result` extracts the text. A direct task remains awaiting operator acceptance after successful exit.
 
-The integration coordinator can use `request_changes --to MODULE_COORDINATOR_ID` to reopen an accepted module, then yield. The module receives the correction with its original brief; the graph returns to integration after renewed acceptance. This preserves the execution deadline, attempt allowance, selections, and accumulated worker rounds. Final acceptance also requires successful helper results.
+The integration coordinator can use `request_changes --to MODULE_COORDINATOR_ID` to reopen an accepted module, then yield. The module receives the correction with its original brief; the graph returns to integration after renewed acceptance. This preserves the execution deadline, attempt allowance, selections, and accumulated worker rounds. Final acceptance also requires resolution of dynamic assignments.
 
 For a small economical reconnaissance task, without a full workflow, choose the values represented by the variables below:
 
@@ -100,17 +137,13 @@ harness --environment storefront run start --autonomous \
   --text 'Locate the checkout entry points and return the relevant paths.'
 ```
 
-`run spawn RUN_ID --provider PROVIDER --model MODEL --effort EFFORT --reason REASON --file FILE` adds one economical helper for a managed parent. Add `--read-only` when the assignment needs no context writes. Yield the current turn after delegation; the graph returns control to the parent when the result is available. Helpers share the run's deadline, concurrency, and attempt allowance, receive at most five minutes per attempt, and cannot delegate again. They are not another unrestricted workflow.
-
-If a helper fails, its parent or the operator can request `run retry RUN_ID HELPER_ID --reason 'Why another attempt can succeed'`. This retries the same assignment and preserves its selection, context, history, and shared budget. Yield after requesting a retry. An ambiguous attempt requires recovery first; a failed helper is not silently treated as completed work.
-
 ## Limits and failure
 
-On the development branch, each managed attempt receives one advisory during its final fifth, up to a minute before its hard deadline. The supervisor writes it to the participant inbox. A host may deliver a hook notification before the deadline. A stalled provider may never read it. Save evidence or report unfinished work while time remains. Cancellation and the final stop remain enforceable even when the participant cannot respond.
+An active managed attempt can receive one advisory during its final fifth, up to a minute before its hard deadline. The supervisor writes it to the participant inbox. The attempt gains a `warned_at` timestamp and `run wait --after REVISION` can return the changed state. A host may deliver a hook notification before the deadline. A stalled provider may never read it. Save evidence or report unfinished work while time remains. Cancellation and the final stop remain enforceable even when the participant cannot respond.
 
 The supervisor needs the operating system to identify its own process and each provider using `ps`. If inspection is unavailable or its companion guard cannot start, the execution is interrupted with a reason before a provider receives the brief. Check `run status` and the host's process inspection capabilities before requesting resumption.
 
-Defaults are 60 minutes per execution, 20 minutes per attempt, concurrency 2, 12 total attempts, and three worker rounds. Autonomous tasks and helpers receive the shorter bounds described above; they cannot widen an execution's limits. Attempts and concurrent slots are reserved transactionally before process launch. The provider brief is released through stdin only after recording the process identity. Output is bounded to 4 MiB per attempt.
+Defaults are 60 minutes per execution, 20 minutes per attempt, concurrency 2, 12 total attempts, and three worker rounds. The single-attempt `--autonomous` mode has the shorter bounds described above. Other assignments share the run's remaining allowance. An optional `max_retries` setting limits explicit dynamic retries, including zero to disable them. The overall `max_attempts` ceiling still covers every launch. Check `run status` for remaining time, launches and retries. The runtime checks capacity for queued work and returning owners before adding a dynamic assignment. Attempts and concurrent slots are reserved transactionally before process launch. The provider brief is released through stdin only after recording the process identity. Output is bounded to 4 MiB per attempt.
 
 A supervisor schedules participants; a finite companion guard stops tracked process groups if the supervisor disappears or the execution deadline passes. A waiting run consumes no model tokens while awaiting an explicit decision, but its original deadline still applies. Guards do not resume models.
 
@@ -130,8 +163,8 @@ These controls cover processes managed by Harness, not an independent root agent
 
 `message send` persists content before notification. `message inbox` lists headers without marking them read. `message read` records reading; `message ack` idempotently records acknowledgment after reading. None means the requested work is complete.
 
-Session-start and post-tool hooks emit brief pending-message notices for managed participants. They inject no message body or new authority. No stop hook forces continuation. A terminated participant receives pending context when explicitly resumed or when the authorized graph schedules its next turn.
+Session-start and post-tool hooks emit brief pending-message notices for managed participants. Only a current attempt's deadline warning adds an urgent instruction. Other messages expose IDs for explicit reading. No notification grants authority. No stop hook forces continuation. A terminated participant receives pending context when explicitly resumed or when the authorized graph schedules its next turn.
 
-For Codex and local ChatGPT, `setup --host codex` registers the hooks in `~/.codex/hooks.json` using the shared Harness launcher. Claude Code loads its bundled hook configuration. Hooks must also be reviewed and trusted in the native host. `SessionStart` provides global context for ordinary sessions; `PostToolUse` emits notices only for managed participants and is silent outside an execution.
+For Codex and local ChatGPT, `setup --host codex` registers the hooks in `~/.codex/hooks.json` using the shared Harness launcher. Claude Code loads its bundled hook configuration. Hooks must also be reviewed and trusted in the native host. `SessionStart` provides global context for ordinary sessions; `PostToolUse` emits notices only for managed participants. Linked sessions can record local tool observations. Claude Code also supplies `PostToolUseFailure`. A hook can only deliver a warning when the host calls it.
 
 The hooks do not provide arbitrary mid-generation interruption, and cloud-orchestrated Work does not support them. For troubleshooting, verify discovery and trust in the host's hook settings, then inspect `run status`, bounded results, and the private supervisor log in the data root. Successful plugin installation alone does not prove hook discovery or execution.
