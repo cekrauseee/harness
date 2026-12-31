@@ -1,22 +1,16 @@
 ---
 name: test
-description: Select and run proportionate behavioral tests for a software change or critical invariant.
+description: Verify software contracts and critical invariants with risk-based tests and project checks.
 ---
 
 # Test
 
-Prefer tests of observable input and output at the meaningful boundary: for an API, the request, response, and relevant externally observable effects. Test the behavior consumers depend on rather than the internal arrangement that currently produces it.
+Choose the boundary that exposes a meaningful failure. For an API, check requests, responses and observable effects. Exercise critical internal logic directly when a pure function or invariant gives stronger evidence. Automate critical frontend behavior where useful. An ordinary visual change may need only a focused visual check alongside required project checks.
 
-Critical logic warrants deeper tests, including pure functions or internal invariants when those are the most reliable boundary. Critical frontend behavior may warrant automation; ordinary visual changes do not automatically need a permanent test suite.
+Prefer real databases and services in isolation with controlled representative data and repeatable setup and cleanup. Exercise actual persistence and interactions. If a real dependency is impractical, use a test double and identify what remains unverified.
 
-When behavior depends on a database or service, prefer the real implementation in an isolated test environment with controlled, representative data and repeatable setup and cleanup. Exercise actual persistence and service interactions. Use mocks or other test doubles when the real dependency is impractical for the check, and make the resulting verification gap explicit.
+Write a failing test first when it clarifies the contract or reproduces a defect. Implement first when it resolves uncertainty more effectively. Avoid artificial coverage targets and tests that mirror implementation.
 
-Use a balanced TDD approach. Write a focused failing test first when it clarifies an important contract or reproduces a defect. Implement first when that better resolves uncertainty, then verify the meaningful behavior. Neither sequence is universal.
+Run project-required checks. Broaden coverage when dependencies, failures or risk justify it. Rerun affected checks after a fix. Distinguish product failures from missing prerequisites. Investigate repeated failures before retrying, escalate blockers within execution limits and repeat passing runs only for a reason.
 
-Use project-required checks and tests appropriate to the affected risk. After a fix, rerun the affected checks. Broaden testing when dependencies, failures, or unresolved concerns justify it. Avoid artificial coverage targets, trivial tests that mirror implementation, and repeated passing runs without a new reason.
-
-Separate a product defect from an environment failure. Investigate repeated failures before retrying; obey execution limits and escalate missing prerequisites instead of looping indefinitely. Tests are stages of development and review, not a separate mandatory orchestration.
-
-Report what the evidence demonstrates and any important gap. A passing command alone is not acceptance of an entire feature.
-
-For a recurring failure in agent judgment, use a [behavioral evaluation](../evaluate/SKILL.md) alongside any deterministic regression check. For test cost or flakiness, use an [audit](../audit/SKILL.md) to identify the critical path and the failures each candidate can detect before changing coverage.
+Report what the evidence establishes and what remains untested. Checks can support implementation or [review](../review/SKILL.md) without a separate workflow. Use an [audit](../audit/SKILL.md) before cutting flaky or costly coverage and an [evaluation](../evaluate/SKILL.md) for recurring agent mistakes alongside any software regression test.

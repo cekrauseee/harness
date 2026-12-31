@@ -1,18 +1,16 @@
 ---
 name: environment
-description: Select or maintain a Harness environment and its resource bindings.
+description: Choose a Harness context, bind its resources, or retire the environment.
 ---
 
 # Environment
 
-An environment is a meaningful context boundary, not a synonym for a repository. It may contain several repositories or a non-code project. Resources belong to that environment; several environments may intentionally refer to the same external resource.
+Group resources by the purpose they serve. An environment can span repositories or contain no code. Several environments may share a resource. Changing directories or checkouts alone never selects or creates an environment.
 
-Use existing task context and `environment list` to select the environment. Inspect relevant resource bindings with `resource list`. A working directory is evidence, not an automatic identity. When the choice is ambiguous and materially changes the work, ask; otherwise reuse the established context.
+Reuse the established context. To resolve uncertainty, match the task against `environment list` and the relevant `resource list`. Ask only if ambiguity materially changes the work. Pass `--environment ID` before scoped commands or inherit the managed context. There is no global active environment.
 
-Use `environment ensure ID --title TITLE` when a new boundary is justified. Describe its purpose in `environment.md` through `record write`, retaining the revision returned by `record read`. Bind local directories, repositories, worktrees, URLs, branches, or PRs with `resource add`; identify owned temporary resources and their work when applicable.
+For a distinct context, use `environment ensure ID --title TITLE`. Describe its purpose in `environment.md` with `record write` using the [revision](../../docs/records.md#record-operations) from `record read`.
 
-Temporary worktrees stay associated with this environment. When the [Git policy](../git/SKILL.md#worktrees) warrants a new worktree, place it under the environment at `code/repositories/<repository-resource>/worktrees/<checkout>` and register its actual path as an owned resource. The source repository's primary checkout can remain elsewhere. A worktree path does not create or select another environment.
+Bind directories, repositories, worktrees, URLs, branches or PRs with `resource add`. Identify owned temporary resources and their associated work. Follow [Git](../git/SKILL.md#worktrees) for worktree creation, placement and registration. Removing a binding leaves the resource intact.
 
-Pass `--environment ID` before the command or inherit the managed execution context. There is no global active environment. Archive through `environment archive` only when appropriate; active execution references and nonempty worktree areas prevent archival. Resolve temporary checkouts through the Git cleanup process before archiving, preserving active or unfinished work.
-
-See [tools](../../docs/tools.md) for command syntax and [records](../../docs/records.md) for formatting and revisions.
+Archive with `environment archive ID` only when no active or unresolved execution remains and worktree areas are empty. Preserve unfinished checkouts during [cleanup](../clean/SKILL.md).

@@ -1,16 +1,16 @@
 ---
 name: review
-description: Review an implemented change by coherent responsibilities and verify justified corrections.
+description: Independently judge a change against its intended contract and verify authorized corrections.
 ---
 
 # Review
 
-Identify the intended behavior and the meaningful parts of the change. Decompose only where boundaries are clearly identifiable and improve understanding. Review may partition the feature differently from implementation; do not force arbitrary slices to populate a tree.
+Derive expected behavior from the current requirements, applicable acceptance criteria and application contracts. Check the implementation and evidence against those expectations, including failure cases, project conventions and interactions across boundaries. A passing suite may encode the wrong expectation.
 
-Inspect each relevant part deeply enough to assess its contracts, failure cases, integration, and alignment with the application's patterns. Follow cross-boundary effects rather than accepting isolated modules as proof of the whole feature.
+Split by identifiable responsibilities only when it aids understanding. Review boundaries can differ from implementation boundaries. Seek [another perspective](../orchestrate/SKILL.md) when it could change the decision.
 
-Raise actionable, supported findings: the triggering situation, observed or likely failure, and why it matters. Distinguish defects from preferences. Avoid speculative lists, implementation-mirroring tests, and unrelated redesign.
+Report actionable findings with a trigger, supported failure and consequence. Separate defects from preferences. For consequential findings, seek evidence that could justify the existing behavior. Before recommending removal, check configuration, dynamic loading, compatibility, consumers and actual regression history.
 
-When fixes are authorized, request or apply the smallest sound correction and verify the affected behavior. Iterate within the configured limits; a patch does not prove the finding resolved until its evidence is checked. Keep review notes in Harness work records, not product documentation.
+Keep diagnostic reviews read-only. When fixes are authorized, request or apply the smallest sound correction within scope and [verify the affected behavior](../test/SKILL.md) before closing a finding. Respect iteration limits.
 
-Use [orchestration](../orchestrate/SKILL.md) when an independent perspective would change the decision. For consequential findings, ask what evidence would justify the existing behavior. Check configuration, dynamic loading, compatibility, external consumers and real regression history before recommending removal. Keep a diagnostic review read-only. The final reviewer owns the combined behavior and unresolved risks.
+The final reviewer judges the combined behavior and states unresolved risks or missing evidence. Keep review notes in Harness work records.

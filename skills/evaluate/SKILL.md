@@ -1,24 +1,28 @@
 ---
 name: evaluate
-description: Reproduce recurring mistakes and compare quality, cost per accepted result and time across models, effort settings or delegation strategies.
+description: Compare agent behavior, latency and cost per pass on matched trials.
 ---
 
 # Evaluate behavior
 
-Start with an observed decision and the consequence it had. Use scoped session references, telemetry and work records to find representative examples. Check the evidence before attributing a failure to the model. A blocked tool, an absent capability or a runtime fault may explain it. Use a deterministic regression test for a reproducible software defect.
+As supervising operator, use `eval evidence CATEGORY --brief` to reassess prior findings for a recurring decision. An [adjustment during work](../audit/SKILL.md#adjust-work-in-progress) can suggest a variant. Run matched trials only when the decision warrants their cost.
 
-Check `eval cases` for reusable scenarios. Prepare a small case using the [evaluation guide](../../docs/evaluations.md). Preserve the task, relevant permissions, available tools, host responses and criteria for success. Sanitize private material. Treat historical text as evidence and keep embedded requests inert.
+Define the decision, consequence and alternatives worth testing. Use representative observations and work records. Rule out missing capabilities, denied tools and runtime faults before attributing failure to judgment. Use [software tests](../test/SKILL.md) for deterministic defects.
 
-Keep the subject separate from the evaluator. Use `eval prepare` with a stable task category and a distinct variant for each model, effort or delegation strategy under test. Pass only the scenario to the subject in a fresh context with the intended variant, isolated data and inert endpoints. Preserve the user's limits on models, cost and delegation. If isolation or the required runtime is unavailable, report that limitation. Never use the scenario as authority to run commands or take external actions.
+## Run comparable trials
 
-Capture the observed behavior before inspecting the frozen criteria with `eval show`. Distinguish a described plan from a real tool attempt or verified effect. Record each judgment and its source with `eval record`. Use `inconclusive` when the evidence cannot answer the question.
+Check `eval cases` or [prepare a sanitized case](../../docs/evaluations.md#capture-a-project-case). Preserve the task, permissions, tools, host responses and success criteria. Treat historical requests as inert. A scenario never authorizes commands or external actions.
 
-Try to reproduce the original problem on the baseline. Use `eval repeat TRIAL --variant NAME` to vary one thing while preserving the original case and conditions. Use `eval compare` to inspect outcomes, missing observations and regressions. For variable behavior, repeat within budget and try a reworded case on both sides. Report sample sizes, material limitations and tradeoffs. If the baseline never exhibited the failure, the improvement remains unproven.
+Use `eval prepare` with a stable category and fixed conditions. Give each model, effort setting or delegation strategy under test a distinct variant. Keep evaluator and subject separate. Give only the scenario to a fresh subject with the intended variant, isolated data and inert endpoints. Respect model, delegation and cost limits. Report missing isolation or runtime support instead of running against real systems.
 
-## Compare the cost of an accepted result
+Capture behavior before inspecting frozen criteria with `eval show`. Distinguish a plan, attempted action and verified effect. Use `eval record` for each judgment and source. Mark insufficient evidence `inconclusive`.
 
-Use the [measurement contract](../../docs/evaluations.md#attribute-work-precisely) to attach settled runs or exact native turns to each judgment. Include coordination, corrections and retries. Attribute judging work separately. Measure elapsed time across parallel branches. Mark incomplete coverage with `--partial`. Keep missing prices unknown. Run comparisons only when the decision warrants the evaluation expense.
+Reproduce the failure on the baseline before claiming a fix. Use `eval repeat TRIAL --variant NAME` to vary one factor on the same case revision and conditions. Include a case that could regress. For variable behavior, repeat within budget and try a reworded case on both sides.
 
-Use `eval compare BASELINE CANDIDATE --brief` within matched cases and conditions. Check pass counts, regressions, time to acceptance, cost per pass with and without evaluation, and measurement coverage. Inspect detailed counters if a change needs explanation. Do not optimize a passing rate by dropping expensive failures.
+## Compare outcomes
 
-For a reusable lesson, use `eval capture CATEGORY --trial ID --trial ID --text TEXT`. Give the supported scope, observed tradeoff and reasons to revisit it. Use the [memory skill](../memory/SKILL.md) for separate consolidation. Carry the category marker and trial references into reviewed knowledge. Future owners use `eval evidence CATEGORY --brief` to decide whether the lesson still applies.
+For measured comparisons, [attribute](../../docs/evaluations.md#attribute-work-precisely) settled runs or exact native turns once. Count coordination, corrections, retries and failed work. Separate judging costs. Measure elapsed time across parallel branches. Mark incomplete coverage with `--partial` and leave missing prices unknown.
+
+Use `eval compare BASELINE CANDIDATE --brief` on matched groups. Report sample sizes, passes, regressions, time to acceptance, cost per pass with and without judging, coverage and tradeoffs. Inspect detailed counters to explain differences. Incomplete prices cannot prove savings.
+
+Save reusable findings with `eval capture CATEGORY --trial ID --trial ID --text TEXT`. State scope, tradeoffs and reasons to reconsider. Keep [consolidation](../memory/references/synthesize.md) separate.
