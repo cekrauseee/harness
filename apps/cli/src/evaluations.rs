@@ -43,7 +43,7 @@ const BUNDLED: &[(&str, &str)] = &[
     ),
     (
         "harness-partial-review",
-        include_str!("../skills/evaluate/cases/harness-partial-review.md"),
+        include_str!("../../../skills/evaluate/cases/harness-partial-review.md"),
     ),
     (
         "isolated-analysis",
