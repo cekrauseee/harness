@@ -1,22 +1,20 @@
 ---
 name: plan
-description: Plan a requested change at the macro or technical level appropriate to its executor.
+description: Break a requested change into responsibilities, dependencies and acceptance criteria for its executor.
 ---
 
-# Plan
+# Plan a change
 
-Start from the requested outcome, existing constraints, and evidence that would demonstrate completion. Preserve accepted decisions and distinguish assumptions from requirements. Investigate the parts whose uncertainty affects the plan; a small task does not need a repository-wide survey.
+Start with the outcome, constraints and evidence of success. Preserve accepted decisions and distinguish assumptions from requirements. Investigate only uncertainties that affect the plan.
 
-Choose detail for the consumer:
+Choose the detail the reader needs.
 
-| Consumer | Useful plan |
-| --- | --- |
-| Main coordinator | Detailed macro modules: responsibility, boundaries, interfaces, dependencies, acceptance, and integration ownership. |
-| Module coordinator | Technical micro work: relevant code, design choices, contracts, sequencing, critical risks, and proportionate validation. |
-| Direct implementer | Only the steps and decisions necessary to execute the requested change. |
+- Give the main coordinator a macro plan of coherent modules, interfaces, dependencies, acceptance criteria and integration ownership.
+- Give a module coordinator a technical plan covering relevant code, contracts, design choices, sequence, risks and proportionate checks.
+- Give a direct implementer only the steps and decisions needed for the change.
 
-Decompose into coherent, identifiable responsibilities. Parallelize only where dependencies and ownership allow it. A module is not automatically one tiny task or one permanent agent. Explain meaningful tradeoffs without prescribing generic implementation recipes.
+Explain consequential tradeoffs. Identify opportunities for parallel work where dependencies and ownership permit. A module can span several tasks and need no dedicated agent.
 
-Store durable plans in the active work through Harness tools, outside the product repository. Link supporting evidence and keep the entry record short. Preserve valid parts of the plan between iterations; update only when requirements, evidence, or decisions change.
+Keep durable plans in the active Harness work record, outside the product repository. Link evidence from a short entry. Update affected decisions and steps when requirements or evidence change. Preserve valid work.
 
-Planning does not itself authorize a workflow or an external action. When execution is already requested, carry the plan into that authorized work without asking again for routine steps.
+Planning grants no authority to launch a workflow or take external action. When execution is already authorized, continue without asking again for routine steps.

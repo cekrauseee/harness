@@ -1,17 +1,21 @@
-# Develop a modular workflow
+# Coordinate modular development
 
-Use native agent tools whenever they can meet the assignment, following the orchestration skill's mechanism decision. A modular graph does not itself require managed execution. These responsibilities apply to either mechanism; the `run decide` commands and transitions below apply only to an eligible Harness-managed graph.
+Use native tools when they support the assignment. A graph alone never requires managed execution. In an existing managed graph, preserve configured roles, model choices, granted context, rounds, deadlines and shared attempt limits. Only managed graphs use the transitions below.
 
-The main coordinator starts from a detailed macro plan with coherent module responsibilities, dependencies, interfaces, and observable acceptance criteria. Define the graph and choose the provider, model, and effort for each assignment using the model-selection guidance; do not infer an unlimited team.
+## Assign a module
 
-The module coordinator owns the module's execution, local decisions, worker follow-up, and acceptance within the agreed contract. It understands the assigned module and prepares the technical micro plan. Inspect the relevant code and constraints, identify meaningful implementation steps and tests, and record only the context needed for execution. Preserve valid planning across iterations. Escalate only the specific issue outside the assignment's scope, authority, or capabilities; retain responsibility for the module.
+The main coordinator defines the macro plan, module boundaries, dependencies, interfaces and observable acceptance criteria. Choose provider, model and effort for each assignment using the [orchestration skill](../SKILL.md).
 
-Delegate a bounded brief to a worker. In a managed graph, use `run decide --event delegate` for a configured worker and grant required record references explicitly with `--context`; generated plans should live in the coordinator's assigned work artifacts. Yield according to the chosen mechanism so it can execute the worker and return its result.
+The module coordinator owns local decisions, corrections and module acceptance. Inspect relevant code and prepare a technical plan covering changes and checks. Give the worker a bounded brief and only the necessary context. Escalate specific gaps in authority, capability or information while retaining responsibility.
 
-The worker implements the assigned behavior according to the application's conventions and runs proportionate checks. It returns useful evidence and remaining issues; it does not accept its own work.
+In a managed graph, use `run decide --event delegate` for the configured worker. Grant required records explicitly with `--context`. Keep plans in the coordinator's assigned work artifacts. Yield so the worker can run.
 
-The coordinator inspects the result and checks the module contract. Request a justified correction through the chosen mechanism's follow-up tools, carrying forward valid work and only the changed requirements; managed graphs use `request_changes`. Accept with a concise evidence-based reason when the contract holds. Stop with an honest unresolved result if the configured limits are exhausted.
+## Verify and integrate
 
-The integration coordinator evaluates cross-module behavior and shared contracts after local acceptance. It owns final acceptance. Tests are part of implementation and verification; neither every passing test nor every accepted branch proves integration by itself.
+The worker follows project conventions, implements the assigned behavior and runs proportionate checks. Return evidence and remaining issues to the coordinator for judgment.
 
-If integration reveals a defect, return a focused correction to the responsible module coordinator. Ancestors and integration reviewers must not bypass it to direct workers or implement the module's correction themselves. In a managed graph, use `request_changes --to MODULE_COORDINATOR_ID` to reopen the accepted module, then yield. The existing execution budgets and worker rounds still apply. Accept only after the corrected modules and any assigned helpers have completed their contracts.
+The coordinator checks the module contract. Preserve valid work and request focused corrections from the worker with supporting evidence. Use `request_changes` in a managed graph and yield. Accept only when the contract holds and explain why.
+
+The integration coordinator owns final acceptance. Check shared contracts and combined behavior after local acceptance. Return integration defects through the responsible coordinator. Never bypass it to direct its workers or fix the module yourself.
+
+In a managed graph, use `request_changes --to MODULE_COORDINATOR_ID` to reopen an accepted module, then yield. Existing limits and accumulated rounds still apply. Require all modules and assigned helpers to meet their contracts before acceptance. Honor stops and return unresolved work with evidence before limits expire.

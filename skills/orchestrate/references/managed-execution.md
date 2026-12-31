@@ -1,19 +1,19 @@
-# Harness-managed execution
+# Supervise Harness-managed execution
 
-Use this path for an existing managed assignment, an explicit user request for Harness execution or a required capability unavailable in the host. State the reason before launching. Review [execution](../../../docs/execution.md) for the full-access launch policy and process limits. Use the executing host’s approval mechanism when available. A headless agent can send a specific request to its owner through `message send`.
+Preserve an existing managed assignment. For a new launch, state the missing native capability or explicit runtime request. Review [execution policy](../../../docs/execution.md) before launching. Built-in adapters request full access. Respect user authority and host restrictions. Use the executing host's approval channel when available. Headless agents can send a precise request to their owner with `message send`.
 
-## Give the owner room to decide
+## Launch and assign
 
-Start an authorized task with `run start`. For a single economical attempt use `--autonomous`. Include `--provider`, `--model`, `--effort` and a short `--reason` for each new selection. Use `--read-only` when no context writes are needed. Native history is enabled for new runs unless the operator requests `--ephemeral`. A [registered adapter](../../../docs/adapters.md) can provide another host. Prefer the smallest useful brief and return only evidence intended for the owner. The native host retains the conversation.
+Start an authorized task with `run start`. Use `--autonomous` only for a single economical attempt with a clear expected benefit. A full workflow requires recorded user authorization. Give each new selection a `--provider`, `--model`, `--effort` and concise `--reason`. A [registered adapter](../../../docs/adapters.md) can supply another host. Use `--read-only` for work without writes. This restricts Harness context mutations and instructs the agent, without sandboxing application files. New runs allow native history unless the operator requests `--ephemeral`.
 
-Inspect `run status` for deadlines, remaining launches, retries, assignments and attempts. Each managed turn consumes a launch, including the owner's return. Plan for handoffs before committing the remaining allowance.
+Check `run status` for deadlines, retries, assignments and remaining launches. Every managed turn consumes a launch. Reserve capacity for the owner's return.
 
-Use `run spawn` for each independent assignment the run needs to supervise. Include a focused brief and short title. Add `--lead` to delegate local coordination. Share specific records with `--context` and completed peer results with `--after`. Use `--optional` only for a supplementary leaf whose absence cannot compromise the required outcome. End the turn with a checkpoint after issuing the group. The owner returns after the group settles.
+Use `run spawn` with a short title and focused brief for each assignment requiring managed supervision. Add `--lead` for local coordination, `--context` for specific records and `--after` for completed peer inputs. Reserve `--optional` for supplementary leaves whose absence cannot compromise the outcome. Issue independent assignments together, then yield with a checkpoint. The owner returns when the group settles.
 
-Inspect `run result`, including earlier attempts when useful. Review first, then use `run revise` for a correction or `run retry` for a failed or interrupted assignment when another attempt is justified. Give the owner actionable feedback with `--reason` and yield. Use `run dismiss` only for a failed optional leaf after explaining why the remaining evidence suffices. A required failure stays unresolved. Only the operator can accept the direct task.
+## Resolve outstanding work
 
-## Configured workflows and recovery
+Inspect `run result`, including earlier attempts when useful. Give actionable feedback with `--reason`. Use `run revise` for corrections or `run retry` for a failed or interrupted attempt that can now succeed. Yield after either. Use `run dismiss` only for a failed optional leaf after explaining why remaining evidence suffices. Required failures stay unresolved. Only the operator accepts the direct task.
 
-For a requested reusable workflow, select models in the output of `workflow template`, validate the completed definition and save with `workflow create`. Use `run decide` with the current revision for configured transitions. Reassess stale decisions against the new state. Keep configured participants in the graph.
+For a requested reusable workflow, select models in `workflow template` output, validate the definition and save with `workflow create`. Keep configured participants in the graph. Use `run decide` with the current revision and reassess stale decisions.
 
-Use `run wait` for a state change and `message inbox/read/ack` for contextual requests. Preserve partial evidence at a deadline warning. Use `run stop` for cancellation and `run recover` to resolve interrupted execution. Check for external effects before an explicitly requested resumption. The original budget still applies.
+Use `run wait` for state changes and `message inbox`, `message read` and `message ack` for requests. Preserve partial evidence at deadline warnings. Cancel with `run stop`. Use `run recover` for interruptions. Check prior effects before explicitly requested resumption. The original budget still applies.

@@ -1,16 +1,14 @@
 ---
 name: deliberate
-description: Deliberate a consequential question with authorized peers through independent positions, challenge, and synthesis.
+description: Resolve a consequential question through independent peer judgments, mutual challenge and synthesis.
 ---
 
-# Deliberate
+# Deliberate with peers
 
-Define the question, relevant evidence, established constraints, what is open, and the stopping condition. Use the participants and models the user authorized. Each participant is a reasoning peer; give useful context without assigning a predetermined conclusion or a permanent advocate role.
+Define the question, relevant evidence, constraints, open choices and stopping condition. Use the participants and models the user authorized. Follow [orchestration](../orchestrate/SKILL.md) to engage peers within shared limits. Several compatible models can run natively. Report unavailable choices without substitution.
 
-Obtain initial positions, then exchange the substantive arguments. Challenge assumptions and proposed tradeoffs with evidence. The principal contributes its own position and revises it when warranted; collecting separate reports alone is not deliberation.
+Give each peer the context needed to form an independent position. Leave conclusions open. Contribute your own position, exchange substantive arguments and test assumptions and tradeoffs against evidence. Revise your view when warranted.
 
-Circulate the provisional synthesis for correction. State what converged, what changed, and what remains disputed or unknown. Silence is not agreement. Stop when the material question is resolved or the agreed round/effort limit is reached; do not fabricate consensus to satisfy an acceptance target.
+Circulate the provisional synthesis for correction. Identify agreement, changes of view, remaining disputes and uncertainty. Silence does not establish agreement. Stop when the question is resolved or the agreed round or effort limit is reached.
 
-Choose the execution mechanism using the orchestration skill: use native agent tools whenever they meet the assignment. A panel using several compatible models still uses native execution. Use Harness execution and message tools only for an eligible managed assignment. Keep context bounded to the question and relevant evidence, and preserve the shared execution limits. An explicitly requested expensive model remains that model; report unavailability instead of silently choosing another.
-
-The output is a concise decision synthesis with reasons, relevant evidence, and unresolved tradeoffs. Persist useful conclusions through work or memory tools when appropriate; do not archive private reasoning traces. Deliberation does not itself authorize implementation or publication beyond the user's request.
+Return a concise decision with reasons, evidence and unresolved tradeoffs. Save useful conclusions through work or memory tools when appropriate. Keep private reasoning out of records. Deliberation grants no additional authority to implement or publish.
