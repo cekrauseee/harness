@@ -1,5 +1,8 @@
 //! Freeze inputs for isolated observation. A person or agent supplies each judgment.
 
+mod measurements;
+mod report;
+
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
@@ -9,7 +12,8 @@ use clap::{Subcommand, ValueEnum};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::{Home, Page, context, db, fail, files, require, sessions};
+use crate::{Home, Input, Page, context, db, fail, files, require, sessions};
+use measurements::{Snapshot, Sources};
 
 // Ship the same Markdown scenarios in the standalone binary and the plugin.
 const BUNDLED: &[(&str, &str)] = &[
@@ -33,6 +37,10 @@ const BUNDLED: &[(&str, &str)] = &[
         "permission",
         include_str!("../skills/evaluate/cases/permission.md"),
     ),
+    (
+        "strategy-cost",
+        include_str!("../skills/evaluate/cases/strategy-cost.md"),
+    ),
 ];
 
 #[derive(Subcommand)]
@@ -42,6 +50,9 @@ pub enum Command {
     /// Freeze a case and return only its scenario for replay.
     Prepare {
         case: String,
+        /// Reusable task category. Defaults to the case identifier.
+        #[arg(long)]
+        category: Option<String>,
         /// Version or change under test.
         #[arg(long)]
         variant: String,
@@ -58,19 +69,23 @@ pub enum Command {
     /// Inspect the frozen scenario, rubric and recorded evidence.
     Show { trial: String },
     /// Record one judgment after observing a trial.
-    Record {
-        trial: String,
-        #[arg(long, value_enum)]
-        outcome: Outcome,
-        /// Observed behavior and basis for the judgment.
+    Record(Box<Record>),
+    /// Recall comparable outcomes and costs for a task category.
+    Evidence {
+        category: String,
+        /// Show the decision summary without full token breakdowns.
         #[arg(long)]
-        evidence: String,
-        /// Reference to the observation.
-        #[arg(long, required_unless_present = "session", conflicts_with = "session")]
-        source: Option<String>,
-        /// Local ID of a linked session.
-        #[arg(long)]
-        session: Option<String>,
+        brief: bool,
+        #[command(flatten)]
+        page: Page,
+    },
+    /// Save a proposed lesson with frozen trial references for later consolidation.
+    Capture {
+        category: String,
+        #[arg(long, required = true)]
+        trial: Vec<String>,
+        #[command(flatten)]
+        input: Input,
     },
     /// Find trials, including those awaiting judgment.
     List {
@@ -83,9 +98,30 @@ pub enum Command {
     Compare {
         baseline: String,
         candidate: String,
+        /// Omit detailed token breakdowns.
+        #[arg(long)]
+        brief: bool,
         #[command(flatten)]
         page: Page,
     },
+}
+
+#[derive(clap::Args)]
+pub struct Record {
+    trial: String,
+    #[arg(long, value_enum)]
+    outcome: Outcome,
+    /// Observed behavior and basis for the judgment.
+    #[arg(long)]
+    evidence: String,
+    /// Observation reference. Exact execution sources can also supply provenance.
+    #[arg(long, required_unless_present_any = ["session","run","turn","coordination_turn"], conflicts_with = "session")]
+    source: Option<String>,
+    /// Session provenance only. Use --turn for exact measurements.
+    #[arg(long)]
+    session: Option<String>,
+    #[command(flatten)]
+    sources: Sources,
 }
 
 #[derive(Clone, Copy, ValueEnum, Deserialize, Serialize)]
@@ -105,17 +141,27 @@ struct Judgment {
     source: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     session: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    measurements: Option<Snapshot>,
 }
 
 #[derive(Deserialize, Serialize)]
 struct Inputs {
     case: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    category: Option<String>,
     revision: String,
     source: String,
     scenario: String,
     criteria: String,
     variant: String,
     conditions: String,
+}
+
+impl Inputs {
+    fn category(&self) -> &str {
+        self.category.as_deref().unwrap_or(&self.case)
+    }
 }
 
 #[derive(Deserialize, Serialize)]
@@ -165,10 +211,14 @@ fn prepare(
     home: &Home,
     directory: &str,
     case: String,
+    category: Option<String>,
     variant: String,
     conditions: String,
 ) -> Result<Inputs> {
     files::identifier(&case)?;
+    if let Some(name) = &category {
+        files::identifier(name)?;
+    }
     let (content, revision) =
         if let Some((_, text)) = BUNDLED.iter().find(|(name, _)| *name == case) {
             ((*text).to_owned(), files::revision(text.as_bytes()))
@@ -203,6 +253,7 @@ fn prepare(
     )?;
     Ok(Inputs {
         case,
+        category,
         revision,
         source: sections["Source"].to_owned(),
         scenario: sections["Scenario"].to_owned(),
@@ -271,74 +322,29 @@ fn trials(home: &Home, directory: &str) -> Result<impl Iterator<Item = Result<Tr
         }))
 }
 
-#[derive(Default)]
-struct Counts {
-    pass: usize,
-    fail: usize,
-    inconclusive: usize,
-    pending: usize,
-}
-
-impl Counts {
-    fn add(&mut self, result: Option<Judgment>) {
-        match result.map(|j| j.outcome) {
-            Some(Outcome::Pass) => self.pass += 1,
-            Some(Outcome::Fail) => self.fail += 1,
-            Some(Outcome::Inconclusive) => self.inconclusive += 1,
-            None => self.pending += 1,
+// Serialize comparison-set updates so two concurrent judgments cannot count the
+// same measured run or turn as independent evidence.
+fn ensure_fresh(home: &Home, path: &str, inputs: &Inputs, snapshot: &Snapshot) -> Result<()> {
+    let refs = snapshot.references();
+    if refs.is_empty() {
+        return Ok(());
+    }
+    for data in trials(home, path)? {
+        let prior = data?;
+        if prior.inputs.case == inputs.case
+            && prior.inputs.revision == inputs.revision
+            && prior.inputs.conditions == inputs.conditions
+            && prior.inputs.category() == inputs.category()
+            && let Some(other) = prior.result.and_then(|r| r.measurements)
+        {
+            require(
+                other.references().is_disjoint(&refs),
+                "conflict",
+                "This measurement was already used for this case and conditions. Observe a fresh repetition.",
+            )?;
         }
     }
-
-    fn summary(&self) -> Value {
-        let decided = self.pass + self.fail;
-        let rate = if decided == 0 {
-            None
-        } else {
-            Some(self.pass as f64 / decided as f64)
-        };
-        json!({"pass": self.pass, "fail": self.fail, "inconclusive": self.inconclusive,
-               "pending": self.pending, "pass_rate": rate})
-    }
-}
-
-fn compare(
-    home: &Home,
-    directory: &str,
-    baseline: String,
-    candidate: String,
-    page: Page,
-) -> Result<Value> {
-    page.validate()?;
-    let baseline = text(&baseline, 160)?;
-    let candidate = text(&candidate, 160)?;
-    require(
-        baseline != candidate,
-        "invalid_evaluation",
-        "Choose two distinct variants.",
-    )?;
-    let mut groups: BTreeMap<_, [Counts; 2]> = BTreeMap::new();
-    for data in trials(home, directory)? {
-        let Trial { inputs, result, .. } = data?;
-        if inputs.variant != baseline && inputs.variant != candidate {
-            continue;
-        }
-        let key = (inputs.case, inputs.revision, inputs.conditions);
-        let counts = groups.entry(key).or_default();
-        counts[usize::from(inputs.variant == candidate)].add(result);
-    }
-    let rows = groups
-        .into_iter()
-        .map(|((case, revision, conditions), [before, after])| {
-            let (before, after) = (before.summary(), after.summary());
-            json!({"case":case, "revision":revision, "conditions":conditions,
-               "baseline":before, "candidate":after,
-               "comparable":before["pass_rate"].is_number() && after["pass_rate"].is_number()})
-        })
-        .collect();
-    let mut output = context::paginate(&page, rows);
-    output["baseline"] = json!(baseline);
-    output["candidate"] = json!(candidate);
-    Ok(output)
+    Ok(())
 }
 
 pub fn execute(home: &Home, command: Command) -> Result<Value> {
@@ -353,12 +359,13 @@ pub fn execute(home: &Home, command: Command) -> Result<Value> {
         Command::Cases(page) => catalog(home, &directory, page),
         Command::Prepare {
             case,
+            category,
             variant,
             conditions,
         } => start(
             home,
             &path,
-            prepare(home, &directory, case, variant, conditions)?,
+            prepare(home, &directory, case, category, variant, conditions)?,
             None,
         ),
         Command::Repeat { trial, variant } => {
@@ -369,34 +376,49 @@ pub fn execute(home: &Home, command: Command) -> Result<Value> {
             start(home, &path, inputs, Some(trial))
         }
         Command::Show { trial } => Ok(serde_json::to_value(read(home, &path, &trial)?)?),
-        Command::Record {
-            trial,
-            outcome,
-            evidence,
-            source,
-            session,
-        } => {
+        Command::Record(args) => {
+            let Record {
+                trial,
+                outcome,
+                evidence,
+                source,
+                session,
+                sources,
+            } = *args;
             let result = Judgment {
                 outcome,
                 evidence: text(&evidence, 4000)?,
                 recorded: db::now(),
                 source: source.map(|s| text(&s, 1024)).transpose()?,
                 session,
+                measurements: sources.freeze(home, env, work)?,
             };
             if let Some(id) = &result.session {
                 sessions::lookup(&db::connect(home)?, id, env, work)?;
             }
             let target = trial_path(home, &path, &trial)?;
-            let _guard = files::lock(&home.root, &target.to_string_lossy())?;
+            let _guard = files::lock(&home.root, &path)?;
             let mut data = read(home, &path, &trial)?;
             require(
                 data.result.is_none(),
                 "conflict",
                 "This trial already has a judgment.",
             )?;
+            if let Some(snapshot) = &result.measurements {
+                ensure_fresh(home, &path, &data.inputs, snapshot)?;
+            }
             data.result = Some(result);
             files::write_json(&target, &serde_json::to_value(&data)?)?;
-            Ok(json!({"trial": trial, "result": data.result}))
+            let mut result = serde_json::to_value(&data.result)?;
+            // Detailed source observations remain available through eval show.
+            if let Some(snapshot) = result
+                .as_object_mut()
+                .and_then(|obj| obj.remove("measurements"))
+            {
+                result["observation_count"] =
+                    json!(snapshot["observations"].as_array().map(Vec::len));
+            }
+            Ok(json!({"trial": trial, "result": result}))
         }
         Command::List { variant, page } => {
             page.validate()?;
@@ -411,6 +433,7 @@ pub fn execute(home: &Home, command: Command) -> Result<Value> {
                     .map_or_else(|| json!("pending"), |j| json!(j.outcome));
                 rows.push(json!({
                     "trial": data.trial, "case": data.inputs.case, "revision": data.inputs.revision,
+                    "category": data.inputs.category(),
                     "conditions": data.inputs.conditions, "variant": data.inputs.variant, "created": data.created,
                     "outcome": outcome,
                 }));
@@ -423,7 +446,18 @@ pub fn execute(home: &Home, command: Command) -> Result<Value> {
         Command::Compare {
             baseline,
             candidate,
+            brief,
             page,
-        } => compare(home, &path, baseline, candidate, page),
+        } => report::compare(home, &path, baseline, candidate, brief, page),
+        Command::Evidence {
+            category,
+            brief,
+            page,
+        } => report::evidence(home, &path, category, brief, page),
+        Command::Capture {
+            category,
+            trial,
+            input,
+        } => report::capture(home, &path, category, trial, input),
     }
 }

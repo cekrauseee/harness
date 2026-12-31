@@ -475,7 +475,7 @@ fn write_record(
     files::put_document(&home.root, relative, content, revision)
 }
 
-fn search(
+pub(crate) fn search(
     home: &Home,
     actor: Option<&Actor>,
     prefix: &str,

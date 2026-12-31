@@ -994,6 +994,46 @@ mod managed {
                     .map(|a| text(&a["state"]))
                     .collect::<Vec<_>>();
                 assert_eq!(states, ["failed", "complete"]);
+                // The contract can be accepted before the controller's last reply is delivered.
+                f.wait(&key, |s| {
+                    items(&s["attempts"]).iter().all(|a| a["ended"].is_number())
+                });
+                let trial = f.call(&[
+                    "--environment",
+                    "app",
+                    "eval",
+                    "prepare",
+                    "lead-ownership",
+                    "--variant",
+                    "retry",
+                    "--conditions",
+                    "fixture",
+                ]);
+                f.call(&[
+                    "--environment",
+                    "app",
+                    "eval",
+                    "record",
+                    text(&trial["trial"]),
+                    "--run",
+                    &key,
+                    "--outcome",
+                    "pass",
+                    "--evidence",
+                    "One explicit retry restored the required result.",
+                ]);
+                let report = f.call(&[
+                    "--environment",
+                    "app",
+                    "eval",
+                    "evidence",
+                    "lead-ownership",
+                    "--brief",
+                ]);
+                let costs = &report["items"][0]["performance"];
+                assert_eq!(costs["retries"]["total"], 1);
+                assert_eq!(costs["strategies"]["graph"], 1);
+                assert!(costs["cost_per_pass_usd"].is_null());
             }
         }
     }

@@ -69,11 +69,12 @@ harness --environment storefront --work checkout eval prepare deadline --variant
 
 A link does not import earlier activity. New managed runs request native persistence by default. Use `run start --ephemeral` to omit native history and references for that execution. Automatic tool observations require a trusted hook and a linked session or explicitly selected environment.
 
+For recurring tasks, use `harness --environment storefront eval evidence trace-review --brief` to inspect observed quality, cost per passing trial, elapsed time and reviewed findings. Compare direct work, one delegated assignment and a graph on matched cases. Include failed attempts and coordination. Attribute evaluation separately. The agent decides which strategy fits the next task.
+
 ## Documentation
 
 - [Sessions and telemetry](docs/sessions.md) covers host history, attribution and measurement gaps.
-- [Behavioral evaluations](docs/evaluations.md) explains scenarios, observations and comparisons.
-
+- [Behavioral evaluations](docs/evaluations.md) explains scenarios, measured comparisons and how to capture a reusable lesson.
 - [Tools](docs/tools.md): command contracts and examples.
 - [Records](docs/records.md): layout, scope, formatting, and concurrent updates.
 - [Execution](docs/execution.md): graph configuration, decisions, budgets, messages, and recovery.

@@ -17,7 +17,7 @@ Native agent coordination stays with the current host when its capabilities meet
 | `db`, `access` | Operational transactions and managed participant identity/scope checks. |
 | `workflows`, `runs`, `delegation` | Saved graphs, dynamic assignments, result visibility, decisions, ownership and shared limits. |
 | `sessions`, `telemetry` | Local references to native sessions, explicit ownership links, measured observations and coverage. |
-| `evaluations` | Frozen case snapshots, evidence-backed judgments and comparisons under matched conditions. |
+| `evaluations` | Frozen cases, scoped turn and run observations, matched quality and cost comparisons, and evidence-backed memory candidates. |
 | `processes`, `providers` | Local supervision, process-group cleanup, CLI transport adapters. |
 | `messages`, `hooks` | Durable communication, receipts, lifecycle notification. |
 
@@ -33,6 +33,6 @@ Session-start hooks inject the global instructions for ordinary sessions; manage
 
 ## Following a decision across hosts
 
-The [orchestration skill](../skills/orchestrate/SKILL.md) explains how an agent isolates a question, assigns an owner and checks the answer. [Session references](sessions.md) associate relevant host evidence with work. Operators can turn a repeated failure into an [evaluation](evaluations.md) and compare a change to instructions, tools or task boundaries. Only the evaluator decides the outcome. Missing observations remain visible.
+The [orchestration skill](../skills/orchestrate/SKILL.md) explains how an agent isolates a question, assigns an owner and checks the answer. [Session references](sessions.md) associate relevant host evidence with work. Operators can turn a repeated failure into an [evaluation](evaluations.md) and compare a change to instructions, tools or task boundaries. An evaluator records a judgment against the rubric. The snapshot contains only selected observations and references. Role breakdowns separate execution, owner work and judging. The comparison keeps missing measurements visible. A proposed lesson enters environment memory as a capture. Consolidated knowledge with the same category marker is available to future owners across work scopes. The owner decides whether that experience applies.
 
 Future changes should preserve observable tool contracts or version them intentionally. Add a provider adapter when its CLI can meet the declared process and permission contracts. Add workflow events only when their authority, state transitions, and recovery semantics are defined. Add retrieval complexity when actual memory usage demonstrates a need. Do not add a generic storage or workflow abstraction speculatively.

@@ -12,7 +12,7 @@ Before delegation, use the orchestration skill and its model-selection guidance.
 
 Route follow-ups through the direct owner. Escalate only the missing context, decision or authority. A message never transfers ownership or grants permission. If human intervention is required, use the executing host's permission channel or return the precise request to the owner. Respect denials and user stops. When a limit approaches, reassess, preserve evidence and return unresolved work before the deadline.
 
-Use the session skill to link host history to relevant work and inspect local measurements. Use the evaluation skill to reproduce recurring mistakes and test changes. Keep transcripts with the host and judge improvements from comparable outcomes.
+Use the session skill to link host history to relevant work and inspect local measurements. For recurring model or delegation choices, consult relevant task-category evidence. Use the evaluation skill to compare quality, elapsed time and cost per accepted result, including coordination, rework and judging. Capture reusable findings for review. Keep transcripts with the host and judge improvements from comparable outcomes.
 
 Follow the application's patterns. Keep internal task identifiers, plans, and orchestration details out of code and remote-facing artifacts. Use the relevant engineering skill for planning, implementation, review, tests, Git, documentation, or cleanup.
 

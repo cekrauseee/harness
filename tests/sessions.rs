@@ -270,6 +270,86 @@ fn manual_metrics_distinguish_unknown_from_zero_and_reject_rewrites() {
 }
 
 #[test]
+fn existing_turns_keep_unknown_counters_after_upgrade() {
+    let f = Fixture::new();
+    let session = app(
+        &f,
+        &[
+            "session",
+            "link",
+            "--host",
+            "codex",
+            "--native-id",
+            "thread",
+        ],
+    );
+    let id = text(&session["session"]["id"]);
+    let base = &["telemetry", "record", id][..];
+    let old = &[base, &["--event-id", "old", "--input-tokens", "4"]].concat()[..];
+    app(&f, old);
+    let db = Connection::open(f.root.join("state.sqlite")).unwrap();
+    db.execute_batch("DROP TABLE session_turn_usage;").unwrap();
+    assert_eq!(app(&f, old)["created"], false);
+    denied(
+        &f,
+        &[old, &["--cached-input-tokens", "0"]].concat(),
+        "conflict",
+    );
+    let new = &[
+        base,
+        &[
+            "--event-id",
+            "new",
+            "--model",
+            "abc",
+            "--effort",
+            "high",
+            "--cached-input-tokens",
+            "0",
+            "--cache-read-input-tokens",
+            "2",
+            "--cache-creation-input-tokens",
+            "3",
+            "--reasoning-output-tokens",
+            "4",
+            "--duplicated-input-tokens",
+            "5",
+        ],
+    ]
+    .concat()[..];
+    assert_eq!(app(&f, new)["created"], true);
+    assert_eq!(app(&f, new)["created"], false);
+    let mut changed = new.to_vec();
+    *changed.last_mut().unwrap() = "6";
+    denied(&f, &changed, "conflict");
+    denied(&f, &new[..new.len() - 2], "conflict");
+    for args in [
+        &["--tool", "read", "--cached-input-tokens", "1"][..],
+        &["--duplicated-input-tokens", "-1"],
+        &["--cache-read-input-tokens", "9007199254740992"],
+    ] {
+        denied(&f, &[base, args].concat(), "invalid_event");
+    }
+    let report = app(&f, &["telemetry", "summary", "--session", id]);
+    let turns = &report["turns"];
+    assert_eq!(turns["input_tokens"], json!({"total":4,"samples":1}));
+    let choices = items(&report["turn_selections"]);
+    let old = choices.iter().find(|row| row["model"].is_null()).unwrap();
+    let new = choices.iter().find(|row| row["model"] == "abc").unwrap();
+    for (name, total) in [
+        ("cached_input_tokens", 0),
+        ("cache_read_input_tokens", 2),
+        ("cache_creation_input_tokens", 3),
+        ("reasoning_output_tokens", 4),
+        ("duplicated_input_tokens", 5),
+    ] {
+        assert_eq!(turns[name], json!({"total":total,"samples":1}));
+        assert_eq!(new[name], turns[name]);
+        assert_eq!(old[name], json!({"total":null,"samples":0}));
+    }
+}
+
+#[test]
 fn adding_references_preserves_existing_version_one_records() {
     let f = Fixture::new();
     let legacy = f.base.join("legacy");
@@ -406,9 +486,19 @@ fn managed_runs_respect_persistence_and_retain_measured_usage() {
             f.call(&["run", "stop", &run]);
         }
     }
+    let db = Connection::open(f.root.join("state.sqlite")).unwrap();
+    db.execute("UPDATE attempts SET usage_json=json_set(usage_json,'$.duplicated_input_tokens',0,'$.cached_input_tokens',3)", []).unwrap();
     let summary = app(&f, &["telemetry", "summary"]);
     assert_eq!(summary["sessions"], 2);
     assert_eq!(summary["attempts"]["count"], 4);
+    assert_eq!(
+        summary["attempts"]["cached_input_tokens"],
+        json!({"total":12,"samples":4})
+    );
+    assert_eq!(
+        summary["attempts"]["duplicated_input_tokens"],
+        json!({"total":0,"samples":4})
+    );
     assert_eq!(summary["attempts"]["linked"], 2);
     assert_eq!(summary["attempts"]["duration_ms"]["samples"], 4);
     assert_eq!(
@@ -424,6 +514,7 @@ fn managed_runs_respect_persistence_and_retain_measured_usage() {
         assert_eq!(row["count"], 2);
         assert_eq!(row["linked"], 1);
         assert_eq!(row["input_tokens"], json!({"total":20,"samples":2}));
+        assert_eq!(row["cached_input_tokens"], json!({"total":6,"samples":2}));
     }
 }
 

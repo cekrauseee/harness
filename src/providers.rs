@@ -283,21 +283,11 @@ impl Outcome {
             self.message = text.to_owned();
         }
         if (host == "codex" && kind == "turn.completed") || (host != "codex" && kind == "result") {
-            let mut usage = json!({});
-            for key in [
-                "input_tokens",
-                "cached_input_tokens",
-                "cache_creation_input_tokens",
-                "cache_read_input_tokens",
-                "output_tokens",
-                "reasoning_output_tokens",
-                "cost_usd",
-            ] {
-                if event["usage"][key].as_f64().is_some_and(|n| n >= 0.) {
-                    usage[key] = event["usage"][key].clone();
-                }
-            }
-            if event["total_cost_usd"].as_f64().is_some_and(|n| n >= 0.) {
+            let mut usage = telemetry::usage_fields(&event["usage"]);
+            if event["total_cost_usd"]
+                .as_f64()
+                .is_some_and(telemetry::measured)
+            {
                 usage["cost_usd"] = event["total_cost_usd"].clone();
             }
             if usage != json!({}) {

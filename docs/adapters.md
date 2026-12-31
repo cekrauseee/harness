@@ -38,6 +38,6 @@ harness --environment shop run start --resource app --provider local-agent \
 {"type":"result","text":"The documented and observed fields match.","usage":{"input_tokens":120,"output_tokens":12}}
 ```
 
-The supervisor links the first valid identifier when persistence is enabled. A reference can survive cancellation. A missing reference does not invalidate a reply. Usage is optional. Recognized nonnegative numeric fields are `input_tokens`, `cached_input_tokens`, `cache_creation_input_tokens`, `cache_read_input_tokens`, `output_tokens`, `reasoning_output_tokens` and `cost_usd`. Omit unknown values.
+The supervisor links the first valid identifier when persistence is enabled. A reference can survive cancellation. A missing reference does not invalidate a reply. Usage is optional. Use nonnegative integer token counts for `input_tokens`, `cached_input_tokens`, `cache_creation_input_tokens`, `cache_read_input_tokens`, `output_tokens`, `reasoning_output_tokens` and `duplicated_input_tokens`. Report `cost_usd` only for a measured amount. Omit unknown values. See [measurement semantics](sessions.md) before comparing providers.
 
 The stdout limit is 4 MiB across the attempt. Keep progress, tool payloads and transcripts inside the host. The supervisor discards stderr, unrecognized events and unstructured output. It delivers the final text to the owner as a message, accessible through `run result`. Store durable evidence selectively in [records](records.md). A new attempt can use a checkpoint without replaying a host conversation.

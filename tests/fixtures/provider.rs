@@ -105,7 +105,7 @@ fn main() {
         "reply" => {}
         other => panic!("Unknown fixture mode {other}"),
     }
-    let usage = json!({"input_tokens":10,"output_tokens":5});
+    let usage = json!({"input_tokens":10,"output_tokens":5,"cost_usd":0.25});
     // A private transport field must never appear in the durable result or telemetry.
     event(json!({"type":"progress","payload":"fixture-private-transport-marker"}));
     if host == "claude" {

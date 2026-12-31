@@ -23,7 +23,7 @@ harness --json --environment storefront --work checkout memory search --query re
 | `config` | `show`, `write`, `limits`. Operators can register [managed adapters](adapters.md). |
 | [`session`](sessions.md) | `link`, `list`, `show`. |
 | [`telemetry`](sessions.md) | `record`, `summary`. |
-| [`eval`](evaluations.md) | `cases`, `prepare`, `repeat`, `show`, `record`, `list`, `compare`. |
+| [`eval`](evaluations.md) | `cases`, `prepare`, `repeat`, `show`, `record`, `list`, `compare`, `evidence`, `capture`. |
 | `workflow` | `template`, `create`, `read`, `write`, `validate`. |
 | `run` | `start`, `list`, `status`, `wait`, `result`, `decide`, `stop`, `resume`, `recover`, `spawn`, `retry`, `revise`, `dismiss`. |
 | `message` | `send`, `inbox`, `read`, `ack`. |
@@ -58,3 +58,5 @@ For direct tasks, leads and helpers, `run start` and `run spawn` require `--prov
 `config limits --file FILE` changes defaults for new definitions/executions. It does not renew an existing run's budget. See [execution](execution.md) before changing workflow limits.
 
 Managed participants inherit identity, environment, and work. The CLI checks those values and restricts record access and graph decisions to their assigned role. Do not copy credentials into prompts or output; do not unset managed context to expand scope.
+
+Use `eval evidence CATEGORY --brief` for a compact history of model and delegation choices with measured results. `eval record` accepts terminal run IDs, individual native turns and separate evaluator work. See [strategy comparisons](evaluations.md#compare-model-choices-and-delegation) for scope, attribution and how to save a reviewed finding.

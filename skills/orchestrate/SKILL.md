@@ -18,7 +18,7 @@ For example, on a slow checkout, keep the latency target and correctness contrac
 
 ## Assign and integrate
 
-Read [model selection](references/models.md) before delegating. Choose provider, model and effort per task, accounting for context transfer, useful concurrency, likely corrections and the owner's return. Preserve enough time and capacity for synthesis. Reconsider the shape of the work when evidence changes.
+Read [model selection](references/models.md) before delegating. Choose provider, model and effort per task, accounting for context transfer, useful concurrency, likely corrections and the owner's return. Preserve enough time and capacity for synthesis. For recurring work, consult relevant category evidence before choosing. Compare the whole cost and time to an accepted answer with doing it directly. Keep evidence and the reason for the choice short. Reconsider the shape of the work when evidence changes.
 
 Give each agent the outcome, relevant inputs, shared interfaces, allowed writes, limits, evidence expected and who accepts the result. Include the user’s language when it would otherwise be lost. State whether further delegation belongs in that scope. Share focused references and relevant observations. Avoid copying the whole parent conversation.
 

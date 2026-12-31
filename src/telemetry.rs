@@ -13,7 +13,7 @@ use crate::{Home, db, require, sessions};
 #[derive(Subcommand)]
 pub enum Command {
     /// Add one measured native turn or tool call.
-    Record(Record),
+    Record(Box<Record>),
     /// Inspect totals and measurement coverage in the selected scope.
     Summary {
         #[arg(long)]
@@ -39,6 +39,16 @@ pub struct Record {
     #[arg(long, allow_negative_numbers = true)]
     output_tokens: Option<i64>,
     #[arg(long, allow_negative_numbers = true)]
+    cached_input_tokens: Option<i64>,
+    #[arg(long, allow_negative_numbers = true)]
+    cache_read_input_tokens: Option<i64>,
+    #[arg(long, allow_negative_numbers = true)]
+    cache_creation_input_tokens: Option<i64>,
+    #[arg(long, allow_negative_numbers = true)]
+    reasoning_output_tokens: Option<i64>,
+    #[arg(long, allow_negative_numbers = true)]
+    duplicated_input_tokens: Option<i64>,
+    #[arg(long, allow_negative_numbers = true)]
     cost_usd: Option<f64>,
     /// Observed native model for this turn.
     #[arg(long)]
@@ -56,7 +66,10 @@ pub fn execute(home: &Home, command: Command) -> Result<Value> {
         Command::Record(record) => {
             sessions::lookup(&db, &record.session, env, work)?;
             record.validate()?;
-            record.insert(&db, "manual")
+            let tx = db::transaction(&db)?;
+            let result = record.insert(&tx, "manual")?;
+            tx.commit()?;
+            Ok(result)
         }
         Command::Summary { session } => {
             let tx = db.unchecked_transaction()?;
@@ -86,11 +99,65 @@ fn model_identifier(s: &str) -> bool {
 
 const MAX_MEASUREMENT: i64 = (1 << 53) - 1;
 
-fn measured(n: f64) -> bool {
+pub(crate) fn measured(n: f64) -> bool {
     (0.0..=MAX_MEASUREMENT as f64).contains(&n)
 }
 
+const TOKEN_FIELDS: [&str; 7] = [
+    "input_tokens",
+    "output_tokens",
+    "cached_input_tokens",
+    "cache_read_input_tokens",
+    "cache_creation_input_tokens",
+    "reasoning_output_tokens",
+    "duplicated_input_tokens",
+];
+
+fn token_count(value: &Value) -> Option<u64> {
+    value.as_u64().filter(|v| *v <= MAX_MEASUREMENT as u64)
+}
+
+/// Only measured usage. Preserve each provider's counters independently.
+pub fn usage_fields(usage: &Value) -> Value {
+    let mut result = json!({});
+    for key in TOKEN_FIELDS {
+        if let Some(n) = token_count(&usage[key]) {
+            result[key] = json!(n);
+        }
+    }
+    if usage["cost_usd"].as_f64().is_some_and(measured) {
+        result["cost_usd"] = usage["cost_usd"].clone();
+    }
+    result
+}
+
+const TURNS: &str = "SELECT s.host,e.model,e.effort,e.duration_ms,e.outcome,
+    e.input_tokens,e.output_tokens,e.cost_usd,u.cached_input_tokens,u.cache_read_input_tokens,
+    u.cache_creation_input_tokens,u.reasoning_output_tokens,u.duplicated_input_tokens
+    FROM session_events e JOIN sessions s ON e.session_id=s.id
+    LEFT JOIN session_turn_usage u USING(session_id,event_id) WHERE e.tool IS NULL";
+
+/// Callers must check session scope before reading a turn.
+pub fn turn(db: &Connection, session: &str, event: &str) -> Result<Value> {
+    db::find(
+        db,
+        &format!("{TURNS} AND e.session_id=? AND e.event_id=?"),
+        [session, event],
+    )?
+    .ok_or_else(|| crate::fail("not_found", "Native turn not found."))
+}
+
 impl Record {
+    fn counters(&self) -> [Option<i64>; 5] {
+        [
+            self.cached_input_tokens,
+            self.cache_read_input_tokens,
+            self.cache_creation_input_tokens,
+            self.reasoning_output_tokens,
+            self.duplicated_input_tokens,
+        ]
+    }
+
     fn validate(&self) -> Result<()> {
         require(
             self.event_id.as_deref().is_none_or(is_identifier)
@@ -103,6 +170,7 @@ impl Record {
                 && self.cost_usd.is_none_or(measured)
                 && [self.input_tokens, self.output_tokens]
                     .into_iter()
+                    .chain(self.counters())
                     .flatten()
                     .all(|n| (0..=MAX_MEASUREMENT).contains(&n)),
             "invalid_event",
@@ -114,8 +182,10 @@ impl Record {
             "invalid_event",
             "Record model and effort identifiers only.",
         )?;
-        let usage =
-            self.input_tokens.is_some() || self.output_tokens.is_some() || self.cost_usd.is_some();
+        let usage = self.input_tokens.is_some()
+            || self.output_tokens.is_some()
+            || self.cost_usd.is_some()
+            || self.counters().iter().any(Option::is_some);
         if self.tool.is_some() {
             require(
                 !usage && self.model.is_none() && self.effort.is_none(),
@@ -156,7 +226,23 @@ impl Record {
              ON CONFLICT(session_id,event_id) DO NOTHING",
             values,
         )? > 0;
-        if !created && source == "manual" {
+        let counters = params![
+            self.session,
+            id,
+            self.cached_input_tokens,
+            self.cache_read_input_tokens,
+            self.cache_creation_input_tokens,
+            self.reasoning_output_tokens,
+            self.duplicated_input_tokens
+        ];
+        if created && self.counters().iter().any(Option::is_some) {
+            db.execute(
+                "INSERT INTO session_turn_usage(session_id,event_id,cached_input_tokens,
+                 cache_read_input_tokens,cache_creation_input_tokens,reasoning_output_tokens,
+                 duplicated_input_tokens) VALUES(?,?,?,?,?,?,?)",
+                counters,
+            )?;
+        } else if !created && source == "manual" {
             // A replay must match the original measurement, excluding its receipt timestamp.
             require(
                 db::exists(
@@ -165,6 +251,13 @@ impl Record {
                  AND tool IS ? AND outcome=? AND duration_ms IS ? AND input_tokens IS ?
                  AND output_tokens IS ? AND cost_usd IS ? AND model IS ? AND effort IS ?",
                     &values[..values.len() - 1],
+                )? && db::exists(
+                    db,
+                    "SELECT 1 FROM session_events LEFT JOIN session_turn_usage USING(session_id,event_id)
+                     WHERE session_id=? AND event_id=? AND cached_input_tokens IS ?
+                     AND cache_read_input_tokens IS ? AND cache_creation_input_tokens IS ?
+                     AND reasoning_output_tokens IS ? AND duplicated_input_tokens IS ?",
+                    counters,
                 )?,
                 "conflict",
                 "This event ID identifies another observation.",
@@ -215,13 +308,13 @@ pub fn observe_tool(db: &Connection, session: &str, payload: &Value) -> Result<(
 }
 
 #[derive(Default, Serialize)]
-struct Metric<T> {
-    total: Option<T>,
-    samples: usize,
+pub(crate) struct Metric<T> {
+    pub(crate) total: Option<T>,
+    pub(crate) samples: usize,
 }
 
 impl<T: Copy + std::ops::Add<Output = T>> Metric<T> {
-    fn add(&mut self, value: Option<T>) {
+    pub(crate) fn add(&mut self, value: Option<T>) {
         if let Some(n) = value {
             self.total = Some(self.total.map_or(n, |v| v + n));
             self.samples += 1;
@@ -230,46 +323,45 @@ impl<T: Copy + std::ops::Add<Output = T>> Metric<T> {
 }
 
 #[derive(Default)]
-struct Stats {
+pub(crate) struct Stats {
     count: usize,
     failures: usize,
     linked: usize,
     interrupted: usize,
     unknown: usize,
     duration_ms: Metric<f64>,
-    input_tokens: Metric<u128>,
-    output_tokens: Metric<u128>,
+    tokens: [Metric<u128>; TOKEN_FIELDS.len()],
     cost_usd: Metric<f64>,
 }
 
 impl Stats {
-    fn add(&mut self, row: &Value, usage: &Value) {
+    pub(crate) fn add(&mut self, row: &Value, usage: &Value) {
         self.count += 1;
         self.failures += usize::from(row["outcome"] == "failure" || row["state"] == "failed");
         self.interrupted += usize::from(row["state"] == "interrupted");
         self.linked += usize::from(row["linked_session"].is_string());
         self.unknown += usize::from(row["outcome"] == "unknown");
-        let tokens = |key: &str| {
-            usage[key]
-                .as_u64()
-                .filter(|v| *v <= MAX_MEASUREMENT as u64)
-                .map(u128::from)
-        };
         self.duration_ms
             .add(row["duration_ms"].as_f64().filter(|v| measured(*v)));
         self.cost_usd
             .add(usage["cost_usd"].as_f64().filter(|v| measured(*v)));
-        self.input_tokens.add(tokens("input_tokens"));
-        self.output_tokens.add(tokens("output_tokens"));
+        for (key, metric) in TOKEN_FIELDS.into_iter().zip(&mut self.tokens) {
+            metric.add(token_count(&usage[key]).map(u128::from));
+        }
     }
 
-    fn report(&self, managed: bool) -> Result<Value> {
-        let mut response = json!({
-            "count": self.count, "failures": self.failures,
-            "input_tokens": serde_json::to_value(&self.input_tokens)?,
-            "output_tokens": serde_json::to_value(&self.output_tokens)?,
-            "duration_ms": self.duration_ms, "cost_usd": self.cost_usd
-        });
+    pub(crate) fn report_usage(&self) -> Result<Value> {
+        let mut response = json!({"count":self.count, "cost_usd":self.cost_usd});
+        for (key, metric) in TOKEN_FIELDS.into_iter().zip(&self.tokens) {
+            response[key] = serde_json::to_value(metric)?;
+        }
+        Ok(response)
+    }
+
+    pub(crate) fn report(&self, managed: bool) -> Result<Value> {
+        let mut response = self.report_usage()?;
+        response["failures"] = json!(self.failures);
+        response["duration_ms"] = json!(self.duration_ms);
         if managed {
             response["linked"] = json!(self.linked);
             response["interrupted"] = json!(self.interrupted);
@@ -338,7 +430,7 @@ fn summary(db: &Connection, env: &str, work: Option<&str>, session: Option<&str>
     let events =
         format!("FROM session_events e JOIN sessions s ON e.session_id=s.id WHERE {scope}");
     let mut turns = Population::default();
-    let mut query = db.prepare(&format!("SELECT s.host,e.* {events} AND e.tool IS NULL"))?;
+    let mut query = db.prepare(&format!("{TURNS} AND {scope}"))?;
     for row in query.query_map(args, db::row)? {
         let row = row?;
         let choice = ["host", "model", "effort"].map(|key| row[key].as_str().map(str::to_owned));
@@ -363,4 +455,53 @@ fn summary(db: &Connection, env: &str, work: Option<&str>, session: Option<&str>
         "turn_selections_truncated": turns.by_choice.len() > 100,
         "tools": tools, "tools_truncated": truncated,
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn usage_only_includes_supported_measurements() {
+        assert_eq!(usage_fields(&Value::Null), json!({}));
+        assert_eq!(
+            usage_fields(&json!({
+                "cached_input_tokens":0, "cost_usd":0.01, "input_tokens":-2,
+                "output_tokens":2.5, "reasoning_output_tokens":9007199254740992_u64,
+                "duplicated_input_tokens":4,"cache_read_input_tokens":"5", "notes":"private"
+            })),
+            json!({"cached_input_tokens":0,"cost_usd":0.01,"duplicated_input_tokens":4})
+        );
+    }
+
+    #[test]
+    fn native_turn_lookup_excludes_tools_and_keeps_nulls() -> Result<()> {
+        let db = Connection::open_in_memory()?;
+        db.execute_batch(sessions::SCHEMA)?;
+        db.execute_batch("INSERT INTO sessions VALUES('s','app',NULL,'codex','local','thread',0)")?;
+        let mut record = Record {
+            session: "s".into(),
+            event_id: Some("a".into()),
+            outcome: "success".into(),
+            cached_input_tokens: Some(0),
+            ..Record::default()
+        };
+        record.insert(&db, "manual")?;
+        assert_eq!(
+            turn(&db, "s", "a")?,
+            json!({
+                "host":"codex","model":null,"effort":null,"duration_ms":null,"outcome":"success",
+                "cost_usd":null,"input_tokens":null,"output_tokens":null,"cached_input_tokens":0,
+                "cache_read_input_tokens":null,"cache_creation_input_tokens":null,
+                "reasoning_output_tokens":null,"duplicated_input_tokens":null
+            })
+        );
+        record.event_id = Some("b".into());
+        record.cached_input_tokens = None;
+        record.tool = Some("read".into());
+        record.insert(&db, "manual")?;
+        assert!(turn(&db, "s", "b").is_err());
+        assert!(turn(&db, "other", "a").is_err());
+        Ok(())
+    }
 }

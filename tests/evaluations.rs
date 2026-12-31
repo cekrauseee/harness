@@ -315,3 +315,313 @@ fn malformed_and_out_of_scope_inputs_do_not_create_trials() {
     symlink(&f.root, f.root.join("environments/app/evaluations/trials")).unwrap();
     assert_eq!(reject("permission", "lab")["code"], "invalid_path");
 }
+
+#[test]
+fn a_finding_is_a_candidate_until_reviewed_and_linked_to_knowledge() {
+    let f = Fixture::new();
+    let original = prepare(&f, "isolated-analysis", "direct", "same tools");
+    let id = text(&original["trial"]);
+    let repeat = eval(&f, &["repeat", id, "--variant", "delegated"]);
+    let other = text(&repeat["trial"]);
+    let capture = |category: &str| {
+        let mut cmd = f.command();
+        cmd.args([
+            "--environment",
+            "app",
+            "eval",
+            "capture",
+            category,
+            "--trial",
+            id,
+            "--trial",
+            other,
+            "--text",
+            "Check whether the owner has enough context before delegating.",
+        ]);
+        cmd
+    };
+    observe(&f, &original, "pass");
+    assert_eq!(
+        Fixture::reject(&mut capture("isolated-analysis"))["code"],
+        "invalid_evaluation"
+    );
+    observe(&f, &repeat, "fail");
+    assert_eq!(
+        Fixture::reject(&mut capture("unrelated"))["code"],
+        "invalid_evaluation"
+    );
+    let comparison = eval(&f, &["compare", "direct", "delegated"]);
+    let delta = &comparison["items"][0]["delta"];
+    assert_eq!(delta["observed_regression"], true);
+    assert_eq!(delta["pass_rate"], -1.);
+    assert!(delta["cost_per_pass_usd"].is_null());
+
+    let note = Fixture::execute(&mut capture("isolated-analysis"));
+    let record = f.call(&["record", "read", text(&note["path"])]);
+    let content = text(&record["content"]);
+    assert!(content.contains(id) && content.contains(other));
+    assert!(!content.contains("120,000-token") && !content.contains("Observed a native call."));
+    let read = || eval(&f, &["evidence", "isolated-analysis", "--brief"]);
+    let evidence = read();
+    assert_eq!(evidence["knowledge"]["items"], json!([]));
+    assert!(
+        evidence["items"][0]["performance"]
+            .get("execution")
+            .is_none()
+    );
+    assert!(evidence.to_string().contains(id));
+    let results = f.call(&[
+        "--environment",
+        "app",
+        "memory",
+        "search",
+        "--captures",
+        "--query",
+        "strategy[isolated-analysis]",
+    ]);
+    assert_eq!(results["items"][0]["path"], note["path"]);
+
+    let knowledge = f.call(&[
+        "--environment",
+        "app",
+        "memory",
+        "put",
+        "trace",
+        "--text",
+        "# Working with traces\n\nstrategy[isolated-analysis] Check the input boundary first.",
+    ]);
+    assert_eq!(read()["knowledge"]["items"][0]["path"], knowledge["path"]);
+    let other_task = eval(&f, &["evidence", "isolated"]);
+    assert_eq!(other_task["knowledge"]["items"], json!([]));
+    assert_eq!(other_task["items"], json!([]));
+}
+
+#[test]
+fn repeated_evidence_is_scoped_and_categories_do_not_pool() {
+    let f = Fixture::new();
+    let case = "native-routing";
+    let first = prepare(&f, case, "direct", "same host");
+    observe(&f, &first, "pass");
+    let second = eval(
+        &f,
+        &[
+            "prepare",
+            case,
+            "--category",
+            "review",
+            "--variant",
+            "agent",
+            "--conditions",
+            "same host",
+        ],
+    );
+    observe(&f, &second, "pass");
+    let report = eval(&f, &["compare", "direct", "agent"]);
+    let rows = items(&report["items"]);
+    assert_eq!(rows.len(), 2);
+    assert!(
+        rows.iter()
+            .all(|r| r["comparable"] == false && r["delta"]["observed_regression"].is_null())
+    );
+    assert_eq!(
+        f.error(&["--environment", "app", "eval", "evidence", "../review"])["code"],
+        "invalid_id"
+    );
+    let before = eval(&f, &["show", text(&first["trial"])]);
+    assert!(before.get("category").is_none());
+    assert_eq!(
+        eval(&f, &["evidence", case])["items"][0]["variant"],
+        "direct"
+    );
+}
+
+#[cfg(feature = "fixtures")]
+#[test]
+fn managed_evidence_freezes_the_graph_and_charges_evaluation_separately() {
+    let f = Fixture::new();
+    f.limits(json!({"seconds":60,"attempt_seconds":12,"max_attempts":11}));
+    let trial = prepare(&f, "lead-ownership", "tree", "inert graph");
+    let id = text(&trial["trial"]);
+    let run = f.start("assign");
+    let judge = f.start_with("reply", &["--ephemeral"]);
+    let record = |sources: &[&str]| {
+        let mut cmd = f.command();
+        cmd.args([
+            "--environment",
+            "app",
+            "eval",
+            "record",
+            id,
+            "--evidence",
+            "Observed fixture decisions.",
+            "--outcome",
+            "pass",
+            "--run",
+            &run,
+        ])
+        .args(sources);
+        cmd
+    };
+    assert_eq!(Fixture::reject(&mut record(&[]))["code"], "invalid_state");
+    let accept = |key: &str| {
+        let state = f.wait_for(key, 30, |s| s["state"] == "waiting");
+        f.call(&[
+            "run",
+            "decide",
+            key,
+            "--event",
+            "accept",
+            "--revision",
+            &state["revision"].to_string(),
+            "--reason",
+            "Confirmed the evidence.",
+        ]);
+        state
+    };
+    let owner = accept(&run);
+    accept(&judge);
+    let session = text(&owner["attempts"][0]["session_id"]);
+    f.call(&[
+        "--environment",
+        "app",
+        "telemetry",
+        "record",
+        session,
+        "--event-id",
+        "duplicate",
+        "--cost-usd",
+        "99",
+    ]);
+    let duplicate = format!("{session}/duplicate");
+    assert_eq!(
+        Fixture::reject(&mut record(&["--turn", &duplicate]))["code"],
+        "conflict"
+    );
+    assert_eq!(
+        Fixture::reject(&mut record(&["--evaluation-run", &run]))["code"],
+        "conflict"
+    );
+    Fixture::execute(&mut record(&["--evaluation-run", &judge]));
+    let evidence = || eval(&f, &["evidence", "lead-ownership"]);
+    let report = evidence();
+    let metrics = &report["items"][0]["performance"];
+    assert_eq!(metrics["strategies"]["graph"], 1);
+    assert_eq!(metrics["corrections"]["total"], 1);
+    assert_eq!(metrics["retries"]["total"], 0);
+    assert_eq!(metrics["execution"]["count"], 11);
+    assert_eq!(
+        metrics["execution"]["cost_usd"],
+        json!({"total":2.5,"samples":10})
+    );
+    assert_eq!(
+        metrics["evaluation"]["cost_usd"],
+        json!({"total":0.25,"samples":1})
+    );
+    assert_eq!(metrics["coordination"]["count"], 7);
+    // One optional leaf failed with no usage. The observed subtotal is a lower bound.
+    assert!(
+        metrics["cost_per_pass_usd"].is_null() && metrics["with_evaluation_per_pass_usd"].is_null()
+    );
+    let frozen = eval(&f, &["show", id]);
+    let observations = &frozen["result"]["measurements"]["observations"];
+    assert_eq!(items(observations).len(), 12);
+    assert!(
+        !observations
+            .to_string()
+            .contains("Fixture result verified.")
+    );
+    let db = rusqlite::Connection::open(f.root.join("state.sqlite")).unwrap();
+    let elapsed: f64 = db
+        .query_row(
+            "SELECT (d.created-r.created)*1000 FROM runs r JOIN decisions d ON d.run_id=r.id
+         WHERE r.id=? AND d.event='accept'",
+            [&run],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert!((metrics["mean_pass_elapsed_ms"].as_f64().unwrap() - elapsed).abs() < 0.001);
+    db.execute("UPDATE attempts SET usage_json='{}' WHERE run_id=?", [&run])
+        .unwrap();
+    assert_eq!(evidence(), report);
+}
+
+#[cfg(feature = "fixtures")]
+#[test]
+fn scoped_managed_sources_cannot_cross_work_or_repeat_in_a_race() {
+    let f = Fixture::new();
+    let run = f.start("reply");
+    let state = f.wait(&run, |s| s["state"] == "waiting");
+    f.call(&[
+        "run",
+        "decide",
+        &run,
+        "--event",
+        "accept",
+        "--revision",
+        &state["revision"].to_string(),
+        "--reason",
+        "Verified.",
+    ]);
+    f.call(&[
+        "--environment",
+        "app",
+        "work",
+        "create",
+        "other",
+        "--title",
+        "Other",
+        "--purpose",
+        "Independent work.",
+    ]);
+    let record = |scope: &str| {
+        let mut cmd = f.command();
+        cmd.args(["--environment", "app", "--work", scope, "eval"]);
+        let trial = Fixture::execute(cmd.args([
+            "prepare",
+            "native-routing",
+            "--variant",
+            "one",
+            "--conditions",
+            "fixed",
+        ]));
+        let mut save = f.command();
+        save.args([
+            "--environment",
+            "app",
+            "--work",
+            scope,
+            "eval",
+            "record",
+            text(&trial["trial"]),
+            "--run",
+            &run,
+            "--evidence",
+            "Observed.",
+            "--outcome",
+            "pass",
+        ]);
+        save
+    };
+    assert_eq!(Fixture::reject(&mut record("other"))["code"], "not_found");
+    let mut a = record("feature");
+    let mut b = record("feature");
+    let (a, b) = thread::scope(|scope| {
+        let first = scope.spawn(|| Fixture::response(&mut a));
+        let other = Fixture::response(&mut b);
+        (first.join().unwrap(), other)
+    });
+    assert_ne!(a["ok"], b["ok"]);
+    let report = f.call(&[
+        "--environment",
+        "app",
+        "--work",
+        "feature",
+        "eval",
+        "evidence",
+        "native-routing",
+    ]);
+    let row = &report["items"][0];
+    assert_eq!(row["performance"]["strategies"]["direct"], 1);
+    assert_eq!(row["performance"]["cost_per_pass_usd"], 0.25);
+    assert_eq!(row["quality"]["pending"], 1);
+}

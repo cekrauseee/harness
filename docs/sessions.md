@@ -50,12 +50,25 @@ For hosts without compatible hooks, record one observation at a time. Supply a s
 
 ```sh
 harness --environment shop telemetry record SESSION_ID --event-id turn-1 \
-  --model example --effort medium --duration-ms 8200 --input-tokens 930 --output-tokens 105 --outcome success
+  --model example --effort medium --duration-ms 8200 --input-tokens 930 --output-tokens 105 \
+  --cached-input-tokens 400 --reasoning-output-tokens 12 --outcome success
 harness --environment shop telemetry record SESSION_ID --event-id call-1 \
   --tool test --duration-ms 3900 --outcome failure
 harness --json --environment shop telemetry summary --session SESSION_ID
 harness --json --environment shop --work checkout telemetry summary
 ```
+
+Record token counts as nonnegative integers. A turn can include any of these optional measurements, even when the host omits input or output totals.
+
+| Turn flag | Measured quantity |
+| --- | --- |
+| `--cached-input-tokens` | Input the host reports as cached |
+| `--cache-read-input-tokens` | Input read from a cache |
+| `--cache-creation-input-tokens` | Input written to a cache |
+| `--reasoning-output-tokens` | Output the host attributes to reasoning |
+| `--duplicated-input-tokens` | Input independently measured as repeated context |
+
+Summary fields use underscores, such as `cached_input_tokens`. Managed attempts use the same fields when the provider supplies them. Each counter retains its own measurement coverage. Providers may include cached or reasoning tokens in other counts. Do not add these fields together or infer repeated context from cache hits.
 
 Read each population separately.
 

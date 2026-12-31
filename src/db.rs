@@ -36,7 +36,7 @@ pub fn connect(home: &Home) -> Result<Connection> {
     }
     if !exists(
         &db,
-        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='session_events'",
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='session_turn_usage'",
         [],
     )? {
         db.execute_batch(sessions::SCHEMA)?;

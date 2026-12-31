@@ -31,6 +31,14 @@ CREATE TABLE IF NOT EXISTS session_events (
  input_tokens INTEGER, output_tokens INTEGER, cost_usd REAL, model TEXT, effort TEXT,
  PRIMARY KEY (session_id, event_id)
 );
+CREATE TABLE IF NOT EXISTS session_turn_usage (
+ session_id TEXT NOT NULL, event_id TEXT NOT NULL,
+ cached_input_tokens INTEGER, cache_read_input_tokens INTEGER,
+ cache_creation_input_tokens INTEGER, reasoning_output_tokens INTEGER,
+ duplicated_input_tokens INTEGER,
+ PRIMARY KEY (session_id, event_id),
+ FOREIGN KEY (session_id, event_id) REFERENCES session_events(session_id, event_id)
+);
 ";
 
 #[derive(Subcommand)]
