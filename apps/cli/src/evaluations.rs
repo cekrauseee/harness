@@ -19,27 +19,27 @@ use measurements::{Snapshot, Sources};
 const BUNDLED: &[(&str, &str)] = &[
     (
         "deadline",
-        include_str!("../skills/evaluate/cases/deadline.md"),
+        include_str!("../../../skills/evaluate/cases/deadline.md"),
     ),
     (
         "harness-continuity",
-        include_str!("../skills/evaluate/cases/harness-continuity.md"),
+        include_str!("../../../skills/evaluate/cases/harness-continuity.md"),
     ),
     (
         "harness-invoice-count",
-        include_str!("../skills/evaluate/cases/harness-invoice-count.md"),
+        include_str!("../../../skills/evaluate/cases/harness-invoice-count.md"),
     ),
     (
         "harness-invoice-delay",
-        include_str!("../skills/evaluate/cases/harness-invoice-delay.md"),
+        include_str!("../../../skills/evaluate/cases/harness-invoice-delay.md"),
     ),
     (
         "harness-invoice-options",
-        include_str!("../skills/evaluate/cases/harness-invoice-options.md"),
+        include_str!("../../../skills/evaluate/cases/harness-invoice-options.md"),
     ),
     (
         "harness-live-replay",
-        include_str!("../skills/evaluate/cases/harness-live-replay.md"),
+        include_str!("../../../skills/evaluate/cases/harness-live-replay.md"),
     ),
     (
         "harness-partial-review",
@@ -47,27 +47,27 @@ const BUNDLED: &[(&str, &str)] = &[
     ),
     (
         "isolated-analysis",
-        include_str!("../skills/evaluate/cases/isolated-analysis.md"),
+        include_str!("../../../skills/evaluate/cases/isolated-analysis.md"),
     ),
     (
         "lead-ownership",
-        include_str!("../skills/evaluate/cases/lead-ownership.md"),
+        include_str!("../../../skills/evaluate/cases/lead-ownership.md"),
     ),
     (
         "native-routing",
-        include_str!("../skills/evaluate/cases/native-routing.md"),
+        include_str!("../../../skills/evaluate/cases/native-routing.md"),
     ),
     (
         "permission",
-        include_str!("../skills/evaluate/cases/permission.md"),
+        include_str!("../../../skills/evaluate/cases/permission.md"),
     ),
     (
         "shipping-threshold",
-        include_str!("../skills/evaluate/cases/shipping-threshold.md"),
+        include_str!("../../../skills/evaluate/cases/shipping-threshold.md"),
     ),
     (
         "strategy-cost",
-        include_str!("../skills/evaluate/cases/strategy-cost.md"),
+        include_str!("../../../skills/evaluate/cases/strategy-cost.md"),
     ),
 ];
 

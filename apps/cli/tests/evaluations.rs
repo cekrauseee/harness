@@ -49,7 +49,7 @@ fn packaged_catalog_matches_the_skill_and_returns_only_blind_scenarios() {
     let f = Fixture::new();
     let expected = fs::read_dir(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/skills/evaluate/cases"
+        "/../../skills/evaluate/cases"
     ))
     .unwrap()
     .map(|entry| entry.unwrap().path())

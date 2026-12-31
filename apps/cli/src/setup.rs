@@ -11,7 +11,13 @@ use std::{
 pub fn package() -> PathBuf {
     env::var_os("HARNESS_PLUGIN_ROOT")
         .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")))
+        .unwrap_or_else(|| {
+            Path::new(env!("CARGO_MANIFEST_DIR"))
+                .ancestors()
+                .nth(2)
+                .expect("CLI crate under apps/cli")
+                .to_path_buf()
+        })
 }
 pub fn instructions(home: &Home) -> Result<String> {
     let text = fs::read_to_string(package().join("instructions/global.md"))?;

@@ -2,7 +2,7 @@
 use serde_json::Value;
 use std::{fs, path::Path, process::Command};
 
-const ROOT: &str = env!("CARGO_MANIFEST_DIR");
+const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
 
 fn json(path: &str) -> Value {
     serde_json::from_slice(&fs::read(Path::new(ROOT).join(path)).unwrap()).unwrap()

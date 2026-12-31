@@ -184,7 +184,7 @@ fn setup_registers_hooks_and_commands_deliver_scoped_context() {
     assert_eq!(context["hookEventName"], "SessionStart");
     let expected = format!(
         "{}\n\nHarness CLI: `{}`.\n",
-        include_str!("../instructions/global.md").trim(),
+        include_str!("../../../instructions/global.md").trim(),
         f.root.join("bin/harness").display()
     );
     assert_eq!(context["additionalContext"], expected);
