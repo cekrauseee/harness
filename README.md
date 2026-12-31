@@ -1,4 +1,4 @@
-# Harness
+# <picture><source media="(prefers-color-scheme: dark)" srcset="packages/brand/assets/mark-dark.svg"><img src="packages/brand/assets/mark.svg" width="32" height="32" alt=""></picture> Harness
 
 A local cognitive runtime for agents working across Codex, Claude Code and other hosts.
 
@@ -34,9 +34,9 @@ claude plugin marketplace add cekrauseee/marketplace
 claude plugin install harness@marketplace
 ```
 
-On macOS or Linux, run the setup skill after installation. The first build needs Rust 1.89+, Cargo, a C compiler for bundled SQLite and access to the locked dependencies. Subsequent commands use the compiled binary. Provider CLIs are optional until a workflow uses them and require their own authentication. This is a local marketplace plugin, not a claim of listing in the universal public directory. Cloud-orchestrated ChatGPT Work cannot run these local hooks.
+On macOS or Linux, run the setup skill after installation. The [marketplace](https://github.com/cekrauseee/marketplace) currently pins [v0.1.0](https://github.com/cekrauseee/harness/blob/v0.1.0/docs/installation.md), which requires Python 3.11+. Provider CLIs are optional until a workflow uses them and require their own authentication. This plugin uses a local marketplace outside the universal public directory. Cloud-orchestrated ChatGPT Work cannot run these local hooks.
 
-See [installation](docs/installation.md) for setup, supported surfaces, updates, and prerequisites.
+This checkout uses Rust 1.89+, Cargo and a C compiler for bundled SQLite. The launcher builds the locked dependencies on first use. See [installation](docs/installation.md) for host setup and upgrades. The plugin runs independently of the website and its JavaScript tooling.
 
 ## Use
 
@@ -81,6 +81,7 @@ For recurring tasks, use `harness --environment storefront eval evidence trace-r
 - [Tools](docs/tools.md): command contracts and examples.
 - [Records](docs/records.md): layout, scope, formatting, and concurrent updates.
 - [Execution](docs/execution.md): graph configuration, decisions, budgets, messages, and recovery.
-- [Architecture](docs/architecture.md): module responsibilities and extension points.
+- [Architecture](docs/architecture.md#repository-layout) maps the plugin, CLI, website and shared artwork to their source directories.
+- The [brand guide](packages/brand/README.md) covers the mark and its variants.
 - [Writing guidance](docs/writing.md): concise, model-independent skill design.
-- [Contributing](CONTRIBUTING.md): local development and validation.
+- [Contributing](CONTRIBUTING.md) covers CLI checks and workspace tasks. The [website guide](apps/web/README.md) covers preview and deployment.
