@@ -416,11 +416,20 @@ fn managed_hook_observes_the_current_owner_and_preserves_deadline_notices() {
     nested["agent_id"] = json!("helper");
     let output = hook(&f, &nested, &actor);
     let notice = text(&output["hookSpecificOutput"]["additionalContext"]);
-    assert!(
-        notice.contains("m-deadline-a") && notice.contains("checkpoint"),
-        "{notice}"
-    );
+    assert!(notice.contains("m-deadline-a"), "{notice}");
     assert!(!notice.contains("private notice") && !notice.contains("m-deadline-other"));
+    // A current deadline adds context beyond the ordinary pending-message notice.
+    db.execute(
+        "INSERT INTO messages(id,run_id,sender,recipient,body,created)
+         VALUES ('m-ordinary','r','operator','p','private notice',3)",
+        [],
+    )
+    .unwrap();
+    let next = hook(&f, &nested, &actor);
+    let ordinary = text(&next["hookSpecificOutput"]["additionalContext"]);
+    assert!(ordinary.contains("m-ordinary"), "{ordinary}");
+    assert!(!ordinary.contains("private notice") && !ordinary.contains("m-deadline-"));
+    assert_ne!(notice.replace("m-deadline-a", "m-ordinary"), ordinary);
     assert_eq!(app(&f, &["session", "list"])["items"], json!([]));
     hook(&f, &start, &actor);
     hook(

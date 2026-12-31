@@ -319,7 +319,14 @@ fn malformed_and_out_of_scope_inputs_do_not_create_trials() {
 #[test]
 fn a_finding_is_a_candidate_until_reviewed_and_linked_to_knowledge() {
     let f = Fixture::new();
-    let original = prepare(&f, "isolated-analysis", "direct", "same tools");
+    f.call(&[
+        "record",
+        "write",
+        "environments/app/evaluations/cases/trace-check.md",
+        "--text",
+        "# Trace\n## Source\nprivate-source\n## Scenario\nprivate-task\n## Criteria\nprivate-rubric",
+    ]);
+    let original = prepare(&f, "trace-check", "direct", "same tools");
     let id = text(&original["trial"]);
     let repeat = eval(&f, &["repeat", id, "--variant", "delegated"]);
     let other = text(&repeat["trial"]);
@@ -342,7 +349,7 @@ fn a_finding_is_a_candidate_until_reviewed_and_linked_to_knowledge() {
     };
     observe(&f, &original, "pass");
     assert_eq!(
-        Fixture::reject(&mut capture("isolated-analysis"))["code"],
+        Fixture::reject(&mut capture("trace-check"))["code"],
         "invalid_evaluation"
     );
     observe(&f, &repeat, "fail");
@@ -356,12 +363,12 @@ fn a_finding_is_a_candidate_until_reviewed_and_linked_to_knowledge() {
     assert_eq!(delta["pass_rate"], -1.);
     assert!(delta["cost_per_pass_usd"].is_null());
 
-    let note = Fixture::execute(&mut capture("isolated-analysis"));
+    let note = Fixture::execute(&mut capture("trace-check"));
     let record = f.call(&["record", "read", text(&note["path"])]);
     let content = text(&record["content"]);
     assert!(content.contains(id) && content.contains(other));
-    assert!(!content.contains("120,000-token") && !content.contains("Observed a native call."));
-    let read = || eval(&f, &["evidence", "isolated-analysis", "--brief"]);
+    assert!(!content.contains("private-") && !content.contains("Observed a native call."));
+    let read = || eval(&f, &["evidence", "trace-check", "--brief"]);
     let evidence = read();
     assert_eq!(evidence["knowledge"]["items"], json!([]));
     assert!(
@@ -369,7 +376,11 @@ fn a_finding_is_a_candidate_until_reviewed_and_linked_to_knowledge() {
             .get("execution")
             .is_none()
     );
-    assert!(evidence.to_string().contains(id));
+    assert!(
+        items(&evidence["items"])
+            .iter()
+            .any(|row| row["recent_trials"] == json!([id]))
+    );
     let results = f.call(&[
         "--environment",
         "app",
@@ -377,7 +388,7 @@ fn a_finding_is_a_candidate_until_reviewed_and_linked_to_knowledge() {
         "search",
         "--captures",
         "--query",
-        "strategy[isolated-analysis]",
+        "strategy[trace-check]",
     ]);
     assert_eq!(results["items"][0]["path"], note["path"]);
 
@@ -388,10 +399,10 @@ fn a_finding_is_a_candidate_until_reviewed_and_linked_to_knowledge() {
         "put",
         "trace",
         "--text",
-        "# Working with traces\n\nstrategy[isolated-analysis] Check the input boundary first.",
+        "# Working with traces\n\nstrategy[trace-check] Check the input boundary first.",
     ]);
     assert_eq!(read()["knowledge"]["items"][0]["path"], knowledge["path"]);
-    let other_task = eval(&f, &["evidence", "isolated"]);
+    let other_task = eval(&f, &["evidence", "trace"]);
     assert_eq!(other_task["knowledge"]["items"], json!([]));
     assert_eq!(other_task["items"], json!([]));
 }

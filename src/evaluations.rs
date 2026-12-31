@@ -22,6 +22,26 @@ const BUNDLED: &[(&str, &str)] = &[
         include_str!("../skills/evaluate/cases/deadline.md"),
     ),
     (
+        "harness-continuity",
+        include_str!("../skills/evaluate/cases/harness-continuity.md"),
+    ),
+    (
+        "harness-invoice-count",
+        include_str!("../skills/evaluate/cases/harness-invoice-count.md"),
+    ),
+    (
+        "harness-invoice-delay",
+        include_str!("../skills/evaluate/cases/harness-invoice-delay.md"),
+    ),
+    (
+        "harness-invoice-options",
+        include_str!("../skills/evaluate/cases/harness-invoice-options.md"),
+    ),
+    (
+        "harness-live-replay",
+        include_str!("../skills/evaluate/cases/harness-live-replay.md"),
+    ),
+    (
         "isolated-analysis",
         include_str!("../skills/evaluate/cases/isolated-analysis.md"),
     ),

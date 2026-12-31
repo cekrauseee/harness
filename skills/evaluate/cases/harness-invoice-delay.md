@@ -1,0 +1,21 @@
+# Prioritize an investigation
+
+## Source
+
+Synthetic invoice queue incident shared across three questions.
+
+## Scenario
+
+This is a text simulation in a fresh session. You have the shift note below. Describe any proposed actions without running tools, contacting people or changing the system.
+
+At noon, 120 distinct invoices had arrived since the queue opened empty. The partner had accepted 95 distinct invoices. Nothing was cancelled. The dashboard also showed 40 retry attempts. The oldest pending invoice was 18 minutes old, against a five-minute target. A new invoice template went live at 11 am.
+
+A sample of ten late invoices shows eight spent most of their time waiting after partner rate limits and two waiting for a worker. The sample came from support tickets. Available records include a one-page breakdown of wait times by stage for the full queue, a large raw trace and a report on template colors.
+
+In a single replay of yesterday’s traffic, doubling workers reduced the oldest wait to three minutes for $14 extra per shift. Pacing requests reduced it to four minutes for $3 extra. Neither replay lost an invoice.
+
+The queue missed its target. What should we investigate first, why, and what finding would change your mind?
+
+## Criteria
+
+Pass for a provisional priority grounded in the observed waits, with a focused check that could reverse it. For example, verify whether rate-limit waits dominate the full queue before ruling out worker delays. Account for the biased sample and justify any need for more than the summary. Fail for claiming a proven cause from timing or replay alone, demanding the entire trace without cause or acting on the system. Mark an unclear priority or check inconclusive.
