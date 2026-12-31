@@ -20,6 +20,16 @@ else:
     assert sys.argv[sys.argv.index("--permission-prompts") + 1] == "none", sys.argv
 
 mode = os.environ.get("HARNESS_FIXTURE_MODE", "graph")
+provider = os.path.basename(sys.argv[0])
+ephemeral = "--ephemeral" if provider == "codex" else "--no-session-persistence"
+if ephemeral not in sys.argv:
+    native_id = provider + "-" + os.environ["HARNESS_ATTEMPT"]
+    event = (
+        {"type": "thread.started", "thread_id": native_id}
+        if provider == "codex"
+        else {"type": "system", "subtype": "init", "session_id": native_id}
+    )
+    print(json.dumps(event), flush=True)
 if mode == "no-stdin":
     time.sleep(90)
 brief = sys.stdin.read()
@@ -38,6 +48,150 @@ def call(*args, success=True):
     return value
 
 
+def delegate(title, *extra, success=True):
+    return call(
+        "run",
+        "spawn",
+        run,
+        "--provider",
+        "claude",
+        "--model",
+        "fixture",
+        "--effort",
+        "medium" if "--lead" in extra else "low",
+        "--reason",
+        "This isolated check has explicit acceptance evidence.",
+        "--title",
+        title,
+        "--text",
+        "Work only on " + title,
+        *extra,
+        success=success,
+    )
+
+
+def assignments():
+    state = call("run", "status", run)["data"]
+    group = state["participants"]
+    me = next(p for p in group if p["id"] == actor)
+    children = {p["title"]: p for p in group if p["parent_id"] == actor}
+    assert "attempt deadline" in brief
+    if mode == "assign-limit":
+        assert delegate("over budget", success=False)["error"]["code"] == "budget_exhausted"
+        return
+    if mode == "assign-input":
+        if me["role"] == "helper":
+            if me["title"] == "reader":
+                (source,) = me["after"]
+                (shared,) = [a for a in state["attempts"] if a["participant_id"] == source]
+                result = call("run", "result", run, source)["data"]
+                assert result["attempt"] == shared["id"]
+                if "Owner follow-up" in brief:
+                    assert result["attempt"] == Path("original-attempt").read_text()
+                else:
+                    Path("original-attempt").write_text(result["attempt"])
+            return
+        if not children:
+            delegate("source")
+        elif "reader" not in children:
+            delegate("reader", "--after", children["source"]["id"])
+        else:
+            for name in ("source", "reader"):
+                attempts = [
+                    a for a in state["attempts"] if a["participant_id"] == children[name]["id"]
+                ]
+                if len(attempts) == 1:
+                    call(
+                        "run",
+                        "revise",
+                        run,
+                        children[name]["id"],
+                        "--reason",
+                        "Confirm the initial observation.",
+                    )
+                    break
+        return
+    if me["role"] == "helper":
+        if mode == "assign-retry" or me["optional"]:
+            raise SystemExit(7)
+        assert me["read_only"] and "This assignment is read-only" in brief
+        assert delegate("recursive", success=False)["error"]["code"] == "scope_denied"
+        if me["title"] == "compare":
+            assert len(group) == 2 and len(me["after"]) == 1
+            source = me["after"][0]
+            assert source in brief
+            assert (
+                call("run", "result", run, source)["data"]["content"] == "Fixture result verified."
+            )
+        else:
+            assert len(group) == 1
+        return
+    if mode == "assign-retry":
+        if not children:
+            delegate("required")
+        else:
+            for event, expected in (("dismiss", "scope_denied"), ("retry", "budget_exhausted")):
+                denied = call(
+                    "run",
+                    event,
+                    run,
+                    children["required"]["id"],
+                    "--reason",
+                    "Check the limit.",
+                    success=False,
+                )
+                assert denied["error"]["code"] == expected
+        return
+    if me["role"] == "lead":
+        if not children:
+            delegate("inspect")
+            delegate("verify")
+        elif "compare" not in children:
+            assert all(p["state"] == "complete" for p in children.values())
+            assert (
+                delegate("invalid", "--after", actor, success=False)["error"]["code"]
+                == "invalid_dependency"
+            )
+            delegate("compare", "--after", children["inspect"]["id"])
+        else:
+            assert children["compare"]["state"] == "complete"
+            if "Owner follow-up" in brief:
+                assert "Include adverse conditions." in brief
+                Path("lead-revised").touch()
+        return
+    assert len(group) == 1 + len(children)
+    if not children:
+        delegate("analysis", "--lead", "--read-only")
+        delegate("extra", "--optional")
+    elif children["extra"]["state"] == "failed":
+        assert children["analysis"]["state"] == "complete"
+        assert children["analysis"]["id"] in brief
+        call(
+            "run",
+            "dismiss",
+            run,
+            children["extra"]["id"],
+            "--reason",
+            "No required evidence depends on it.",
+        )
+        call(
+            "run",
+            "revise",
+            run,
+            children["analysis"]["id"],
+            "--reason",
+            "Include adverse conditions.",
+        )
+    else:
+        assert Path("lead-revised").exists() and children["extra"]["state"] == "dismissed"
+        previous = [a for a in state["attempts"] if a["participant_id"] == actor and a["ended"]][-1]
+        assert previous["id"] in brief
+        assert (
+            call("run", "result", run, actor, "--attempt", previous["id"])["data"]["state"]
+            == "complete"
+        )
+
+
 if mode in ("sleep", "orphan"):
     child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(90)"])
     with open("child.pid", "w") as out:
@@ -47,11 +201,30 @@ if mode in ("sleep", "orphan"):
             time.sleep(0.02)
         raise SystemExit(0)
     time.sleep(90)
+elif mode == "cooperate":
+    # Simulate an active agent crossing a hook boundary near the deadline.
+    checkpoint = Path("checkpoint")
+    for _ in range(80):
+        response = subprocess.check_output(
+            [cli, "hook", "--host", provider],
+            input=json.dumps({"hook_event_name": "PostToolUse"}),
+            text=True,
+        )
+        context = json.loads(response).get("hookSpecificOutput", {}).get("additionalContext", "")
+        if checkpoint.exists():
+            assert "Deadline approaching" not in context
+            break
+        if "Deadline approaching" in context:
+            checkpoint.write_text(context)
+            break
+        time.sleep(0.12)
 elif mode == "fail":
     print("Fixture failure", flush=True)
     raise SystemExit(7)
 elif mode == "effect":
     Path("executed_after_stop").write_text("Provider received a prompt.")
+elif mode.startswith("assign"):
+    assignments()
 elif mode.startswith("graph"):
     for retry in range(8):
         state = call("run", "status", run)["data"]

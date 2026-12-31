@@ -9,7 +9,18 @@ import time
 import traceback
 from pathlib import Path
 
-from . import __version__, context, memory, messages, runs, setup, workflows
+from . import (
+    __version__,
+    context,
+    delegation,
+    evaluations,
+    memory,
+    messages,
+    runs,
+    sessions,
+    setup,
+    workflows,
+)
 from .access import Actor, operator_only
 from .config import Home, validate_limits
 from .errors import HarnessError, require
@@ -173,6 +184,8 @@ def parser():
     p.add_argument("--file", required=True)
     p.add_argument("--revision", required=True)
 
+    sessions.register(groups)
+    evaluations.register(groups)
     workflow = groups.add_parser(
         "workflow", help="Define explicit development and review graphs"
     ).add_subparsers(dest="op", required=True)
@@ -203,6 +216,11 @@ def parser():
     p.add_argument("--resource")
     selection_options(p)
     p.add_argument("--workflow")
+    p.add_argument(
+        "--ephemeral",
+        action="store_true",
+        help="Skip native session history and linking for this run",
+    )
     p.add_argument("--authorization", help="Record the user's authorization for this execution")
     p.add_argument(
         "--autonomous",
@@ -220,6 +238,7 @@ def parser():
     p = run.add_parser("result")
     p.add_argument("id")
     p.add_argument("participant")
+    p.add_argument("--attempt", help="Read a specific attempt from this participant")
     p.add_argument("--offset", type=int, default=0)
     p.add_argument("--limit", type=int, default=12000)
     p = run.add_parser("decide")
@@ -241,14 +260,27 @@ def parser():
     p = run.add_parser("recover")
     p.add_argument("id")
     p.add_argument("--confirm-stopped", action="store_true")
-    p = run.add_parser("spawn")
+    p = run.add_parser("spawn", help="Delegate one isolated assignment within a managed run")
     p.add_argument("id")
     selection_options(p)
     input_options(p)
-    p = run.add_parser("retry", help="Retry a failed helper within the original execution budget")
-    p.add_argument("id")
-    p.add_argument("participant")
-    p.add_argument("--reason", required=True)
+    p.add_argument("--title", help="Short assignment label for the owner")
+    p.add_argument("--context", action="append", default=[], help="Grant a specific context record")
+    p.add_argument("--after", action="append", default=[], help="Share a completed sibling result")
+    roles = p.add_mutually_exclusive_group()
+    roles.add_argument(
+        "--lead", action="store_true", help="Give the owner authority to delegate within its scope"
+    )
+    roles.add_argument("--optional", action="store_true", help="Mark a supplementary investigation")
+    for name, description in (
+        ("retry", "Retry a failed assignment within the original budget"),
+        ("revise", "Return a correction to the owner of a completed assignment"),
+        ("dismiss", "Resolve a failed optional investigation with a reason"),
+    ):
+        p = run.add_parser(name, help=description)
+        p.add_argument("id")
+        p.add_argument("participant")
+        p.add_argument("--reason", required=True)
 
     msg = groups.add_parser(
         "message", help="Send, read, and acknowledge execution messages"
@@ -265,7 +297,8 @@ def parser():
     for op in ("read", "ack"):
         p = msg.add_parser(op)
         p.add_argument("id")
-    groups.add_parser("hook", help="Handle a lifecycle event from stdin")
+    p = groups.add_parser("hook", help="Handle a lifecycle event from stdin")
+    p.add_argument("--host")
     return root
 
 
@@ -356,6 +389,10 @@ def execute(args, home, actor):
             config["limits"] = limits
             write_json(home.path / "config.json", config)
         return {"limits": limits}
+    if group in ("session", "telemetry"):
+        return sessions.execute(args, home, actor)
+    if group == "eval":
+        return evaluations.execute(args, home, actor)
     if group == "workflow":
         if op == "template":
             operator_only(actor)
@@ -394,13 +431,16 @@ def execute(args, home, actor):
                 args.autonomous,
                 actor,
                 args.read_only,
+                args.ephemeral,
             )
         if op == "list":
             return runs.list_runs(home, env, args.limit, actor)
         if op == "status":
             return runs.status(home, args.id, actor)
         if op == "result":
-            return runs.result(home, args.id, args.participant, actor, args.offset, args.limit)
+            return runs.result(
+                home, args.id, args.participant, actor, args.offset, args.limit, args.attempt
+            )
         if op == "decide":
             return runs.decide(
                 home,
@@ -420,16 +460,21 @@ def execute(args, home, actor):
         if op == "recover":
             return runs.recover(home, args.id, args.confirm_stopped, actor)
         if op == "spawn":
-            return runs.spawn_helper(
+            return delegation.spawn(
                 home,
                 args.id,
                 selected_model(args),
                 content(args.file, args.text),
                 actor,
-                args.read_only,
+                read_only=args.read_only,
+                lead=args.lead,
+                optional=args.optional,
+                title=args.title,
+                after=args.after,
+                context=args.context,
             )
-        if op == "retry":
-            return runs.retry_helper(home, args.id, args.participant, args.reason, actor)
+        if op in ("retry", "revise", "dismiss"):
+            return delegation.follow_up(home, args.id, args.participant, op, args.reason, actor)
         if op == "wait":
             require(
                 0 <= args.seconds <= 60, "invalid_wait", "Wait for at most 60 seconds per call."
@@ -465,20 +510,9 @@ def main(argv=None):
         )
         home = Home(args.root)
         if args.group == "hook":
-            from .hooks import handle
+            from .hooks import run_hook
 
-            try:
-                raw = sys.stdin.read(262145)
-                payload = json.loads(raw) if len(raw) <= 262144 and raw.strip() else {}
-                result = handle(home, payload)
-            except (HarnessError, OSError, ValueError, TypeError, KeyError):
-                print(
-                    "Harness notification unavailable; inspect harness doctor or run status.",
-                    file=sys.stderr,
-                )
-                result = {}
-            print(json.dumps(result, ensure_ascii=False))
-            return 0
+            return run_hook(home, args.host)
         if args.group in ("run", "message") and getattr(args, "op", None) not in ("start", "list"):
             require(
                 (home.path / "state.sqlite").exists(),
@@ -493,6 +527,17 @@ def main(argv=None):
     except HarnessError as exc:
         failure(exc, structured)
         return exc.exit_code
+    except PermissionError as exc:
+        failure(
+            HarnessError(
+                "permission_denied",
+                str(exc),
+                "Check the requested operation and destination. If human approval is needed, "
+                "use this host's permission channel or return the specific request to the owner.",
+            ),
+            structured,
+        )
+        return 2
     except (OSError, ValueError, TypeError, KeyError) as exc:
         if "--debug" in argv:
             traceback.print_exc(file=sys.stderr)

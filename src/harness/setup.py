@@ -94,7 +94,8 @@ def codex_memory(home, path):
 
 
 def codex_hooks(home, path):
-    command = shlex.quote(str(home.path / "bin" / "harness")) + " hook"
+    legacy_command = shlex.quote(str(home.path / "bin" / "harness")) + " hook"
+    command = legacy_command + " --host codex"
     with locked(home.path, str(path)):
         config = read_json(path, {})
         require(isinstance(config, dict), "invalid_integration", "Codex hooks must be an object.")
@@ -121,7 +122,10 @@ def codex_hooks(home, path):
                         "invalid_integration",
                         "Hook handlers must be objects.",
                     )
-                    if handler.get("type") == "command" and handler.get("command") == command:
+                    if handler.get("type") == "command" and handler.get("command") in (
+                        command,
+                        legacy_command,
+                    ):
                         owned.append(handler)
             handler = {
                 "type": "command",

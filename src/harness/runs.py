@@ -10,11 +10,11 @@ import time
 import uuid
 from pathlib import Path
 
-from . import selection, workflows
+from . import delegation, selection, workflows
 from .access import digest, operator_only
 from .config import validate_limits
 from .context import environment_id, record_path, work_id
-from .database import connect, transaction
+from .database import connect, row_run, run_directory, transaction
 from .errors import require
 from .files import read_json, write_json
 
@@ -24,18 +24,13 @@ ENTRY = PACKAGE_ROOT / "scripts" / "entry.py"
 RUNTIME_ENTRY = PACKAGE_ROOT / "scripts" / "runtime.py"
 
 
-def row_run(db, run_id):
-    row = db.execute("SELECT * FROM runs WHERE id=?", (run_id,)).fetchone()
-    require(row is not None, "not_found", f"Execution not found: {run_id}.")
-    return row
-
-
-def directory(home, run_id):
-    return home.path / ".runtime" / run_id
+def persists_sessions(run):
+    # Runs created before session references were ephemeral, including on resume.
+    return json.loads(run["definition_json"]).get("session_persistence") is True
 
 
 def launch_supervisor(home, run_id):
-    runtime = directory(home, run_id)
+    runtime = run_directory(home, run_id)
     try:
         runtime.mkdir(parents=True, exist_ok=True)
         with (runtime / "supervisor.log").open("ab") as log:
@@ -69,6 +64,7 @@ def create(
     autonomous=False,
     actor=None,
     read_only=False,
+    ephemeral=False,
 ):
     operator_only(actor)
     home.ensure()
@@ -122,6 +118,7 @@ def create(
                 concurrency=1,
             )
         definition = {"selection": choice, "resource": resource, "read_only": read_only}
+    definition["session_persistence"] = not ephemeral
     validate_limits(limits)
     run_id = "r-" + uuid.uuid4().hex[:16]
     tokens = {}
@@ -195,7 +192,7 @@ def create(
             )
         else:
             participant("task", "worker", "worker", choice, [], resource, "ready", read_only)
-    runtime = directory(home, run_id)
+    runtime = run_directory(home, run_id)
     runtime.mkdir(parents=True, mode=0o700)
     write_json(runtime / "credentials.json", tokens)
     launch_supervisor(home, run_id)
@@ -207,6 +204,7 @@ def status(home, run_id, actor=None):
         actor.check_run(run_id)
     with connect(home) as db:
         run = dict(row_run(db, run_id))
+        budget = delegation.budget(db, run)
         participants = [
             dict(p)
             for p in db.execute(
@@ -217,19 +215,35 @@ def status(home, run_id, actor=None):
         attempts = [
             dict(a)
             for a in db.execute(
-                "SELECT id,participant_id,state,created,started,ended,exit_code,reason,usage_json FROM attempts WHERE run_id=? ORDER BY created",
+                "SELECT a.id,a.participant_id,a.state,a.created,a.started,a.ended,a.deadline,"
+                "a.exit_code,a.reason,a.usage_json,l.session_id,m.created AS warned_at FROM attempts a "
+                "LEFT JOIN session_attempts l ON l.attempt_id=a.id "
+                "LEFT JOIN messages m ON m.id='m-deadline-'||a.id WHERE a.run_id=? ORDER BY a.created",
                 (run_id,),
             )
         ]
-    if actor and actor.participant["role"] != "integration":
-        participants = [p for p in participants if p["module"] == actor.participant["module"]]
+    if actor:
+        participants = [p for p in participants if delegation.visible(actor, p)]
         ids = {p["id"] for p in participants}
-        attempts = [a for a in attempts if a["participant_id"] in ids]
+        shared = delegation.inputs(actor)
+        attempts = [
+            a
+            for a in attempts
+            if a["participant_id"] in ids and shared.get(a["participant_id"], a["id"]) == a["id"]
+        ]
     for attempt in attempts:
         raw_usage = attempt.pop("usage_json")
         attempt["usage"] = json.loads(raw_usage) if raw_usage else None
     for participant in participants:
         settings = json.loads(participant.pop("profile_json"))
+        if participant["parent_id"]:
+            participant.update(
+                title=settings.get("title"),
+                after=list(settings.get("inputs", {})),
+                optional=settings.get("optional", False),
+            )
+            if actor and participant["id"] in delegation.inputs(actor):
+                participant.update(state="complete", after=[])
         participant["selection"] = selection.public(settings)
         participant["read_only"] = settings.get("read_only", False)
     return {
@@ -239,11 +253,13 @@ def status(home, run_id, actor=None):
         "revision": run["revision"],
         "environment": run["environment"],
         "work": run["work"],
+        "session_persistence": persists_sessions(run),
         "deadline": run["deadline"],
         "limits": json.loads(run["limits_json"]),
         "reason": run["reason"],
         "participants": participants,
         "attempts": attempts,
+        "budget": budget,
     }
 
 
@@ -264,7 +280,7 @@ def list_runs(home, environment=None, limit=20, actor=None):
     return {"runs": [dict(row) for row in rows]}
 
 
-def result(home, run_id, participant_id, actor=None, offset=0, limit=12000):
+def result(home, run_id, participant_id, actor=None, offset=0, limit=12000, attempt_id=None):
     require(
         offset >= 0 and 1 <= limit <= 40000,
         "invalid_page",
@@ -279,14 +295,20 @@ def result(home, run_id, participant_id, actor=None, offset=0, limit=12000):
         require(participant is not None, "not_found", "Participant not found.")
         if actor:
             require(
-                actor.participant["role"] == "integration"
-                or participant["module"] == actor.participant["module"],
+                delegation.visible(actor, participant),
                 "scope_denied",
                 "This result is outside the assigned module.",
             )
+        shared = delegation.inputs(actor).get(participant_id)
+        require(
+            not shared or attempt_id in (None, shared),
+            "scope_denied",
+            "Only the explicitly shared attempt is available.",
+        )
+        attempt_id = shared or attempt_id
         attempt = db.execute(
-            "SELECT * FROM attempts WHERE participant_id=? ORDER BY created DESC LIMIT 1",
-            (participant_id,),
+            "SELECT * FROM attempts WHERE participant_id=? AND (? IS NULL OR id=?) ORDER BY created DESC LIMIT 1",
+            (participant_id, attempt_id, attempt_id),
         ).fetchone()
         require(attempt is not None, "not_found", "This participant has no attempt yet.")
     path = home.path / attempt["output_path"]
@@ -357,7 +379,7 @@ def decide(
         if run["kind"] == "task" and actor is None and event in ("accept", "fail"):
             if event == "accept":
                 pending = db.execute(
-                    "SELECT id FROM participants WHERE run_id=? AND state NOT IN ('complete','accepted')",
+                    "SELECT id FROM participants WHERE run_id=? AND state NOT IN ('complete','accepted','dismissed')",
                     (run_id,),
                 ).fetchone()
                 require(
@@ -380,6 +402,12 @@ def decide(
                 "invalid_state",
                 "The coordinator is not ready to decide.",
             )
+            if event != "fail":
+                require(
+                    delegation.settled(db, participant_id),
+                    "invalid_state",
+                    "Resolve outstanding delegated assignments first.",
+                )
             if event == "fail":
                 db.execute("UPDATE runs SET state='failed',reason=? WHERE id=?", (reason, run_id))
             elif event == "accept":
@@ -394,20 +422,20 @@ def decide(
                         "Every module needs acceptance before integration can be accepted.",
                     )
                     helpers = db.execute(
-                        "SELECT id FROM participants WHERE run_id=? AND role='helper' AND state!='complete'",
+                        "SELECT id FROM participants WHERE run_id=? AND parent_id IS NOT NULL AND state NOT IN ('complete','dismissed')",
                         (run_id,),
                     ).fetchone()
                     require(
                         helpers is None,
                         "invalid_state",
-                        "Every assigned helper needs a successful result before final acceptance.",
+                        "Resolve every delegated assignment before final acceptance.",
                     )
                     db.execute(
                         "UPDATE runs SET state='accepted',reason=? WHERE id=?", (reason, run_id)
                     )
                 else:
                     unfinished = db.execute(
-                        "SELECT id FROM participants WHERE run_id=? AND module=? AND role IN ('worker','helper') AND state!='complete'",
+                        "SELECT id FROM participants WHERE run_id=? AND module=? AND (role='worker' OR parent_id IS NOT NULL) AND state NOT IN ('complete','dismissed')",
                         (run_id, participant["module"]),
                     ).fetchone()
                     require(
@@ -566,6 +594,11 @@ def resume(home, run_id, reason, actor=None):
             "recovery_required",
             "Inspect and recover unresolved attempts before resuming.",
         )
+        db.execute(
+            "UPDATE participants SET state='interrupted',next_state=NULL WHERE run_id=? "
+            "AND (parent_id IS NOT NULL OR role='worker') AND state IN ('running','ready','waiting')",
+            (run_id,),
+        )
         if run["kind"] == "task":
             db.execute(
                 "UPDATE participants SET state='ready',next_state=NULL WHERE run_id=? AND parent_id IS NULL",
@@ -626,153 +659,3 @@ def recover(home, run_id, confirm_stopped=False, actor=None):
             (run_id,),
         )
     return {"run": run_id, "recovered": True, "relaunched": False}
-
-
-def spawn_helper(home, run_id, choice, prompt, actor, read_only=False):
-    require(actor is not None, "invalid_identity", "A helper needs a managed parent participant.")
-    actor.check_run(run_id)
-    require(actor.participant["role"] != "helper", "scope_denied", "Helpers cannot delegate again.")
-    settings = selection.settings(choice, 300, read_only)
-    require(
-        not json.loads(actor.participant["profile_json"]).get("read_only") or read_only,
-        "scope_denied",
-        "A helper cannot gain context write access its parent does not have.",
-    )
-    require(0 < len(prompt.strip()) <= 16000, "invalid_prompt", "A helper needs a bounded brief.")
-    key = f"{run_id}.helper.{uuid.uuid4().hex[:8]}"
-    token = secrets.token_urlsafe(32)
-    from .files import locked
-
-    with locked(home.path, f"credentials:{run_id}"):
-        credentials_path = directory(home, run_id) / "credentials.json"
-        credentials = read_json(credentials_path)
-        credentials[key] = token
-        write_json(credentials_path, credentials)
-        with connect(home) as db, transaction(db):
-            run = row_run(db, run_id)
-            require(
-                run["state"] == "active" and run["deadline"] > time.time(),
-                "invalid_state",
-                "This execution cannot start a helper.",
-            )
-            parent = db.execute("SELECT state FROM participants WHERE id=?", (actor.id,)).fetchone()
-            require(
-                parent["state"] == "running",
-                "invalid_state",
-                "Only a running parent can delegate a helper.",
-            )
-            limits = json.loads(run["limits_json"])
-            require(
-                limits["concurrency"] >= 2,
-                "budget_exhausted",
-                "This execution has no parallel capacity for a helper.",
-            )
-            pending = db.execute(
-                "SELECT id FROM participants WHERE parent_id=? AND state IN ('ready','running')",
-                (actor.id,),
-            ).fetchone()
-            require(pending is None, "in_use", "This participant already has an active helper.")
-            db.execute(
-                "INSERT INTO participants(id,run_id,module,role,profile_json,context_json,cwd,state,token_hash,prompt,parent_id) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
-                (
-                    key,
-                    run_id,
-                    actor.participant["module"],
-                    "helper",
-                    json.dumps(settings),
-                    actor.participant["context_json"],
-                    actor.participant["cwd"],
-                    "ready",
-                    digest(token),
-                    prompt.strip(),
-                    actor.id,
-                ),
-            )
-            db.execute("UPDATE participants SET next_state='waiting' WHERE id=?", (actor.id,))
-    return {"run": run_id, "participant": key, "budget": "shared"}
-
-
-def retry_helper(home, run_id, participant_id, reason, actor=None):
-    require(
-        bool(reason.strip()) and len(reason) <= 16000,
-        "invalid_reason",
-        "Explain why retrying the helper can resolve its failure.",
-    )
-    if actor:
-        actor.check_run(run_id)
-    with connect(home) as db, transaction(db):
-        run = row_run(db, run_id)
-        require(
-            run["state"] in ("active", "waiting"),
-            "invalid_state",
-            "Resume the execution explicitly before retrying a stopped helper.",
-        )
-        require(
-            run["deadline"] > time.time(),
-            "budget_exhausted",
-            "The original execution deadline has passed.",
-        )
-        participant = db.execute(
-            "SELECT * FROM participants WHERE id=? AND run_id=? AND role='helper'",
-            (participant_id, run_id),
-        ).fetchone()
-        require(
-            participant is not None, "not_found", "Select an existing helper in this execution."
-        )
-        require(
-            actor is None or participant["parent_id"] == actor.id,
-            "scope_denied",
-            "Only the helper's parent or the operator can retry it.",
-        )
-        require(
-            participant["state"] in ("failed", "interrupted"),
-            "invalid_state",
-            "Retry only a failed or interrupted helper.",
-        )
-        uncertain = db.execute(
-            "SELECT id FROM attempts WHERE participant_id=? AND state IN ('reserved','running','ambiguous')",
-            (participant_id,),
-        ).fetchone()
-        require(
-            uncertain is None,
-            "recovery_required",
-            "Recover unresolved attempts before retrying this helper.",
-        )
-        count = db.execute("SELECT count(*) FROM attempts WHERE run_id=?", (run_id,)).fetchone()[0]
-        require(
-            count < json.loads(run["limits_json"])["max_attempts"],
-            "budget_exhausted",
-            "The shared attempt budget is exhausted.",
-        )
-        parent = db.execute(
-            "SELECT * FROM participants WHERE id=?", (participant["parent_id"],)
-        ).fetchone()
-        require(
-            parent is not None and parent["state"] != "accepted",
-            "invalid_state",
-            "The parent has already accepted its scope.",
-        )
-        require(
-            actor is None or parent["state"] == "running",
-            "invalid_state",
-            "Only a running parent can request a retry.",
-        )
-        db.execute(
-            "UPDATE participants SET state='ready',next_state=NULL WHERE id=?", (participant_id,)
-        )
-        column = "next_state" if parent["state"] == "running" else "state"
-        db.execute(f"UPDATE participants SET {column}='waiting' WHERE id=?", (parent["id"],))
-        db.execute("UPDATE runs SET state='active',revision=revision+1 WHERE id=?", (run_id,))
-        db.execute(
-            "INSERT INTO decisions(run_id,participant_id,event,target,reason,created,revision) VALUES(?,?,?,?,?,?,?)",
-            (
-                run_id,
-                actor.id if actor else None,
-                "retry",
-                participant_id,
-                reason,
-                time.time(),
-                run["revision"] + 1,
-            ),
-        )
-    return {"run": run_id, "participant": participant_id, "state": "ready", "budget": "original"}

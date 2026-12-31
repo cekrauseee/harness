@@ -90,6 +90,11 @@ def validate_limits(value):
             f"{key} must be a positive integer.",
         )
     require(
+        type(value.get("max_retries", 0)) is int and 0 <= value.get("max_retries", 0) <= 1000,
+        "invalid_limits",
+        "An optional max_retries must be an integer between 0 and 1000.",
+    )
+    require(
         value["seconds"] <= 86400 and value["attempt_seconds"] <= value["seconds"],
         "invalid_limits",
         "Execution duration is at most 24 hours; an attempt must fit its duration.",

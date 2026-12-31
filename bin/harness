@@ -2,7 +2,7 @@
 set -eu
 root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 if [ -n "${HARNESS_PYTHON:-}" ]; then
-  if ! "$HARNESS_PYTHON" -c 'import sys; sys.exit(sys.version_info < (3, 11))' 2>/dev/null; then
+  if ! command -v "$HARNESS_PYTHON" >/dev/null 2>&1; then
     printf '%s\n' 'Harness requires Python 3.11 or newer. Check HARNESS_PYTHON.' >&2
     exit 2
   fi

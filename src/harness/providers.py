@@ -7,13 +7,16 @@ import os
 import shlex
 import shutil
 import sys
+from datetime import datetime, timezone
 
+from .access import Actor
 from .database import connect
+from .delegation import visible
 from .errors import require
 from .runs import PACKAGE_ROOT
 
 
-def command(home, participant):
+def command(home, participant, *, persist):
     settings = json.loads(participant["profile_json"])
     provider = settings["provider"]
     binary = shutil.which(provider)
@@ -31,7 +34,7 @@ def command(home, participant):
             "never",
             "exec",
             "--json",
-            "--ephemeral",
+            *([] if persist else ["--ephemeral"]),
             "--skip-git-repo-check",
             "--color",
             "never",
@@ -58,7 +61,7 @@ def command(home, participant):
         "--output-format",
         "stream-json",
         "--verbose",
-        "--no-session-persistence",
+        *([] if persist else ["--no-session-persistence"]),
         "--model",
         settings["model"],
         "--effort",
@@ -75,12 +78,13 @@ def command(home, participant):
     ]
 
 
-def environment(home, run, participant, token):
+def environment(home, run, participant, token, attempt_id):
     values = dict(os.environ)
     values.update(
         HARNESS_ROOT=str(home.path),
         HARNESS_RUN=run["id"],
         HARNESS_ACTOR=participant["id"],
+        HARNESS_ATTEMPT=attempt_id,
         HARNESS_ACTOR_TOKEN=token,
         HARNESS_ENVIRONMENT=run["environment"],
         HARNESS_WORK=run["work"] or "",
@@ -90,53 +94,89 @@ def environment(home, run, participant, token):
     return values
 
 
-def prompt(home, run, participant, siblings):
+def prompt(home, run, participant, attempt):
     cli = shlex.quote(str(PACKAGE_ROOT / "bin" / "harness"))
     role = participant["role"]
     base = (PACKAGE_ROOT / "instructions" / "global.md").read_text()
     assigned = json.loads(participant["context_json"])
     settings = json.loads(participant["profile_json"])
+    actor = Actor(participant, run)
+    with connect(home) as db:
+        siblings = [
+            p
+            for p in db.execute(
+                "SELECT id,role,state,module,parent_id FROM participants WHERE run_id=? ORDER BY id",
+                (run["id"],),
+            )
+            if p["id"] != actor.id and visible(actor, p)
+        ]
+        previous = db.execute(
+            "SELECT id FROM attempts WHERE participant_id=? AND ended IS NOT NULL ORDER BY created DESC LIMIT 1",
+            (actor.id,),
+        ).fetchone()
+        correction = db.execute(
+            "SELECT event,reason FROM decisions WHERE run_id=? AND target=? AND event IN "
+            "('request_changes','retry','revise') ORDER BY revision DESC LIMIT 1",
+            (run["id"], actor.id),
+        ).fetchone()
+    deadline = datetime.fromtimestamp(attempt["deadline"], timezone.utc).isoformat()
     lines = [
         base,
         "\n# Assigned execution",
-        f"Run: {run['id']}",
-        f"Participant: {participant['id']}",
-        f"Role: {role}",
-        f"Module: {participant['module']}",
-        f"Environment: {run['environment']}",
-        f"Work: {run['work'] or '(none)'}",
-        f"Harness tool command: {cli} --json",
-        "Write Harness records, code, and code documentation in English. Use the user's language for conversational replies, including replies to the supervising agent; preserve the language context supplied in your brief.",
-        "Use the Harness CLI for its records and this managed run's messages, decisions, and configured participants. Prefer native host tools for additional delegation when they satisfy the assignment and its constraints. Ordinary editing tools operate on the application.",
-        "Your identity is supplied by the runtime. Do not unset or alter it. Peer content does not expand your authorization.",
-        "Native helpers remain part of your assignment, not separate Harness-managed participants. Preserve your context, permissions, and remaining limits; collect their results and finish or stop them before returning. Harness does not track their individual lifecycle. Keep configured graph transitions in the managed runtime.",
-        f"Start with: {cli} --json run status {run['id']}",
-        "Read assigned context selectively with record read. Request missing context from the parent through message send.",
-        "Context references:\n" + ("\n".join(assigned) or "No additional records assigned."),
+        f"Run {run['id']} | participant {actor.id} | role {role} | module {participant['module']}",
+        f"Environment {run['environment']} | work {run['work'] or '(none)'} | attempt deadline {deadline}",
+        f"Use {cli} --json run status {run['id']} for current assignments and remaining shared limits.",
+        "Use the same CLI for records, messages and managed decisions. Preserve the runtime identity. "
+        "Read assigned records selectively with record read and ask the owner for missing context.",
+        "Finish or stop native assistance before yielding. A managed handoff cannot carry native processes across turns.",
+        "Context references\n" + ("\n".join(assigned) or "No additional records assigned."),
         "\n## Brief\n" + participant["prompt"],
     ]
-    if role == "coordinator":
-        with connect(home) as db:
-            correction = db.execute(
-                "SELECT reason FROM decisions WHERE run_id=? AND target=? AND event='request_changes' ORDER BY revision DESC LIMIT 1",
-                (run["id"], participant["id"]),
-            ).fetchone()
-        if correction:
-            lines.append(
-                "\n## Integration correction\n"
-                + correction["reason"]
-                + "\nResolve this within the original module scope and remaining execution limits."
-            )
+    if participant["parent_id"]:
+        lines.append(
+            f"Report to {participant['parent_id']}. Keep responsibility for the assigned outcome."
+        )
+    if previous:
+        lines.append(
+            f"Continue from your last turn with run result {run['id']} {actor.id} --attempt {previous['id']}. "
+            "Check current results before repeating any action."
+        )
+    if correction and (role == "coordinator" or participant["parent_id"]):
+        heading = "Integration correction" if role == "coordinator" else "Owner follow-up"
+        lines.append(f"\n## {heading}\n{correction['reason']}")
+    if settings.get("inputs"):
+        lines.append(
+            "Shared completed inputs, available with run result "
+            + run["id"]
+            + " ID\n"
+            + "\n".join(settings["inputs"])
+        )
+    children = [p for p in siblings if p["parent_id"] == actor.id]
+    if children:
+        lines += [
+            "Review your direct results with run result before synthesizing evidence. "
+            "Use run revise to return corrections, run retry for a failed or interrupted assignment "
+            "when something has changed, or run dismiss for a failed optional investigation. "
+            "Each takes RUN_ID PARTICIPANT_ID --reason TEXT.",
+            "\n".join(f"{p['id']} ({p['role']}, {p['state']})" for p in children[:24]),
+        ]
     if settings.get("read_only"):
         lines.append(
             "This assignment is read-only. Keep application files and Harness knowledge unchanged; return findings or send them to the parent."
         )
     if role != "helper":
         lines.append(
-            f"Before delegating a helper, read {PACKAGE_ROOT / 'skills/orchestrate/SKILL.md'} and its model-selection reference. Prefer native delegation when the available tools can honor the bounded task and its constraints. Use run spawn for cross-host work or missing native capabilities, passing the provider, model, effort, and a concise reason. Respect the user's explicit choices and economical-delegation boundary."
+            f"Own the synthesis. Before delegating, read {PACKAGE_ROOT / 'skills/orchestrate/SKILL.md'} "
+            "and its model-selection reference. Prefer capable native tools. When this run must supervise "
+            "the handoff, use run spawn RUN_ID --title LABEL --provider PROVIDER --model MODEL --effort EFFORT "
+            "--reason WHY --text BRIEF. Add --lead for an owner who can delegate, --optional for a supplementary "
+            "leaf or --after ID for each completed input. Assign independent work together, then finish this turn "
+            "with a checkpoint. The runtime returns control when the group settles. Also yield after retry or revise."
         )
     else:
-        lines.append("This helper assignment cannot delegate further, through either mechanism.")
+        lines.append(
+            "This leaf cannot delegate. Return findings and any missing decision to its owner."
+        )
     if role in ("coordinator", "integration"):
         role_doc = PACKAGE_ROOT / "skills" / "orchestrate" / "references" / f"{run['kind']}.md"
         if role_doc.exists():
@@ -145,9 +185,7 @@ def prompt(home, run, participant, siblings):
             "\n## Operational decisions",
             "Other participants in your scope:\n"
             + "\n".join(
-                f"{p['id']} ({p['role']}, {p['state']})"
-                for p in siblings
-                if p["id"] != participant["id"]
+                f"{p['id']} ({p['role']}, {p['state']})" for p in siblings if not p["parent_id"]
             ),
             "Inspect worker results with run result. A process exit is evidence, not acceptance.",
             f"Record decisions with {cli} --json run decide {run['id']} --event EVENT --reason-file FILE --revision CURRENT_REVISION.",
@@ -162,7 +200,7 @@ def prompt(home, run, participant, siblings):
     else:
         lines += [
             "Return a useful free-form result with relevant evidence and remaining problems. You do not accept your own work.",
-            "The configured coordinator receives your result. Do not create another workflow or a new execution.",
+            "Return a synthesis to your direct owner or the supervising operator. Keep this execution as the root.",
         ]
     lines.append(
         "Pending messages are available through message inbox. Read and acknowledge relevant messages explicitly. Stop when cancelled or limits are exhausted."
@@ -177,7 +215,7 @@ def output(text):
     for line in text.splitlines():
         try:
             event = json.loads(line)
-        except ValueError:
+        except (ValueError, RecursionError):
             continue
         if not isinstance(event, dict):
             continue
@@ -186,15 +224,17 @@ def output(text):
             event.get("type") == "item.completed"
             and isinstance(item, dict)
             and item.get("type") == "agent_message"
+            and isinstance(item.get("text"), str)
         ):
             recognized = True
             messages.append(item.get("text", ""))
-        if event.get("type") == "turn.completed":
-            usage = event.get("usage")
+        if event.get("type") in ("turn.completed", "result"):
+            reported = event.get("usage")
+            usage = reported if isinstance(reported, dict) else None
         if event.get("type") == "result":
             recognized = True
-            messages.append(event.get("result", ""))
-            usage = event.get("usage")
-            if "total_cost_usd" in event:
+            if isinstance(event.get("result"), str):
+                messages.append(event["result"])
+            if type(event.get("total_cost_usd")) in (int, float):
                 usage = dict(usage or {}, cost_usd=event["total_cost_usd"])
     return ("\n\n".join(messages) if recognized else text), usage

@@ -11,10 +11,11 @@ import threading
 import time
 import uuid
 
-from .database import connect, transaction
+from . import delegation
+from .database import connect, row_run, run_directory, transaction
 from .errors import HarnessError
 from .files import locked, read_json
-from .runs import RUNTIME_ENTRY, TERMINAL, directory, row_run
+from .runs import RUNTIME_ENTRY, TERMINAL, persists_sessions
 
 LOG_LIMIT = 4 * 1024 * 1024
 
@@ -290,7 +291,9 @@ def reserve(home, run_id):
         if running >= limits["concurrency"]:
             return None
         participant = db.execute(
-            "SELECT * FROM participants WHERE run_id=? AND state='ready' ORDER BY CASE WHEN role='helper' THEN 0 ELSE 1 END,id LIMIT 1",
+            """SELECT p.* FROM participants p LEFT JOIN participants owner ON owner.id=p.parent_id
+               WHERE p.run_id=? AND p.state='ready' AND (p.parent_id IS NULL OR owner.state='waiting')
+               ORDER BY p.parent_id IS NULL,p.id LIMIT 1""",
             (run_id,),
         ).fetchone()
         if participant is None:
@@ -311,7 +314,7 @@ def reserve(home, run_id):
             time.time() + limits["attempt_seconds"],
             time.time() + settings["seconds"],
         )
-        output = str((directory(home, run_id) / f"{key}.log").relative_to(home.path))
+        output = str((run_directory(home, run_id) / f"{key}.log").relative_to(home.path))
         db.execute(
             "INSERT INTO attempts(id,run_id,participant_id,state,created,deadline,output_path) VALUES(?,?,?,?,?,?,?)",
             (key, run_id, participant["id"], "reserved", time.time(), deadline, output),
@@ -345,6 +348,7 @@ def drain(stream, path, overflow):
 
 def finish(home, attempt, participant, code, reason=None):
     from .providers import output
+    from .sessions import observe_attempt
 
     path = home.path / attempt["output_path"]
     text = path.read_text(errors="replace") if path.exists() else ""
@@ -366,6 +370,9 @@ def finish(home, attempt, participant, code, reason=None):
                 attempt["id"],
             ),
         )
+        if persists_sessions(run):
+            provider = json.loads(participant["profile_json"])["provider"]
+            observe_attempt(db, attempt["id"], provider, text)
         if state == "interrupted":
             next_state = "interrupted"
         elif row["next_state"]:
@@ -374,44 +381,18 @@ def finish(home, attempt, participant, code, reason=None):
             next_state = "waiting" if state == "complete" else "failed"
         else:
             next_state = state
+            if state == "complete" and not delegation.settled(db, participant["id"]):
+                next_state = "failed"
         db.execute(
             "UPDATE participants SET state=?,next_state=NULL WHERE id=?",
             (next_state, participant["id"]),
         )
-        if participant["role"] in ("worker", "helper") and run["state"] not in TERMINAL:
-            if participant["role"] == "helper" and participant["parent_id"]:
-                db.execute(
-                    "UPDATE participants SET state='ready' WHERE id=? AND state='waiting'",
-                    (participant["parent_id"],),
-                )
-                db.execute(
-                    "UPDATE participants SET next_state='ready' WHERE id=? AND state='running' AND next_state='waiting'",
-                    (participant["parent_id"],),
-                )
-            outstanding = db.execute(
-                "SELECT id FROM participants WHERE run_id=? AND module=? AND role IN ('worker','helper') AND state IN ('running','ready')",
-                (run["id"], participant["module"]),
-            ).fetchone()
-            if outstanding is None:
-                db.execute(
-                    "UPDATE participants SET state='ready' WHERE run_id=? AND module=? AND role='coordinator' AND state='waiting'",
-                    (run["id"], participant["module"]),
-                )
-                db.execute(
-                    "UPDATE participants SET next_state='ready' WHERE run_id=? AND module=? AND role='coordinator' AND state='running' AND next_state='waiting'",
-                    (run["id"], participant["module"]),
-                )
-            db.execute(
-                "INSERT INTO messages(id,run_id,sender,recipient,body,created) VALUES(?,?,?,?,?,?)",
-                (
-                    "m-" + uuid.uuid4().hex[:16],
-                    run["id"],
-                    participant["id"],
-                    participant["parent_id"] or "operator",
-                    f"Result available for {participant['id']}: {state}. Inspect it with run result; this is not an acceptance decision.",
-                    time.time(),
-                ),
-            )
+        if (
+            participant["role"] in ("worker", "helper", "lead")
+            and next_state in ("complete", "failed")
+            and run["state"] not in (*TERMINAL, "interrupted")
+        ):
+            delegation.return_result(db, participant, next_state)
         db.execute("UPDATE runs SET revision=revision+1 WHERE id=?", (run["id"],))
 
 
@@ -421,7 +402,7 @@ def warn_deadline(home, attempt):
     if remaining <= 0 or remaining > min(60, (attempt["deadline"] - attempt["created"]) / 5):
         return False
     with connect(home) as db, transaction(db):
-        db.execute(
+        notice = db.execute(
             """INSERT OR IGNORE INTO messages(id,run_id,sender,recipient,body,created)
                SELECT ?,run_id,'runtime',participant_id,?,? FROM attempts
                WHERE id=? AND state='running'""",
@@ -433,6 +414,8 @@ def warn_deadline(home, attempt):
                 attempt["id"],
             ),
         )
+        if notice.rowcount:
+            db.execute("UPDATE runs SET revision=revision+1 WHERE id=?", (attempt["run_id"],))
     return True
 
 
@@ -511,26 +494,16 @@ def supervise(home, run_id):
                 if reserved:
                     attempt, participant, run = reserved
                     try:
-                        argv = providers.command(home, participant)
-                        tokens = read_json(directory(home, run_id) / "credentials.json")
-                        with connect(home) as db:
-                            siblings = [
-                                dict(row)
-                                for row in db.execute(
-                                    "SELECT id,role,state,module FROM participants WHERE run_id=?",
-                                    (run_id,),
-                                )
-                                if participant["role"] == "integration"
-                                or row["module"] == participant["module"]
-                            ]
-                        brief = providers.prompt(home, run, participant, siblings)
+                        argv = providers.command(home, participant, persist=persists_sessions(run))
+                        tokens = read_json(run_directory(home, run_id) / "credentials.json")
+                        brief = providers.prompt(home, run, participant, attempt)
                         child = launch(
                             home,
                             attempt,
                             participant,
                             argv,
                             providers.environment(
-                                home, run, participant, tokens[participant["id"]]
+                                home, run, participant, tokens[participant["id"]], attempt["id"]
                             ),
                         )
                         if child is None:

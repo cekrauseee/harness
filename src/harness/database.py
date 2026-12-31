@@ -5,6 +5,8 @@ from __future__ import annotations
 import contextlib
 import sqlite3
 
+from .errors import HarnessError, require
+
 # profile_json retains its storage name for existing executions; it now holds
 # the agent's frozen launch settings, without a named-profile lookup.
 SCHEMA = """
@@ -43,6 +45,16 @@ PRAGMA user_version = 1;
 """
 
 
+def row_run(db, run_id):
+    row = db.execute("SELECT * FROM runs WHERE id=?", (run_id,)).fetchone()
+    require(row is not None, "not_found", f"Execution not found: {run_id}.")
+    return row
+
+
+def run_directory(home, run_id):
+    return home.path / ".runtime" / run_id
+
+
 class Connection(sqlite3.Connection):
     def __exit__(self, *args):
         try:
@@ -61,13 +73,17 @@ def connect(home):
     db.execute("PRAGMA busy_timeout=15000")
     version = db.execute("PRAGMA user_version").fetchone()[0]
     if version not in (0, 1):
-        from .errors import HarnessError
-
         db.close()
         raise HarnessError("unsupported_version", "Unsupported operational database version.")
     if version == 0:
         db.execute("PRAGMA journal_mode=WAL")
         db.executescript(SCHEMA)
+    if not db.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='session_events'"
+    ).fetchone():
+        from .sessions import SCHEMA as session_schema
+
+        db.executescript(session_schema)
     return db
 
 

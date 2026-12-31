@@ -20,7 +20,7 @@ REPO = Path(__file__).resolve().parents[1]
 CLI = REPO / "bin" / "harness"
 
 
-class Contracts(unittest.TestCase):
+class CliCase(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix="harness test ")
         self.base = Path(self.temp.name)
@@ -116,6 +116,7 @@ class Contracts(unittest.TestCase):
         provider="codex",
         model="fixture-model",
         effort="medium",
+        ephemeral=False,
     ):
         self.env["HARNESS_FIXTURE_MODE"] = mode
         args = [
@@ -148,6 +149,8 @@ class Contracts(unittest.TestCase):
             if autonomous
             else ["--authorization", "The user requested this execution."]
         )
+        if ephemeral:
+            args.append("--ephemeral")
         run = self.call(*args)
         self.run_ids.append(run["run"])
         return run["run"]
@@ -216,6 +219,8 @@ class Contracts(unittest.TestCase):
             "reason": "This fixture can verify the assigned observable behavior.",
         }
 
+
+class Contracts(CliCase):
     def test_setup_preserves_host_configuration_and_user_data(self):
         host = self.base / "host"
         (host / ".codex").mkdir(parents=True)
@@ -313,6 +318,14 @@ class Contracts(unittest.TestCase):
         )
         self.assertEqual(len(registered["hooks"]["SessionStart"]), 2)
         self.assertEqual(len(registered["hooks"]["PostToolUse"]), 1)
+        legacy = json.loads(once)
+        for event in ("SessionStart", "PostToolUse"):
+            handler = legacy["hooks"][event][-1]["hooks"][0]
+            self.assertTrue(handler["command"].endswith(" hook --host codex"))
+            handler["command"] = handler["command"].removesuffix(" --host codex")
+        hooks.write_text(json.dumps(legacy))
+        self.call("setup", "--host", "codex", "--host-home", str(host))
+        self.assertEqual(hooks.read_bytes(), once)
 
         def invoke(event, environment=None):
             command = registered["hooks"][event][-1]["hooks"][0]["command"]

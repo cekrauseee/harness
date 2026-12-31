@@ -84,12 +84,15 @@ def read(home, message_id, actor=None, acknowledge=False):
     return result
 
 
-def notifications(home, actor):
+def notifications(home, actor, attempt_id=None):
     now = time.time()
+    deadline = "m-deadline-" + (attempt_id or "")
     with connect(home) as db, transaction(db):
         rows = db.execute(
-            "SELECT id FROM messages WHERE run_id=? AND recipient=? AND read_at IS NULL AND (notified IS NULL OR notified<?) ORDER BY created LIMIT 5",
-            (actor.run["id"], actor.id, now - 60),
+            """SELECT id FROM messages WHERE run_id=? AND recipient=? AND read_at IS NULL
+               AND (notified IS NULL OR notified<?) AND (id NOT LIKE 'm-deadline-%' OR id=?)
+               ORDER BY id=? DESC,created LIMIT 5""",
+            (actor.run["id"], actor.id, now - 60, deadline, deadline),
         ).fetchall()
         for row in rows:
             db.execute("UPDATE messages SET notified=? WHERE id=?", (now, row["id"]))
