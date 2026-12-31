@@ -36,15 +36,24 @@ def directory(home, run_id):
 
 def launch_supervisor(home, run_id):
     runtime = directory(home, run_id)
-    runtime.mkdir(parents=True, exist_ok=True)
-    with (runtime / "supervisor.log").open("ab") as log:
-        child = subprocess.Popen(
-            [sys.executable, str(RUNTIME_ENTRY), "--root", str(home.path), "supervise", run_id],
-            stdin=subprocess.DEVNULL,
-            stdout=log,
-            stderr=log,
-            start_new_session=True,
-        )
+    try:
+        runtime.mkdir(parents=True, exist_ok=True)
+        with (runtime / "supervisor.log").open("ab") as log:
+            child = subprocess.Popen(
+                [sys.executable, str(RUNTIME_ENTRY), "--root", str(home.path), "supervise", run_id],
+                stdin=subprocess.DEVNULL,
+                stdout=log,
+                stderr=log,
+                start_new_session=True,
+            )
+    except OSError as exc:
+        with connect(home) as db, transaction(db):
+            db.execute(
+                "UPDATE runs SET state='interrupted',reason=?,revision=revision+1 "
+                "WHERE id=? AND state='active'",
+                (f"Supervisor launch failed: {exc}", run_id),
+            )
+        raise
     return child.pid
 
 
@@ -73,6 +82,7 @@ def create(
     )
     resources = read_json(home.path / "environments" / environment / "resources.json", {})
     config = home.config()
+    definition: dict
     if workflow_name:
         require(
             choice is None and not read_only,

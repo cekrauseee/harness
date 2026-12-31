@@ -6,6 +6,7 @@ import json
 import os
 import shlex
 import shutil
+import sys
 
 from .database import connect
 from .errors import require
@@ -83,7 +84,7 @@ def environment(home, run, participant, token):
         HARNESS_ACTOR_TOKEN=token,
         HARNESS_ENVIRONMENT=run["environment"],
         HARNESS_WORK=run["work"] or "",
-        HARNESS_PYTHON=os.sys.executable,
+        HARNESS_PYTHON=sys.executable,
         PYTHONUNBUFFERED="1",
     )
     return values

@@ -916,6 +916,53 @@ class Contracts(unittest.TestCase):
         ps = subprocess.run(["ps", "-p", str(child), "-o", "stat="], capture_output=True, text=True)
         self.assertTrue(not ps.stdout.strip() or ps.stdout.strip().startswith("Z"), ps.stdout)
 
+    def test_unavailable_process_identity_interrupts_before_launch(self):
+        ps = self.base / "bin" / "ps"
+        ps.write_text("#!/bin/sh\nexit 1\n")
+        ps.chmod(0o755)
+        self.limits()
+        key = self.start("effect")
+        state = self.wait(key, lambda s: s["state"] == "interrupted", timeout=5)
+        self.assertIn("ps", state["reason"])
+        self.assertEqual(state["attempts"], [])
+        self.assertFalse((self.project / "executed_after_stop").exists())
+        with sqlite3.connect(self.root / "state.sqlite") as db:
+            pid = db.execute("SELECT supervisor_pid FROM runs WHERE id=?", (key,)).fetchone()
+        self.assertEqual(pid, (None,))
+
+    def test_guard_startup_error_leaves_recoverable_run(self):
+        hooks = self.base / "python-hooks"
+        hooks.mkdir()
+        (hooks / "sitecustomize.py").write_text(
+            "import subprocess\n"
+            "original = subprocess.Popen\n"
+            "def launch(command, *args, **kwargs):\n"
+            "    if 'guard' in command:\n        raise OSError('guard unavailable')\n"
+            "    return original(command, *args, **kwargs)\n"
+            "subprocess.Popen = launch\n"
+        )
+        self.env["PYTHONPATH"] = str(hooks)
+        self.limits()
+        key = self.start("effect")
+        state = self.wait(key, lambda s: s["state"] == "interrupted", timeout=5)
+        self.assertIn("guard unavailable", state["reason"])
+        self.assertEqual(state["attempts"], [])
+        self.assertFalse((self.project / "executed_after_stop").exists())
+        self.assertTrue(self.call("run", "recover", key)["recovered"])
+
+    def test_deadline_notice_precedes_hard_limit_without_extending_it(self):
+        self.limits(seconds=12, attempt_seconds=3, max_attempts=1)
+        key = self.start("sleep")
+        state = self.wait(key, lambda s: s["state"] == "waiting", timeout=7)
+        attempt = state["attempts"][0]
+        self.assertEqual(attempt["reason"], "Attempt deadline reached")
+        notices = self.call("message", "inbox", key, "--recipient", attempt["participant_id"])
+        self.assertEqual(len(notices["messages"]), 1)
+        notice = notices["messages"][0]
+        self.assertLess(notice["created"], attempt["ended"])
+        self.assertEqual(notice["sender"], "runtime")
+        self.assertEqual(len(state["attempts"]), 1)
+
     def test_attempt_deadline_and_resumption_share_budget(self):
         self.limits(seconds=20, attempt_seconds=1, max_attempts=1)
         key = self.start("sleep")

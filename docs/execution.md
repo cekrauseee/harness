@@ -106,6 +106,10 @@ If a helper fails, its parent or the operator can request `run retry RUN_ID HELP
 
 ## Limits and failure
 
+On the development branch, each managed attempt receives one advisory during its final fifth, up to a minute before its hard deadline. The supervisor writes it to the participant inbox. A host may deliver a hook notification before the deadline. A stalled provider may never read it. Save evidence or report unfinished work while time remains. Cancellation and the final stop remain enforceable even when the participant cannot respond.
+
+The supervisor needs the operating system to identify its own process and each provider using `ps`. If inspection is unavailable or its companion guard cannot start, the execution is interrupted with a reason before a provider receives the brief. Check `run status` and the host's process inspection capabilities before requesting resumption.
+
 Defaults are 60 minutes per execution, 20 minutes per attempt, concurrency 2, 12 total attempts, and three worker rounds. Autonomous tasks and helpers receive the shorter bounds described above; they cannot widen an execution's limits. Attempts and concurrent slots are reserved transactionally before process launch. The provider brief is released through stdin only after recording the process identity. Output is bounded to 4 MiB per attempt.
 
 A supervisor schedules participants; a finite companion guard stops tracked process groups if the supervisor disappears or the execution deadline passes. A waiting run consumes no model tokens while awaiting an explicit decision, but its original deadline still applies. Guards do not resume models.

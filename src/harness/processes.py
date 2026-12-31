@@ -26,9 +26,19 @@ def process_identity(pid):
         value = subprocess.run(
             ["ps", "-p", str(pid), "-o", "lstart="], text=True, capture_output=True, timeout=3
         )
-        return value.stdout.strip() or None
+        return value.stdout.strip() if value.returncode == 0 and value.stdout.strip() else None
     except (OSError, subprocess.TimeoutExpired):
         return None
+
+
+def required_identity(pid):
+    identity = process_identity(pid)
+    if not identity:
+        raise HarnessError(
+            "process_inspection_failed",
+            "Cannot verify process identity. Check that this host permits ps before resuming.",
+        )
+    return identity
 
 
 def signal_group(pid, sig):
@@ -166,7 +176,7 @@ def launch(home, attempt, participant, argv, environment):
         try:
             db.execute(
                 "UPDATE attempts SET state='running',pid=?,identity=?,started=? WHERE id=? AND state='reserved'",
-                (child.pid, process_identity(child.pid), time.time(), attempt["id"]),
+                (child.pid, required_identity(child.pid), time.time(), attempt["id"]),
             )
         except BaseException:
             signal_group(child.pid, signal.SIGKILL)
@@ -405,6 +415,27 @@ def finish(home, attempt, participant, code, reason=None):
         db.execute("UPDATE runs SET revision=revision+1 WHERE id=?", (run["id"],))
 
 
+def warn_deadline(home, attempt):
+    """Persist one advisory per attempt. A blocked model may never see a hook."""
+    remaining = attempt["deadline"] - time.time()
+    if remaining <= 0 or remaining > min(60, (attempt["deadline"] - attempt["created"]) / 5):
+        return False
+    with connect(home) as db, transaction(db):
+        db.execute(
+            """INSERT OR IGNORE INTO messages(id,run_id,sender,recipient,body,created)
+               SELECT ?,run_id,'runtime',participant_id,?,? FROM attempts
+               WHERE id=? AND state='running'""",
+            (
+                "m-deadline-" + attempt["id"],
+                "Deadline approaching. Reassess what can finish, preserve evidence and return "
+                "any unresolved work to the owner. This notice grants no extra time.",
+                time.time(),
+                attempt["id"],
+            ),
+        )
+    return True
+
+
 def supervise(home, run_id):
     from . import providers
 
@@ -412,34 +443,36 @@ def supervise(home, run_id):
     halted = threading.Event()
     signal.signal(signal.SIGTERM, lambda *_: halted.set())
     signal.signal(signal.SIGINT, lambda *_: halted.set())
-    identity = process_identity(os.getpid())
     guard_process = None
+    warned = set()
     with locked(home.path, "supervisor:" + run_id):
         with connect(home) as db, transaction(db):
             run = row_run(db, run_id)
             if run["state"] not in ("active", "waiting"):
                 return
-            db.execute(
-                "UPDATE runs SET supervisor_pid=?,supervisor_identity=? WHERE id=?",
-                (os.getpid(), identity, run_id),
-            )
-        guard_process = subprocess.Popen(
-            [
-                sys.executable,
-                str(RUNTIME_ENTRY),
-                "--root",
-                str(home.path),
-                "guard",
-                run_id,
-                str(os.getpid()),
-                identity,
-            ],
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            start_new_session=True,
-        )
         try:
+            identity = required_identity(os.getpid())
+            with connect(home) as db, transaction(db):
+                db.execute(
+                    "UPDATE runs SET supervisor_pid=?,supervisor_identity=? WHERE id=?",
+                    (os.getpid(), identity, run_id),
+                )
+            guard_process = subprocess.Popen(
+                [
+                    sys.executable,
+                    str(RUNTIME_ENTRY),
+                    "--root",
+                    str(home.path),
+                    "guard",
+                    run_id,
+                    str(os.getpid()),
+                    identity,
+                ],
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                start_new_session=True,
+            )
             while not halted.is_set():
                 with connect(home) as db:
                     run = row_run(db, run_id)
@@ -452,6 +485,12 @@ def supervise(home, run_id):
                     reason = None
                     if time.time() >= attempt["deadline"]:
                         reason = "Attempt deadline reached"
+                    elif (
+                        key not in warned
+                        and process.poll() is None
+                        and warn_deadline(home, attempt)
+                    ):
+                        warned.add(key)
                     if overflow.is_set():
                         reason = "Attempt output limit reached"
                     if reason:
