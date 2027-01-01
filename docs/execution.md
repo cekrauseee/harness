@@ -1,22 +1,36 @@
 # Execution
 
-The top-level primary collaborates with the user, owns technical decisions and defines acceptance criteria and interfaces. It turns the request into focused assignments, steers owners as requirements change and judges the combined evidence before explaining the outcome.
+The top-level primary always orchestrates. It owns the conversation in the user's language, sets technical direction, defines interfaces and acceptance criteria, steers assignments and judges the combined evidence. Agents use English with each other at every level, including questions, replies and handoffs. Literal data and localized deliverables retain their required language.
 
-The primary [delegates separable execution](../skills/orchestrate/SKILL.md) for each requested outcome, even on small tasks. One worker can investigate, implement, check, correct and deliver several related outcomes within authorization. Split independent work when the benefit justifies coordination. Add a lead when a coherent part needs its own decisions and integration. If restrictions, capabilities or limits prevent delegation, explain the constraint and perform only the necessary authorized steps directly.
+The primary [delegates feasible execution](../skills/orchestrate/SKILL.md) before detailed investigation, even for one small outcome. One worker can investigate, implement, check, correct and deliver related outcomes within authorization. When a restriction, missing capability or real limit prevents delegation, the primary explains it and performs only the necessary authorized part. For instance, if only the primary can see production timings, it can share a permitted aggregate and leave the fixture checks with the worker.
 
-Work can be continuous across sessions and execution mechanisms. Use the current host's native agent tools whenever they support the assignment's required model, effort, context, permissions, and lifecycle. Harness-managed execution is an exception for a concrete required capability unavailable natively or an explicit user request for that runtime. State the capability gap or explicit runtime request before choosing managed execution. Different compatible models, a graph, or Harness context records do not themselves require external execution. Choose from the session's actual tools and supported controls; denied permission must not be bypassed through another runtime.
-
-Native agents use the host's identifiers and lifecycle. [Link their sessions](sessions.md) to preserve evidence and ownership across hosts. Harness records can retain their context, decisions, and results, but native agents are not registered managed participants. Harness run status, messages, budgets, recovery, and cancellation cover only the participants and processes it manages. Each delegating agent must account for completion and stopping of the native agents it starts, while respecting assigned scope ownership. Do not present native activity as supervised by Harness.
-
-Within an existing managed run, preserve its configured graph, identity, decisions, and shared limits. A native helper remains part of its parent's assignment and must finish or be stopped before the parent returns. Native delegation is appropriate only when those constraints can be honored; it does not replace configured graph participants. A managed leaf (`helper`) returns a focused result. A managed `lead` may delegate within the same run.
+Use the current host's native tools whenever they support the required model, effort, context, permissions and lifecycle. Before choosing [managed execution](#managed-runtime), identify the missing native capability or explicit user request for that runtime. Different compatible models, a graph or Harness context records alone never require external execution. Never switch runtimes to bypass a denial.
 
 ## Scope ownership
 
-An [assigned owner](../skills/orchestrate/SKILL.md#scope-ownership) conducts execution and decides within the agreed scope, permissions, limits, and acceptance responsibilities. The primary's delegation default ends at the assignment boundary. A leaf executes directly and a lead may split work within its mandate. Ancestors route requests and corrections through the owner instead of taking over the work or directing its participants. Integration review evaluates shared contracts and returns local defects to the relevant owner.
+An [assigned agent](../skills/orchestrate/SKILL.md#scope-ownership) executes its own work and reports to its direct owner. Only an authorized lead may subdivide the assignment when coordination is worthwhile. The lead remains responsible for local decisions and integration. Route questions and corrections through the lead. The primary checks shared contracts and returns local defects with evidence.
 
-Escalation carries the specific issue that exceeds the assignment's scope, authority, or capabilities. The owner retains responsibility for the rest. Progress reports, help requests, failures, and waiting do not transfer ownership. Reassignment requires explicit authorization and a handoff that reconciles active work. The user's stop and execution limits take precedence.
+Give each behavior one writer across implementation, tests and documentation. Suggested paths help the writer start. Explicit resource and write limits still bind. If a change would affect another owner's contract or require more authority, pause that part and agree on the smallest necessary adjustment with the direct owner. Continue independent work.
 
-For example, a user asks why a checkout slowed down and whether a patch preserves discounts. A worker locates the slow query. That finding leaves both the timing of the fix and the discount behavior to verify. Extend the assignment to measure the patched checkout and check discounted totals, or assign an independent check where useful. If only the primary can see production timings, it can supply an authorized aggregate and leave the fixture checks with the worker. The primary compares the evidence and answers both questions, including any uncertainty about the live result.
+Reports, failures and waiting leave ownership intact. Never duplicate active work. Reassignment requires explicit authority and a [handoff](../skills/handoff/SKILL.md) that reconciles previous changes and confirms the prior writer has stopped. User stops and execution limits take precedence.
+
+## Native briefs
+
+A native agent may start without the primary's history or instructions. A [brief](../skills/orchestrate/SKILL.md#brief-the-owner) can give the worker enough context to proceed in a few sentences.
+
+> In `/work/storefront`, fix checkout so payment retries keep the discount exactly once. The `coupon-10` fixture drops from `R$100` to `R$90`, then returns to `R$100` on retry. Keep the label `Cupom aplicado`. Own the local checkout change and tests. Leave pricing rules untouched. Do not publish or delegate. Check totals before and after retry, with and without a coupon. Send me the results and remaining risks for acceptance. Use English for all agent messages.
+
+If one retry passes but a second applies the discount again, follow up with the same worker.
+
+> The second retry on `coupon-10` shows `R$80`. Keep the first retry fix and cover repeated retries. Verify that both retries stay at `R$90` and report the affected checks under the same limits.
+
+When the recipient has lost context, restore the assignment, constraints and current evidence alongside the correction. The primary checks the returned totals and coverage before accepting the fix and explaining the result to the user.
+
+## Native lifecycle
+
+Use the host's identifiers and controls to follow up, resume, verify completion or stop each native agent you start. After compaction or interruption, reconcile active assignments, accepted results and pending effects with the host before repeating any operation. [Session links](sessions.md) preserve references across hosts. Harness run status, messages, budgets, recovery and cancellation cover only managed participants.
+
+Within a managed run, preserve its configured graph, identity, decisions and shared limits. Native help must fit those constraints and finish or stop before its parent yields. Keep configured participants in place. A managed leaf (`helper`) executes directly. An authorized `lead` may delegate within the same run.
 
 ## Adjust work as evidence arrives
 

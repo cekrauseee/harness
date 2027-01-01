@@ -10,7 +10,7 @@ Session context → Focused skills → One local CLI
 
 The agent chooses guidance by the decision at hand. For example, measuring a delay calls for [session evidence](skills/session/SKILL.md). Deciding which delay to address calls for an [audit](skills/audit/SKILL.md).
 
-The primary works with the user, [delegates execution](docs/execution.md) by default and judges the combined evidence. The usual graph starts with a lead and a worker. The primary can lead. Additional leads own coherent parts of larger changes.
+The primary [orchestrates](docs/execution.md) every request, sets direction and judges the combined evidence. It delegates feasible execution even for a single small outcome. Assigned agents carry their work through verification and corrections. The primary speaks with the user in their language. Agents communicate with each other in English.
 
 The host retains conversation history and controls native agents. Harness links sessions, records observations and supports [behavioral evaluations](docs/evaluations.md). Use native tools when they meet the assignment. [Managed execution](docs/execution.md#managed-runtime) adds supervision and finite limits when a required capability is missing or the user requests that runtime. [Adapters](docs/adapters.md) can connect other hosts.
 

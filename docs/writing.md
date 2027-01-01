@@ -7,3 +7,9 @@ Keep shared obligations in global guidance. Put the decision, scope, authority a
 Describe [model selection](execution.md#model-selection) by the judgment involved. Preserve strong reasoning for consequential decisions and evaluate economical options on bounded operations. Effort labels vary across providers. Separate the agent's intended behavior from settings the host exposes and limits the runtime enforces.
 
 Keep completion criteria and useful state explicit so an agent can continue the requested work without repeating permission questions or reconstructing everything after compaction. Preserve uncertainty and unresolved decisions. Try similar requests with different intended outcomes. Check which guidance the agent used, how it acted and what evidence supported the result. See [behavioral evaluations](evaluations.md).
+
+## Delegation briefs
+
+Write for the agent that will act. Keep the conversation and final synthesis with the primary, as in [OpenAI's manager pattern](https://openai.github.io/openai-agents-python/multi_agent/). Harness uses English between agents regardless of the user's language.
+
+[Anthropic's research team](https://www.anthropic.com/research/multi-agent-research-system) observed duplicate work and gaps when assignments were vague. Name the outcome, useful sources, boundaries and evidence to return. Include [enough context](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents) to make the next decision while leaving the method open. The [checkout example](execution.md#native-briefs) shows how a correction can build on a valid result.
