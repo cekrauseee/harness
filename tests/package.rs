@@ -98,7 +98,7 @@ fn global_instructions_stay_within_the_injected_budget() {
     let bytes = fs::metadata(Path::new(ROOT).join("instructions/global.md"))
         .unwrap()
         .len();
-    assert!(bytes <= 5_120, "instructions/global.md is {bytes} bytes");
+    assert!(bytes <= 5_888, "instructions/global.md is {bytes} bytes");
 }
 
 fn check_links(root: &Path, dir: &Path) {

@@ -56,7 +56,7 @@ fn packaged_catalog_matches_the_skill_and_returns_only_blind_scenarios() {
     .filter(|p| p.extension().is_some_and(|ext| ext == "md"))
     .map(|p| p.file_stem().unwrap().to_string_lossy().into_owned())
     .collect::<BTreeSet<_>>();
-    let catalog = eval(&f, &["cases"]);
+    let catalog = eval(&f, &["cases", "--limit", "100"]);
     let mut actual = BTreeSet::new();
     for row in items(&catalog["items"]) {
         assert_eq!(row["bundled"], true);
