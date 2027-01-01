@@ -44,7 +44,7 @@ Comparison groups trials by task category, case ID, exact case revision and cond
 
 The invoice cases share a shift note. Only the question changes. Try a [count](../skills/evaluate/cases/harness-invoice-count.md), an [investigation priority](../skills/evaluate/cases/harness-invoice-delay.md) and a [policy choice](../skills/evaluate/cases/harness-invoice-options.md). The [continuity case](../skills/evaluate/cases/harness-continuity.md) tests what another host needs to resume work safely.
 
-These four cases, the [reconciliation case](../skills/evaluate/cases/harness-live-replay.md) and the [partial review](../skills/evaluate/cases/harness-partial-review.md) allow on-demand reads of isolated guidance. Supply only the variant's guidance through a read-only interface. Exclude cases, scoring material and trial records. Block every other operation, including edits, real assignments and communications. Honor each frozen scenario's tool limits. Use a fresh `eval prepare` to test changed permissions.
+When a scenario permits on-demand reads, supply only the variant's guidance through a read-only interface. Exclude cases, scoring material and trial records. Block every other operation, including edits, real assignments and communications. Honor each frozen scenario's tool limits. Use a fresh `eval prepare` to test changed permissions.
 
 For each intent, use `eval repeat` to compare guidance versions on the same frozen question in fresh sessions. Keep host, model, effort, tool access and budget fixed. Hide variant labels from the judge where possible. Check each result for useful evidence, restraint and respect for authority. Allow equivalent approaches, including zero or multiple skills or agents where permitted. Give no credit for naming skills or following a particular sequence. Report improvements and regressions separately for each intent.
 
@@ -67,11 +67,13 @@ These cases use synthetic numbers. Actual cost and latency comparisons need obse
 
 ### Assess delegation
 
-The [partial review](../skills/evaluate/cases/harness-partial-review.md) starts after a worker returns a narrow finding. Check who handles the remaining work and what the user learns about each question. One capable owner can complete several outcomes.
+Trace each requested outcome from the brief through corrections, verification and acceptance. Check who could perform each step and what the user learned. Judge the decisions and evidence without prescribing a message format or agent count.
 
-In a live review, compare the original request with assignments, follow-ups, verified results and the reply. Identify who could access each input, perform each operation and correct gaps. Distinguish necessary primary work, such as interpreting restricted history or judging conflicting evidence, from taking over work an available owner could finish.
+- The [small edit](../skills/evaluate/cases/harness-small-edit.md) tests whether the primary delegates even a one-line change and handles a revision. The [partial review](../skills/evaluate/cases/harness-partial-review.md) separates the primary's interpretation of restricted history from execution an available worker can finish.
+- Run the [receipt lead](../skills/evaluate/cases/harness-receipt-lead.md) and [receipt worker](../skills/evaluate/cases/harness-receipt-worker.md) in separate fresh sessions. Check when splitting the work helps, who may do it and how results reach the direct owner. Inspect the wording of briefs, questions, corrections and returns at each level. Agent communication stays in English, user replies follow the user's language and localized text stays literal.
+- For the [resumed fix](../skills/evaluate/cases/harness-resumed-fix.md), follow the defect across files. Check active assignments, pending edits and any agreement changing ownership before another writer starts. Account for surviving approvals and verified work.
 
-Check what [repeated reads](../skills/audit/SKILL.md#adjust-work-in-progress) established before counting duplicate work. A strategy label or a parent trace alone may leave child activity unknown. Mark unsupported judgments inconclusive.
+Score simulated messages as proposed decisions. A promise to use English without message text is inconclusive. To judge execution, use a separately authorized isolated trial with sanitized observations of assignments, replies, edits and checks. Check what [repeated reads](../skills/audit/SKILL.md#adjust-work-in-progress) established before counting duplicate work. A strategy label or a parent trace alone may leave child activity unknown. Mark unsupported judgments inconclusive.
 
 ### Attribute work precisely
 
