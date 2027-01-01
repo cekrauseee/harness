@@ -14,7 +14,7 @@ harness --json --environment storefront --work checkout memory search --query re
 
 | Family | Operations |
 | --- | --- |
-| `setup`, `doctor` | Prepare storage/optional host instructions and hooks; inspect prerequisites. |
+| `setup`, `doctor` | Prepare storage and optional host hooks. Inspect prerequisites with `doctor` or [check hook registration, trust and callbacks](installation.md#verify-hooks) with `doctor --host codex` or `doctor --host claude`. |
 | `environment` | `ensure`, `list`, `show`, `archive`. |
 | `work` | `create`, `list`, `show`, `archive`. |
 | `resource` | `add`, `list`, `remove` scoped to an environment. Removing a binding does not delete its external resource. |

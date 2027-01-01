@@ -13,9 +13,11 @@ Setup prepares `~/.harness/bin/harness`, disables native memory for that host an
 
 ## Verify integration
 
-Use `harness doctor` for prerequisites. Check the native hook list for `SessionStart` and `PostToolUse`. Codex setup returns the registered `hook_file`. Claude Code uses bundled hooks including `PostToolUseFailure`.
+Use `harness doctor` for prerequisites. `prepared` only confirms a local configuration file. From the project directory, run `harness --json doctor --host codex` or `harness --json doctor --host claude` and [check each event](../../docs/installation.md#verify-hooks). Codex setup returns the registered `hook_file`. Claude Code uses bundled hooks including `PostToolUseFailure`, so verify activation and trust in the host.
 
-Check registration, trust and actual execution separately. The user reviews exact hook commands in host settings. Never alter trust records or bypass review. Report missing prerequisites, pending trust, provider login or restart precisely.
+Report definitions, native registration, enablement and trust separately. An enabled Codex hook can still be `modified` or `untrusted`. The user reviews exact commands in `/hooks` or host settings. Never alter trust records or bypass review. If native inspection fails, report the unknowns and the appropriate manual check.
+
+After a fresh session and tool use, compare `last_callback` times and versions for `SessionStart` and `PostToolUse`. Report any restart or verification still needed. Historical or manual callbacks cannot establish current instruction delivery or model behavior.
 
 ## Upgrade
 

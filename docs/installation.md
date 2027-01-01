@@ -51,7 +51,26 @@ After Codex setup, open `/hooks` in the CLI or the desktop hook settings and rev
 
 The `codex` target serves local Codex and ChatGPT runtime configuration. The `claude` target also clears automatic commit/PR attribution. Explicit `--host-home DIRECTORY` selects an alternate host installation for testing or managed setup. Data operations can prepare their own missing storage without requiring a manual initialization request.
 
-`HARNESS_ROOT` selects another data root. The shared launcher points directly to the compiled executable. Use `harness doctor` to inspect local prerequisites without creating an environment.
+`HARNESS_ROOT` selects another data root. The shared launcher points directly to the compiled executable.
+
+## Verify hooks
+
+`harness doctor` checks local prerequisites without starting a host. `prepared` means the selected root contains `config.json`. To inspect hooks, run the applicable command as the operator in the project directory. Use `~/.harness/bin/harness` if the shared launcher is outside `PATH`.
+
+```sh
+harness --json doctor --host codex
+harness --json doctor --host claude
+```
+
+Read `data.hooks.events` separately for `SessionStart` and `PostToolUse`. Claude also includes `PostToolUseFailure`. A successful diagnostic can report missing, disabled or untrusted hooks.
+
+- `defined` checks the exact command in the local file. Codex uses `$CODEX_HOME/hooks.json` or `~/.codex/hooks.json`. Claude uses the plugin's bundled definitions. If the launcher or definitions are missing, check the selected root and installation, then rerun setup for that host.
+- `registration` reports whether Codex lists the matching user command for this directory. `enabled` and `trust` are independent. Even an enabled hook can be `modified` or `untrusted`. Review the exact command in `/hooks` or desktop settings. The user decides whether to trust it. If multiple copies are listed, review them individually.
+- `last_callback` gives the UTC time and Harness version of the most recent recorded ordinary invocation. Open a new session and use a tool, then rerun the diagnostic and check whether both times advanced. Manual invocations also count. An earlier callback can predate an update or trust change. It cannot establish that this session received instructions or that a model followed them.
+
+The Codex check starts `codex app-server --stdio` for initialization and `hooks/list` only, with a three-second deadline and a 1 MiB reply limit. It starts no conversation, calls no model and makes no trust changes. If the CLI is missing, incompatible or times out, check the native hook list. For Claude, inspect plugin activation, registration and trust in Claude Code. Unknown or null fields indicate unavailable evidence.
+
+Successful ordinary callbacks with `--host codex` or `--host claude` replace one small file per host and event under `<root>/.runtime/hooks/`. This best-effort cache contains only a timestamp and version. It requires no environment or session link, and stores no identifiers, prompts, tool details or transcript paths. Managed participants use a separate prompt and do not update these files. See [sessions and telemetry](sessions.md) for separately scoped observations.
 
 ## Updates
 

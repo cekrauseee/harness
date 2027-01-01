@@ -8,6 +8,9 @@ use std::{
     path::{Path, PathBuf},
 };
 
+mod codex;
+mod diagnostics;
+
 pub fn package() -> PathBuf {
     env::var_os("HARNESS_PLUGIN_ROOT")
         .map(PathBuf::from)
@@ -62,10 +65,14 @@ fn unmark(home: &Home, path: &Path) -> Result<()> {
     }
     Ok(())
 }
-fn register(home: &Home, path: &Path) -> Result<()> {
-    let _lock = files::lock(&home.root, &path.to_string_lossy())?;
+fn codex_commands(home: &Home) -> (String, String) {
     let old = format!("{} hook", quote(&home.root.join("bin/harness")));
     let command = format!("{old} --host codex");
+    (old, command)
+}
+fn register(home: &Home, path: &Path) -> Result<()> {
+    let _lock = files::lock(&home.root, &path.to_string_lossy())?;
+    let (old, command) = codex_commands(home);
     let mut config = if path.try_exists()? {
         files::read_json(path)?
     } else {
@@ -201,14 +208,25 @@ pub fn prepare(home: &Home, host: Option<&str>, host_home: Option<&Path>) -> Res
         json!({"root":home.root,"command":launcher,"integrations":integrations,"hook_file":hooks,"hooks":"Native trust remains controlled by the host."}),
     )
 }
+fn is_executable(path: &Path) -> bool {
+    path.metadata()
+        .is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
+}
 pub fn executable(name: &str) -> Option<PathBuf> {
     env::split_paths(&env::var_os("PATH")?)
         .map(|dir| dir.join(name))
-        .find(|p| {
-            p.metadata()
-                .is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
-        })
+        .find(|p| is_executable(p))
 }
-pub fn doctor(home: &Home) -> Value {
-    json!({"runtime":"rust","version":env!("CARGO_PKG_VERSION"),"platform":env::consts::OS,"prepared":home.root.join("config.json").is_file(),"root":home.root,"providers":{"codex":{"available":executable("codex").is_some()},"claude":{"available":executable("claude").is_some()}},"scope":"Provider authentication and hook trust remain with the host."})
+pub fn doctor(home: &Home, host: Option<&str>) -> Value {
+    let codex = executable("codex");
+    let mut report = json!({
+        "runtime":"rust", "version":env!("CARGO_PKG_VERSION"), "platform":env::consts::OS,
+        "prepared":home.root.join("config.json").is_file(), "root":home.root,
+        "providers":{"codex":{"available":codex.is_some()},"claude":{"available":executable("claude").is_some()}},
+        "scope":"Prepared means the local config.json exists. Inspect hooks with doctor --host codex or doctor --host claude. The host controls authentication and trust."
+    });
+    if let Some(host) = host {
+        report["hooks"] = diagnostics::inspect(home, host, codex.as_deref());
+    }
+    report
 }
