@@ -7,17 +7,19 @@ description: Assign execution by role, choose models and effort, and steer direc
 
 ## Assign an outcome
 
-The primary owns the user conversation, direction and overall acceptance. Assign all execution, including small lookups, through an explicitly authorized lead. Reuse one suitable lead for related work and avoid extra layers. Conversation alone needs no assignment.
+Give a coupled change one lead, who arranges an independent reviewer with a distinct question and clear write limits. Split across leads only for disjoint behaviors with declared interfaces. Routine relays between leads through the primary mean the work is coupled and belongs under one lead.
 
-Leads own local judgments and assign the investigation, implementation, verification and any authorized delivery to leaf workers. Workers execute the assignment and return evidence to the lead without delegating. Raise gaps through the direct owner. Keep authorized independent work moving.
+Reuse a lead only while its retained context is relevant to the new work and small. Otherwise assign a fresh lead with a short [handoff](../handoff/SKILL.md). New work for a fresh lead is not a reassignment.
 
-Split work when dependencies, parallel progress or independent judgment justify it. Keep other lead layers only where authorized and needed by the graph. Give each behavior and shared surface one writer, even across files. Pass verified inputs to dependent owners. Give an independent reviewer a distinct question and clear write limits.
+Leads own local judgments and assign the investigation, implementation, verification and any authorized delivery to leaf workers. Assign reading and reconnaissance to the lightest reliable workers and ask for pointers and short findings. Read only the ranges a decision needs. Workers execute the assignment and return evidence to the lead without delegating. Raise gaps through the direct owner. Keep authorized independent work moving.
+
+Within one lead, split work among workers when dependencies, parallel progress or independent judgment justify it. Keep other lead layers only where authorized and needed by the graph. Give each behavior and shared surface one writer, even across files. Pass verified inputs to dependent owners.
 
 ## Brief the owner
 
-Write the shortest [brief](../../docs/execution.md#native-briefs) the recipient can act on independently. State the outcome and why it matters. Supply relevant facts, accessible inputs and user constraints. Flag assumptions. Define what the agent can decide or change, shared interfaces, dependencies, limits and who accepts the result. Specify what to verify and which evidence and open issues to return. Leave routine methods to the owner.
+Write the shortest [brief](../../docs/execution.md#native-briefs) the recipient can act on independently. State the outcome and why it matters. Supply relevant facts, accessible inputs and user constraints. Flag assumptions. Define what the agent can decide or change, shared interfaces, dependencies, limits and who accepts the result. Specify which checks the recipient owns and which evidence, pointers and open issues to return. Leave routine methods to the owner.
 
-Use English for every exchange between agents, including replies and nested assignments. Preserve literal values and required output languages. Native agents may inherit neither instructions nor history. Include the language rule, role and delegation authority in their brief. Omit unrelated history and never just forward the user's prompt.
+Native agents may inherit neither instructions nor history. Include the English rule, role, delegation authority and the events that warrant a message in their brief, and tell a lead to use this skill. Preserve literal values and required output languages. Omit unrelated history and never just forward the user's prompt.
 
 ## Choose a model and execution mechanism
 
@@ -37,15 +39,17 @@ Use native tools when they support the required model, effort, context, permissi
 
 ## Dispatch and resume
 
-Dispatch asynchronously. The primary releases the turn to a host that resumes it on user or direct-lead events while work continues. Avoid blocking joins and primary polling. Disclose a host that lacks this lifecycle and raise the gap through the owner before dispatch.
+Disclose a host that cannot resume the primary on user or direct-lead events and raise the gap through the owner before dispatch.
 
-Send actionable evidence to your direct owner as it becomes available. In managed execution, authorized interim messages can wake a yielded owner before siblings finish, subject to budgets, concurrency and deadlines. The operator's chat resumes only if its host supports that lifecycle.
+A call costs its live context, so every wake-up repeats the cost of what the owner still holds. Before yielding to wait and at each phase boundary, a primary or lead checkpoints changed decisions, interfaces, owners and pending items in the [work record](../work/SKILL.md), or in its reply when it cannot write there. Then shed context by whatever the host supports: compaction at any time, or a fresh agent with a [handoff](../handoff/SKILL.md) once no assignment is in flight. A lead whose context is large at a boundary returns the checkpoint and ends its assignment so its owner can assign a fresh lead. The primary proposes a fresh conversation to the user before starting a new phase on a large context. Context is large when its size outweighs what pending decisions need. On a wake-up, act on the event and the checkpoint without rereading settled material.
+
+In managed execution, authorized interim messages can wake a yielded owner before siblings finish, subject to budgets, concurrency and deadlines. The operator's chat resumes only if its host supports that lifecycle.
 
 ## Scope ownership
 
 Owners follow the assigned behavior across relevant files. Treat suggested paths as starting points and respect explicit restrictions. If work would cross a boundary or conflict with another writer, pause that part. Give the direct owner the reason and smallest proposed change. Get agreement from the responsible owner and any required permission before proceeding. Continue independent work.
 
-Route feedback through the direct owner. Reports, failures, waiting and requests for help leave ownership intact. Reassignment requires explicit authorization and a [handoff](../handoff/SKILL.md) that accounts for existing work and confirms the previous writer has stopped.
+Route feedback through the direct owner. Reports, failures, waiting and requests for help leave ownership intact. Reassigning active work requires explicit authorization and a [handoff](../handoff/SKILL.md) that accounts for existing work and confirms the previous writer has stopped.
 
 Use the executing host's permission channel. State the operation, destination, consequence and reason. Without that channel, send the precise request to your owner and continue independent work. Respect denials. Never switch runtimes to bypass restrictions. Honor user stops immediately.
 
@@ -53,10 +57,10 @@ Use the executing host's permission channel. State the operation, destination, c
 
 Address user and direct-owner events promptly. Check who owns the remaining work when evidence or scope changes. Extend the existing assignment within your authority or assign uncovered work. Route changes through affected owners and preserve independent work, valid results and approvals.
 
-For repeated corrections or delays, challenge the suspected cause. Test the smallest authorized adjustment and compare quality and cost before expanding it. Use [audit](../audit/SKILL.md) for deeper diagnosis and [deliberate](../deliberate/SKILL.md) when independent judgment could settle a consequential tradeoff.
+As evidence arrives, notice delays, rework and quality risks. When they matter to the current priority, challenge the suspected cause or proposed fix. Test the smallest authorized adjustment and compare quality and cost before expanding it. Use [audit](../audit/SKILL.md) for deeper diagnosis and [deliberate](../deliberate/SKILL.md) when independent judgment could settle a consequential tradeoff.
 
 When repetition risks waste, assign a small first batch and return findings before continuing. Use direct observations during the attempt. Final usage comes later. Ask the operator for telemetry or evaluations when needed.
 
-After compaction, interruption or resumption, recover the latest decisions, active owners, evidence, pending effects and limits. Check actual state and reconnect to existing agents before launching more work. Retry only when a change or new evidence justifies it. Save a checkpoint and return unresolved work before limits expire.
+After compaction, interruption or resumption, recover the latest decisions, active owners, evidence, pending effects and limits from the work record. Check actual state and reconnect to existing agents before launching more work. Retry only when a change or new evidence justifies it. Save a checkpoint and return unresolved work before limits expire.
 
-Leads check and integrate worker evidence against local criteria. Return missing checks and corrections to the same worker with the observed gap and expected result. The primary checks the integrated evidence and decides overall acceptance. Route integration gaps through the responsible lead.
+Leads integrate worker evidence against local criteria from the recorded checks. Return missing checks and corrections to the same worker with the observed gap and expected result. The primary decides overall acceptance on the integrated evidence and routes integration gaps through the responsible lead.

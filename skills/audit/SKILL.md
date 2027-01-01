@@ -13,7 +13,7 @@ When [observations](../session/SKILL.md#interpret-observations) suggest material
 
 For repeated reads, distinguish pagination, truncated replies and freshness checks from duplication. Reuse retained content only when permissions still allow it and the scope, revision and requested range match.
 
-Send material findings to your direct owner promptly. If direction, commitments, authority or resource allocation must change, preserve the evidence and ask the owner to decide before repeating costly work. An authorized [interim message](../../docs/execution.md#messages-and-hooks) can wake a yielded managed owner within the run's limits. Include unresolved requests in the assignment result.
+Promptly send your direct owner the findings that change the owner's next action. If direction, commitments, authority or resource allocation must change, preserve the evidence and ask the owner to decide before repeating costly work. An authorized [interim message](../../docs/execution.md#messages-and-hooks) can wake a yielded managed owner within the run's limits. Include unresolved requests in the assignment result.
 
 Compare the same signal before and after the adjustment at the next opportunity. Check that acceptance criteria still hold. Reverse a harmful change. Stop investigating when the likely benefit no longer justifies the cost or limits approach. Stay on task without a separate audit or full replay. [Capture](../memory/SKILL.md) a recurring lesson with its evidence and uncertainty.
 

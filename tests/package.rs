@@ -83,8 +83,22 @@ fn packaged_skills_have_discoverable_names_and_descriptions() {
             "{}",
             path.display()
         );
-        field("description");
+        let description = field("description");
+        assert!(
+            description.chars().count() <= 120,
+            "Description over 120 characters in {}",
+            path.display()
+        );
     }
+}
+
+#[test]
+fn global_instructions_stay_within_the_injected_budget() {
+    // Every ordinary session and managed prompt carries this file.
+    let bytes = fs::metadata(Path::new(ROOT).join("instructions/global.md"))
+        .unwrap()
+        .len();
+    assert!(bytes <= 5_120, "instructions/global.md is {bytes} bytes");
 }
 
 fn check_links(root: &Path, dir: &Path) {

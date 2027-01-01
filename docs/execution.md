@@ -1,18 +1,18 @@
 # Execution
 
-The primary owns the conversation in the user's language, the goal, technical direction, shared interfaces and acceptance criteria. It dispatches only explicitly authorized leads and validates the evidence they integrate. Agents use English with each other at every level, including questions, replies and handoffs. Literal data and localized deliverables retain their required language.
+The primary owns the conversation in the user's language, the goal, technical direction, shared interfaces and acceptance criteria. It dispatches only explicitly authorized leads and accepts on the evidence they integrate. Agents use English with each other at every level, including questions, replies and handoffs. Literal data and localized deliverables retain their required language.
 
-All execution follows [primary → lead → workers](../skills/orchestrate/SKILL.md), including interpretation, extraction and lookups that require an operation. Reuse a suitable lead within its mandate even for one small outcome. Keep direct conversation with the primary. If the host or permissions cannot support the required delegation, flag the gap and continue independent work that fits the available authority.
+All execution follows [primary → lead → workers](../skills/orchestrate/SKILL.md), including interpretation, extraction and lookups that require an operation. A small outcome still goes through a lead. Whether an existing lead takes it depends on [the context that lead retains](../skills/orchestrate/SKILL.md#assign-an-outcome). Keep direct conversation with the primary. If the host or permissions cannot support the required delegation, flag the gap and continue independent work that fits the available authority.
 
 Use the current host's native tools whenever they support the required model, effort, context, permissions and lifecycle. Before choosing [managed execution](#managed-runtime), identify the missing native capability or explicit user request for that runtime. Different compatible models, a graph or Harness context records alone never require external execution. Never switch runtimes to bypass a denial.
 
 ## Scope ownership
 
-Each [lead](../skills/orchestrate/SKILL.md#scope-ownership) makes local decisions, assigns workers, checks their evidence, routes corrections and integrates the result. An explicitly authorized lead may coordinate other leads within its mandate. Workers execute, verify and report to their direct lead. Workers have no delegation authority. The primary checks shared contracts and returns defects to the responsible lead with evidence.
+Each [lead](../skills/orchestrate/SKILL.md#scope-ownership) makes local decisions, assigns workers, routes corrections and integrates the result from their recorded checks. An explicitly authorized lead may coordinate other leads within its mandate. Workers execute, verify and report to their direct lead. Workers have no delegation authority. The primary judges shared contracts on the integrated evidence and returns defects to the responsible lead with evidence.
 
 Give each behavior one writer across implementation, tests and documentation. Suggested paths help the writer start. Explicit resource and write limits still bind. If a change would affect another owner's contract or require more authority, pause that part and agree on the smallest necessary adjustment with the direct owner. Continue independent work.
 
-Reports, failures and waiting leave ownership intact. Never duplicate active work. Reassignment requires explicit authority and a [handoff](../skills/handoff/SKILL.md) that reconciles previous changes and confirms the prior writer has stopped. User stops and execution limits take precedence.
+Reports, failures and waiting leave ownership intact. Never duplicate active work. Reassigning active work requires explicit authority and a [handoff](../skills/handoff/SKILL.md) that reconciles previous changes and confirms the prior writer has stopped. User stops and execution limits take precedence.
 
 ## Native briefs
 
@@ -26,7 +26,7 @@ If one retry passes but a second applies the discount again, the primary returns
 
 > The second retry on `coupon-10` shows `R$80`. Keep the first retry fix and cover repeated retries. Verify that both retries stay at `R$90` and report the affected checks under the same limits.
 
-If the recipient has lost context, restore the assignment, constraints and current evidence alongside the correction. The lead checks and integrates the worker's response. The primary validates the resulting totals and coverage before accepting the fix and explaining it to the user.
+If the recipient has lost context, restore the assignment, constraints and current evidence alongside the correction. The lead integrates the worker's response and recorded checks. The primary accepts the fix once the integrated evidence shows the resulting totals and coverage, then explains it to the user.
 
 ## Native lifecycle
 
@@ -40,11 +40,21 @@ Within a managed run, preserve its configured graph, identity, decisions and sha
 
 Watch for repeated effort, delays and quality risks that affect the current priority. Test a competing explanation before changing course. Try the smallest authorized adjustment and compare quality and cost before continuing. When a consequential tradeoff remains open, [deliberate](../skills/deliberate/SKILL.md) with authorized peers if independent views could change the decision. The owner decides or escalates the unresolved question when further discussion stops helping or the agreed limit is reached.
 
-When a trace takes several reads, check which pages and revisions each read returned. Reuse a verified result within its original scope while it remains available, current and authorized. A changed revision or an incomplete page can require another read. Compare findings against the source and measure elapsed time and reads. Send actionable evidence to an active owner while it can still change the remaining work.
+When a trace takes several reads, check which pages and revisions each read returned. Reuse a verified result within its original scope while it remains available, current and authorized. A changed revision or an incomplete page can require another read. Compare findings against the source and measure elapsed time and reads.
 
-Send authorized interim messages to the direct owner when the evidence can change work still in flight. A managed lead can receive an interim turn before its other assignments finish, subject to remaining attempts, concurrency and deadlines. The lead still makes the final decision after the relevant results settle.
+Send an interim message only for [these events](../instructions/global.md#communication). A managed lead can receive an interim turn before its other assignments finish, subject to remaining attempts, concurrency and deadlines. The lead still makes the final decision after the relevant results settle.
 
 Only the operator can run [telemetry](sessions.md) and [evaluation](evaluations.md) commands. Final managed usage, when reported, arrives after the attempt. During work, use observable delays, retries and direct checks. Leave unmeasured costs unknown.
+
+## Coordination cost
+
+A model call's cost scales with its live context. Caching lowers the rate, not the volume. A wake-up therefore costs context multiplied by the calls it takes, and a coordinator holding a large context pays for it on every event. Three levers lower the total without removing a role: retain less, wake less often and inject less into each call.
+
+- Retained context depends on [shedding it at waits and phase boundaries](../skills/orchestrate/SKILL.md#dispatch-and-resume) and on [which lead receives the next piece of work](../skills/orchestrate/SKILL.md#assign-an-outcome).
+- Wake-ups depend on [how coupled work is assigned](../skills/orchestrate/SKILL.md#assign-an-outcome), on [which events warrant a message](../instructions/global.md) and on [where checks are recorded](../instructions/global.md) so owners above need not repeat them.
+- Harness's own share of the fixed prompt is its session-start text, [the global instructions](../instructions/global.md) followed by the CLI path line, and one description line per skill. A test caps `instructions/global.md` itself, without the path line, at 5,120 bytes. It also caps each description at 120 characters.
+
+The rest of the fixed prompt belongs to the host: tool schemas follow the enabled MCP servers and tools, the skills listing follows the enabled plugins and skills, and base instructions and a desktop host's orchestration text are the host's own. Reduce them in the host's configuration.
 
 ## Model selection
 
@@ -100,7 +110,7 @@ harness run spawn "$RUN" --after "$TRACE_READER" --read-only --title 'Check the 
   --text 'Check the shared findings against the slow fixture and return contrary evidence.'
 ```
 
-Issue independent assignments in the same turn and yield with a short checkpoint. Every managed launch consumes one attempt, including an interim owner turn or the owner's final return. Children start after the owner yields. A returning owner receives its brief, the previous attempt reference and instructions for inspecting the results. The new turn may have a different native session. Use `run result RUN_ID PARTICIPANT_ID --attempt ATTEMPT_ID` to inspect an earlier turn.
+Issue independent assignments in the same turn and yield with a short checkpoint in the turn's reply, which the run keeps. Every managed launch consumes one attempt, including an interim owner turn or the owner's final return. Children start after the owner yields. A returning owner receives its brief, the previous attempt reference and instructions for inspecting the results. The new turn may have a different native session. Use `run result RUN_ID PARTICIPANT_ID --attempt ATTEMPT_ID` to inspect an earlier turn.
 
 Children inherit their owner's resource, run limits, baseline record access and any read-only restriction. Grant additional accessible records with repeated `--context RECORD` flags. Dynamic participants see their own attempts, direct children and the completed peer inputs explicitly shared with them. Each `--after` binds the current completed attempt of a direct child of the delegating owner. Later revisions do not change the input. Create dependent work only after its inputs exist. File writes in the shared resource still need coordination.
 
