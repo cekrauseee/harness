@@ -7,6 +7,32 @@ use serde_json::json;
 use std::fs;
 
 #[test]
+fn a_direct_assignment_preserves_free_form_input_and_routes_replies_in_english() {
+    let f = Fixture::new();
+    let brief = "Verifique `ação/ui.rs`.\n\n## Texto\nMantenha “Pão de açúcar” em português.";
+    let run = f.start_with(
+        "echo-brief",
+        &["--text", brief, "--autonomous", "--read-only"],
+    );
+    let state = f.wait(&run, |s| s["state"] == "waiting");
+    let worker = text(&state["participants"][0]["id"]);
+    let reply = f.call(&["run", "result", &run, worker]);
+    let prompt = text(&reply["content"]);
+    assert_eq!(prompt.matches(brief).count(), 1);
+    assert!(
+        prompt
+            .lines()
+            .any(|line| line.contains("English") && line.contains("operator"))
+    );
+    assert!(
+        prompt
+            .lines()
+            .any(|line| line.contains(worker) && line.contains("read-only"))
+    );
+    assert!(!prompt.contains("run spawn"));
+}
+
+#[test]
 fn deadline_notice_yields_checkpoint_and_stays_with_its_attempt() {
     let f = Fixture::new();
     f.limits(json!({"attempt_seconds":6,"max_attempts":2}));
@@ -125,6 +151,16 @@ fn explicit_input_stays_fixed_when_both_assignments_are_revised() {
     let attempts = items(&state["attempts"]);
     assert_eq!(attempts.len(), 9, "{state}");
     assert!(attempts.iter().all(|a| a["state"] == "complete"), "{state}");
+    let helper = text(&attempts[1]["participant_id"]);
+    let denied = f.error(&[
+        "run",
+        "revise",
+        &run,
+        helper,
+        "--reason",
+        "Bypass the lead.",
+    ]);
+    assert_eq!(denied["code"], "scope_denied");
     assert_eq!(
         fs::read_to_string(f.project.join("original-attempt")).unwrap(),
         attempts[1]["id"]
@@ -145,6 +181,16 @@ fn retry_ceiling_cannot_be_waived_by_dismissing_required_work() {
     assert_eq!(codes, [0, 7, 0]);
     let participants = items(&state["participants"]);
     assert_eq!(participants.len(), 2);
+    let helper = participants.iter().find(|p| p["role"] == "helper").unwrap();
+    let denied = f.error(&[
+        "run",
+        "retry",
+        &run,
+        text(&helper["id"]),
+        "--reason",
+        "Bypass the lead.",
+    ]);
+    assert_eq!(denied["code"], "scope_denied");
     assert!(
         participants.iter().all(|p| p["state"] == "failed"),
         "{state}"

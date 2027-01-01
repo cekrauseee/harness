@@ -15,7 +15,7 @@ Managed attempts can acquire a reference before completion. Check the attempt st
 
 ## Interpret observations
 
-Use observations already available for the relevant operation. As operator, use `telemetry summary` in the narrowest useful scope to check linked attempts, timed calls and known outcomes. Report coverage for metrics that affect the answer. Attribute model and effort only to turns where observed. Missing values stay unknown.
+Use observations already available for the relevant operation. `telemetry summary` requires operator access. Request missing evidence through the direct owner and use the narrowest useful scope to check linked attempts, timed calls and known outcomes. Report coverage for metrics that affect the answer. Attribute model and effort only to turns where observed. Missing values stay unknown.
 
 Keep [attempts, turns and tools](../../docs/sessions.md#measure-a-turn-or-tool-call) separate. To identify actual waiting, check what blocked the next useful action. A 30-second call overlapping 25 seconds of useful work may add only five seconds of delay. Duration alone cannot establish the bottleneck.
 

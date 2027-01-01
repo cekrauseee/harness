@@ -201,6 +201,10 @@ pub fn stop_attempts(home: &Home, id: &str, reason: &str) -> Result<()> {
         }
         db.execute("UPDATE attempts SET state=?,ended=?,reason=? WHERE id=? AND state IN ('running','reserved','ambiguous')",params![state,db::now(),detail,string(&attempt,"id")])?;
     }
+    db.execute(
+        "DELETE FROM pending_wakes WHERE recipient IN (SELECT id FROM participants WHERE run_id=?)",
+        [id],
+    )?;
     if let Some(e) = problem {
         return Err(e);
     }
@@ -289,12 +293,49 @@ fn reserve(conn: &Connection, id: &str) -> Result<Option<Job>> {
         tx.commit()?;
         return Ok(None);
     }
-    let next = db::find(
+    // Start queued children before spending spare slots on interim turns.
+    // An already yielded lead can respond while its parent is running.
+    let candidates = db::rows(
         &tx,
-        "SELECT p.* FROM participants p LEFT JOIN participants owner ON owner.id=p.parent_id WHERE p.run_id=? AND p.state='ready' AND (p.parent_id IS NULL OR owner.state='waiting') ORDER BY p.parent_id IS NULL,p.id LIMIT 1",
-        [id],
+        "SELECT p.id,p.state FROM participants p LEFT JOIN participants owner ON owner.id=p.parent_id
+         WHERE p.run_id=? AND (
+            (p.state='ready' AND (p.parent_id IS NULL OR owner.state='waiting'))
+            OR (p.state='waiting' AND (p.parent_id IS NULL OR owner.state IN ('waiting','running'))
+                AND EXISTS (SELECT 1 FROM pending_wakes WHERE recipient=p.id))
+         ) AND NOT EXISTS (SELECT 1 FROM attempts a WHERE a.run_id=p.run_id AND a.participant_id=p.id
+                           AND a.state IN ('reserved','running','ambiguous'))
+         ORDER BY (p.state='ready' AND (p.parent_id IS NOT NULL OR (p.role='worker' AND ?!='task'))) DESC,
+                  p.state='waiting' DESC,p.parent_id IS NULL,p.id",
+        params![id, string(&run, "kind")],
     )?;
-    let Some(p) = next else {
+    let remaining = if candidates.is_empty() {
+        0
+    } else {
+        delegation::budget(&tx, &run)?["remaining_launches"]
+            .as_u64()
+            .unwrap_or_default()
+    };
+    let pending = if candidates.iter().any(|p| p["state"] == "waiting") {
+        delegation::pending_launches(&tx, id)?
+    } else {
+        0
+    };
+    let mut next = None;
+    for candidate in candidates {
+        let pid = string(&candidate, "id");
+        let p = db::participant(&tx, id, pid)?;
+        let interim = candidate["state"] == "waiting" && delegation::live_children(&tx, pid)?;
+        if candidate["state"] == "waiting" {
+            // A waiting owner already has one launch reserved. An interim
+            // turn must leave that launch intact for the final join.
+            if !delegation::is_lead(&run, &p) || remaining < pending + u64::from(interim) {
+                continue;
+            }
+        }
+        next = Some((p, interim));
+        break;
+    }
+    let Some((p, interim)) = next else {
         if running == 0 && run["state"] != "waiting" {
             tx.execute(
                 "UPDATE runs SET state='waiting',revision=revision+1 WHERE id=?",
@@ -304,7 +345,7 @@ fn reserve(conn: &Connection, id: &str) -> Result<Option<Job>> {
         tx.commit()?;
         return Ok(None);
     };
-    if delegation::budget(&tx, &run)?["remaining_launches"] == 0 {
+    if remaining == 0 {
         tx.execute("UPDATE runs SET state='failed',reason='Shared attempt limit reached',revision=revision+1 WHERE id=?",[id])?;
         tx.commit()?;
         return Ok(None);
@@ -321,9 +362,10 @@ fn reserve(conn: &Connection, id: &str) -> Result<Option<Job>> {
     // Empty legacy path preserves v1 schema compatibility without creating any log.
     tx.execute("INSERT INTO attempts(id,run_id,participant_id,state,created,deadline,output_path) VALUES(?,?,?,'reserved',?,?,'')",params![key,id,pid,now,until])?;
     tx.execute(
-        "UPDATE participants SET state='running',next_state=NULL WHERE id=?",
-        [pid],
+        "UPDATE participants SET state='running',next_state=? WHERE id=?",
+        params![interim.then_some("waiting"), pid],
     )?;
+    tx.execute("DELETE FROM pending_wakes WHERE recipient=?", [pid])?;
     tx.execute(
         "UPDATE runs SET state='active',revision=revision+1 WHERE id=?",
         [id],
@@ -394,6 +436,9 @@ fn finish(
         "UPDATE participants SET state=?,next_state=NULL WHERE id=?",
         params![next, job.pid()],
     )?;
+    if state != "complete" || !matches!(next, "waiting" | "ready") {
+        tx.execute("DELETE FROM pending_wakes WHERE recipient=?", [job.pid()])?;
+    }
     let recipient = delegation::recipient(&tx, &participant)?;
     // The final answer is the delivered message. Never persist the provider transcript.
     if !output.message.trim().is_empty() {
@@ -710,10 +755,367 @@ mod tests {
         )?;
         conn.execute(
             "INSERT INTO participants(id,run_id,module,role,profile_json,context_json,cwd,state,token_hash,prompt)
-             VALUES('worker','r-test','task','worker','{}','[]',?,'ready','test','fixture')",
+             VALUES('r-test.task.worker','r-test','task','worker','{}','[]',?,'ready','test','fixture')",
             [root.to_string_lossy().as_ref()],
         )?;
         Ok((home, conn))
+    }
+
+    const OWNER: &str = "r-test.task.worker";
+
+    fn enqueue(conn: &Connection, recipient: &str) -> Result<()> {
+        let id = db::id("m-");
+        messages::deliver(conn, &id, "r-test", "operator", recipient, "Update")?;
+        conn.execute(
+            "INSERT INTO pending_wakes(recipient,message_id) VALUES(?,?)",
+            params![recipient, id],
+        )?;
+        Ok(())
+    }
+
+    fn waiting_owner(conn: &Connection, concurrency: u64, launches: u64) -> Result<()> {
+        conn.execute(
+            "UPDATE runs SET limits_json=json_set(limits_json,'$.concurrency',?,'$.max_attempts',?)",
+            params![concurrency, launches],
+        )?;
+        conn.execute("UPDATE participants SET state='waiting'", [])?;
+        conn.execute(
+            "INSERT INTO participants(id,run_id,module,role,profile_json,context_json,cwd,state,token_hash,prompt,parent_id)
+             SELECT 'child',run_id,module,'helper','{}','[]',cwd,'ready','child','fixture',id FROM participants WHERE id=?",
+            [OWNER],
+        )?;
+        enqueue(conn, OWNER)
+    }
+
+    #[test]
+    fn queued_child_and_final_return_survive_blocked_wakes() -> Result<()> {
+        for (concurrency, launches) in [(1, 3), (2, 2)] {
+            let tmp = tempfile::tempdir()?;
+            let (_, conn) = ready_run(tmp.path())?;
+            waiting_owner(&conn, concurrency, launches)?;
+            let child = reserve(&conn, "r-test")?.unwrap();
+            assert_eq!(child.pid(), "child");
+            assert!(reserve(&conn, "r-test")?.is_none());
+            assert_eq!(db::participant(&conn, "r-test", OWNER)?["state"], "waiting");
+            assert!(db::exists(&conn, "SELECT 1 FROM pending_wakes", [])?);
+            finish(&conn, &child, 0, None, Outcome::default())?;
+            let owner = reserve(&conn, "r-test")?.unwrap();
+            assert_eq!(owner.pid(), OWNER);
+            assert!(!db::exists(&conn, "SELECT 1 FROM pending_wakes", [])?);
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn last_child_during_interim_turn_schedules_one_final_join() -> Result<()> {
+        let tmp = tempfile::tempdir()?;
+        let (_, conn) = ready_run(tmp.path())?;
+        waiting_owner(&conn, 3, 4)?;
+        enqueue(&conn, OWNER)?;
+        let child = reserve(&conn, "r-test")?.unwrap();
+        let interim = reserve(&conn, "r-test")?.unwrap();
+        assert_eq!(interim.pid(), OWNER);
+        assert!(!db::exists(&conn, "SELECT 1 FROM pending_wakes", [])?);
+        enqueue(&conn, OWNER)?;
+        finish(&conn, &child, 0, None, Outcome::default())?;
+        assert!(reserve(&conn, "r-test")?.is_none());
+        assert_eq!(delegation::pending_launches(&conn, "r-test")?, 1);
+        finish(&conn, &interim, 0, None, Outcome::default())?;
+        assert_eq!(db::participant(&conn, "r-test", OWNER)?["state"], "ready");
+        let join = reserve(&conn, "r-test")?.unwrap();
+        assert_eq!(join.pid(), OWNER);
+        assert!(!db::exists(&conn, "SELECT 1 FROM pending_wakes", [])?);
+        finish(&conn, &join, 0, None, Outcome::default())?;
+        assert!(reserve(&conn, "r-test")?.is_none());
+        Ok(())
+    }
+
+    fn workflow_run(root: &std::path::Path, launches: u64) -> Result<(Home, Connection)> {
+        let (home, conn) = ready_run(root)?;
+        conn.execute(
+            "UPDATE runs SET kind='develop',definition_json=?,limits_json=json_set(limits_json,'$.max_attempts',?)",
+            params![json!({"modules":[{"id":"a"},{"id":"b","depends_on":["a"]}]}).to_string(),launches],
+        )?;
+        conn.execute_batch(
+            "UPDATE participants SET id='a',module='a',role='coordinator';
+             INSERT INTO participants(id,run_id,module,role,profile_json,context_json,cwd,state,token_hash,prompt)
+             VALUES('wa','r-test','a','worker','{}','[]','.','idle','wa','fixture'),
+                   ('b','r-test','b','coordinator','{}','[]','.','idle','b','fixture'),
+                   ('wb','r-test','b','worker','{}','[]','.','idle','wb','fixture'),
+                   ('integration','r-test','integration','integration','{}','[]','.','idle','integration','fixture');",
+        )?;
+        Ok((home, conn))
+    }
+
+    fn actor(conn: &Connection, id: &str) -> Result<crate::Actor> {
+        Ok(crate::Actor {
+            id: id.into(),
+            participant: db::participant(conn, "r-test", id)?,
+            run: db::run(conn, "r-test")?,
+        })
+    }
+
+    fn run_as(home: &Home, owner: &crate::Actor, args: &[&str]) -> Result<Value> {
+        use clap::Parser;
+        let cli =
+            crate::Cli::try_parse_from(["harness", "run"].into_iter().chain(args.iter().copied()))?;
+        let crate::Command::Run(command) = cli.command else {
+            unreachable!()
+        };
+        runs::execute(home, Some(owner), command)
+    }
+
+    fn decide(home: &Home, conn: &Connection, job: &Job, target: Option<&str>) -> Result<()> {
+        let owner = actor(conn, job.pid())?;
+        let revision = owner.run["revision"].to_string();
+        let mut args = vec![
+            "decide",
+            "r-test",
+            "--revision",
+            &revision,
+            "--reason",
+            "fixture",
+            "--event",
+        ];
+        match target {
+            Some(worker) => args.extend(["delegate", "--to", worker]),
+            None => args.push("accept"),
+        }
+        run_as(home, &owner, &args)?;
+        Ok(())
+    }
+
+    fn reserve_expected(conn: &Connection, id: &str) -> Result<Job> {
+        let job = reserve(conn, "r-test")?.unwrap();
+        assert_eq!(job.pid(), id);
+        Ok(job)
+    }
+
+    #[test]
+    fn configured_worker_and_dependent_controllers_keep_their_launches() -> Result<()> {
+        for launches in [7, 8] {
+            let tmp = tempfile::tempdir()?;
+            let (home, conn) = workflow_run(tmp.path(), launches)?;
+            for (module, worker) in [("a", "wa"), ("b", "wb")] {
+                let owner = reserve_expected(&conn, module)?;
+                decide(&home, &conn, &owner, Some(worker))?;
+                finish(&conn, &owner, 0, None, Outcome::default())?;
+                let child = reserve_expected(&conn, worker)?;
+                enqueue(&conn, module)?;
+                if module == "a" && launches == 8 {
+                    let interim = reserve_expected(&conn, module)?;
+                    finish(&conn, &interim, 0, None, Outcome::default())?;
+                    enqueue(&conn, module)?;
+                }
+                assert!(reserve(&conn, "r-test")?.is_none());
+                finish(&conn, &child, 0, None, Outcome::default())?;
+                let join = reserve_expected(&conn, module)?;
+                decide(&home, &conn, &join, None)?;
+                finish(&conn, &join, 0, None, Outcome::default())?;
+            }
+            let integration = reserve_expected(&conn, "integration")?;
+            decide(&home, &conn, &integration, None)?;
+            finish(&conn, &integration, 0, None, Outcome::default())?;
+            let run = db::run(&conn, "r-test")?;
+            assert_eq!(run["state"], "accepted");
+            assert_eq!(delegation::budget(&conn, &run)?["remaining_launches"], 0);
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn configured_reassignment_precedes_an_interim_wake_in_another_module() -> Result<()> {
+        for state in ["failed", "interrupted"] {
+            let tmp = tempfile::tempdir()?;
+            let (home, conn) = workflow_run(tmp.path(), 9)?;
+            conn.execute("UPDATE runs SET definition_json=json_remove(definition_json,'$.modules[1].depends_on')", [])?;
+            let assign = |module: &str, worker: &str| -> Result<Job> {
+                let owner = reserve_expected(&conn, module)?;
+                decide(&home, &conn, &owner, Some(worker))?;
+                finish(&conn, &owner, 0, None, Outcome::default())?;
+                reserve_expected(&conn, worker)
+            };
+            let wa = assign("a", "wa")?;
+            let wb = assign("b", "wb")?;
+            assert_eq!(delegation::pending_launches(&conn, "r-test")?, 3);
+            finish(&conn, &wb, 1, None, Outcome::default())?;
+            if state == "interrupted" {
+                // Model the persisted worker state after recovery.
+                conn.execute(
+                    "UPDATE participants SET state='interrupted' WHERE id='wb'",
+                    [],
+                )?;
+            }
+            enqueue(&conn, "a")?;
+            assert_eq!(delegation::pending_launches(&conn, "r-test")?, 5);
+            let retry = assign("b", "wb")?;
+            finish(&conn, &retry, 0, None, Outcome::default())?;
+            finish(&conn, &wa, 0, None, Outcome::default())?;
+            for id in ["a", "b", "integration"] {
+                let join = reserve_expected(&conn, id)?;
+                decide(&home, &conn, &join, None)?;
+                finish(&conn, &join, 0, None, Outcome::default())?;
+            }
+            let run = db::run(&conn, "r-test")?;
+            assert_eq!(run["state"], "accepted");
+            assert_eq!(delegation::budget(&conn, &run)?["remaining_launches"], 0);
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn exhausted_configured_workers_do_not_reserve_another_round() -> Result<()> {
+        let tmp = tempfile::tempdir()?;
+        let (_, conn) = workflow_run(tmp.path(), 7)?;
+        conn.execute("UPDATE participants SET state='failed',rounds=(SELECT json_extract(limits_json,'$.max_rounds') FROM runs) WHERE id='wb'", [])?;
+        assert_eq!(delegation::pending_launches(&conn, "r-test")?, 5);
+        Ok(())
+    }
+
+    #[test]
+    fn configured_workers_share_one_return_when_assigned_together() -> Result<()> {
+        let tmp = tempfile::tempdir()?;
+        let (home, conn) = workflow_run(tmp.path(), 8)?;
+        conn.execute("INSERT INTO participants(id,run_id,module,role,profile_json,context_json,cwd,state,token_hash,prompt)
+                      VALUES('wa2','r-test','a','worker','{}','[]','.','idle','wa2','fixture')", [])?;
+        assert_eq!(delegation::pending_launches(&conn, "r-test")?, 8);
+        let owner = reserve(&conn, "r-test")?.unwrap();
+        for worker in ["wa", "wa2"] {
+            decide(&home, &conn, &owner, Some(worker))?;
+            assert_eq!(delegation::pending_launches(&conn, "r-test")?, 7);
+        }
+        finish(&conn, &owner, 0, None, Outcome::default())?;
+        assert_eq!(delegation::pending_launches(&conn, "r-test")?, 7);
+        Ok(())
+    }
+
+    #[test]
+    fn configured_delegation_preserves_downstream_workers() -> Result<()> {
+        let tmp = tempfile::tempdir()?;
+        let (home, conn) = workflow_run(tmp.path(), 6)?;
+        let owner = reserve(&conn, "r-test")?.unwrap();
+        let error = decide(&home, &conn, &owner, Some("wa")).unwrap_err();
+        assert_eq!(error.downcast::<crate::Fault>()?.code, "budget_exhausted");
+        assert_eq!(db::participant(&conn, "r-test", "wa")?["state"], "idle");
+        Ok(())
+    }
+
+    #[test]
+    fn dynamic_spawn_preserves_configured_assignment_and_return() -> Result<()> {
+        for spare in [false, true] {
+            let tmp = tempfile::tempdir()?;
+            let (home, conn) = workflow_run(tmp.path(), 8 + u64::from(spare))?;
+            let owner = reserve(&conn, "r-test")?.unwrap();
+            let a = actor(&conn, owner.pid())?;
+            assert_eq!(delegation::can_spawn(&conn, &a.run, &a.participant)?, spare);
+            files::write_json(
+                &runs::directory(&home, "r-test").join("credentials.json"),
+                &json!({}),
+            )?;
+            let result = run_as(
+                &home,
+                &a,
+                &[
+                    "spawn",
+                    "r-test",
+                    "--text",
+                    "check",
+                    "--provider",
+                    "codex",
+                    "--model",
+                    "fixture",
+                    "--effort",
+                    "high",
+                    "--reason",
+                    "fixture",
+                ],
+            );
+            if spare {
+                result?;
+                assert_eq!(delegation::pending_launches(&conn, "r-test")?, 8);
+                finish(&conn, &owner, 0, None, Outcome::default())?;
+                assert_eq!(delegation::pending_launches(&conn, "r-test")?, 8);
+            } else {
+                assert_eq!(
+                    result.unwrap_err().downcast::<crate::Fault>()?.code,
+                    "budget_exhausted"
+                );
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn dynamic_spawn_reuses_interim_task_return() -> Result<()> {
+        for spare in [false, true] {
+            let tmp = tempfile::tempdir()?;
+            let (_, conn) = ready_run(tmp.path())?;
+            waiting_owner(&conn, 3, 3 + u64::from(spare))?;
+            let child = reserve(&conn, "r-test")?.unwrap();
+            assert_eq!(child.pid(), "child");
+            let interim = reserve(&conn, "r-test")?.unwrap();
+            let lead = actor(&conn, interim.pid())?;
+            assert_eq!(
+                delegation::can_spawn(&conn, &lead.run, &lead.participant)?,
+                spare
+            );
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn failed_interim_attempt_clears_wakes_but_preserves_messages_and_join() -> Result<()> {
+        let tmp = tempfile::tempdir()?;
+        let (_, conn) = ready_run(tmp.path())?;
+        waiting_owner(&conn, 2, 4)?;
+        let child = reserve(&conn, "r-test")?.unwrap();
+        let interim = reserve(&conn, "r-test")?.unwrap();
+        enqueue(&conn, OWNER)?;
+        finish(&conn, &interim, 1, None, Outcome::default())?;
+        assert!(!db::exists(&conn, "SELECT 1 FROM pending_wakes", [])?);
+        assert_eq!(
+            conn.query_row(
+                "SELECT COUNT(*) FROM messages WHERE recipient=?",
+                [OWNER],
+                |r| r.get::<_, u64>(0)
+            )?,
+            2
+        );
+        assert!(reserve(&conn, "r-test")?.is_none());
+        finish(&conn, &child, 1, None, Outcome::default())?;
+        let join = reserve(&conn, "r-test")?.unwrap();
+        finish(&conn, &join, 0, None, Outcome::default())?;
+        assert_eq!(db::participant(&conn, "r-test", OWNER)?["state"], "failed");
+        Ok(())
+    }
+
+    #[test]
+    fn waiting_lead_can_resume_under_a_running_parent_only_after_recovery() -> Result<()> {
+        let tmp = tempfile::tempdir()?;
+        let (_, conn) = ready_run(tmp.path())?;
+        waiting_owner(&conn, 2, 4)?;
+        conn.execute(
+            "UPDATE participants SET role='lead',state='waiting' WHERE id='child'",
+            [],
+        )?;
+        let parent = reserve(&conn, "r-test")?.unwrap();
+        assert_eq!(parent.pid(), OWNER);
+        enqueue(&conn, "child")?;
+        conn.execute(
+            "INSERT INTO attempts(id,run_id,participant_id,state,created,deadline,output_path)
+             VALUES('prior','r-test','child','ambiguous',0,1,'')",
+            [],
+        )?;
+        assert!(reserve(&conn, "r-test")?.is_none());
+        conn.execute("UPDATE attempts SET state='complete' WHERE id='prior'", [])?;
+        let lead = reserve(&conn, "r-test")?.unwrap();
+        assert_eq!(lead.pid(), "child");
+        finish(&conn, &lead, 0, None, Outcome::default())?;
+        assert_eq!(
+            db::participant(&conn, "r-test", OWNER)?["next_state"],
+            "ready"
+        );
+        Ok(())
     }
 
     #[test]
@@ -721,14 +1123,17 @@ mod tests {
         let tmp = tempfile::tempdir()?;
         let (home, conn) = ready_run(tmp.path())?;
         let job = reserve(&conn, "r-test")?.unwrap();
+        enqueue(&conn, OWNER)?;
         conn.execute("UPDATE runs SET state='cancelled' WHERE id='r-test'", [])?;
         let mut command = Command::new(tmp.path().join("must-not-launch"));
         assert!(release(&home, &conn, &job, &mut command)?.is_none());
+        stop_attempts(&home, "r-test", "cancelled")?;
+        assert!(!db::exists(&conn, "SELECT 1 FROM pending_wakes", [])?);
         let row = db::find(&conn, "SELECT * FROM attempts WHERE id=?", [job.id()])?.unwrap();
         assert_eq!(row["state"], "interrupted");
         assert!(row["started"].is_null() && row["pid"].is_null());
         assert_eq!(
-            db::participant(&conn, "r-test", "worker")?["state"],
+            db::participant(&conn, "r-test", "r-test.task.worker")?["state"],
             "interrupted"
         );
         Ok(())

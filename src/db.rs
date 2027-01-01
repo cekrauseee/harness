@@ -41,6 +41,21 @@ pub fn connect(home: &Home) -> Result<Connection> {
     )? {
         db.execute_batch(sessions::SCHEMA)?;
     }
+    if !exists(
+        &db,
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='pending_wakes'",
+        [],
+    )? {
+        let tx = transaction(&db)?;
+        tx.execute_batch(
+            "CREATE TABLE IF NOT EXISTS pending_wakes (
+                recipient TEXT NOT NULL REFERENCES participants(id),
+                message_id TEXT PRIMARY KEY REFERENCES messages(id)
+            );
+            CREATE INDEX IF NOT EXISTS pending_wakes_recipient ON pending_wakes(recipient);",
+        )?;
+        tx.commit()?;
+    }
     Ok(db)
 }
 pub fn transaction(db: &Connection) -> Result<Transaction<'_>> {
@@ -97,4 +112,51 @@ pub fn field(row: &Value, key: &str) -> Result<Value> {
     Ok(serde_json::from_str(row[key].as_str().ok_or_else(
         || fail("invalid_state", format!("Missing {key}.")),
     )?)?)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pending_wakes_upgrade_preserves_v1_messages_without_replaying_them() -> Result<()> {
+        let tmp = tempfile::tempdir()?;
+        let home = Home::new(Some(tmp.path().to_owned()), None, None)?;
+        let old = Connection::open(tmp.path().join("state.sqlite"))?;
+        old.execute_batch(include_str!("schema.sql"))?;
+        old.execute_batch(
+            "INSERT INTO runs(id,environment,kind,state,created,deadline,limits_json,definition_json,authorization)
+             VALUES('r-test','test','task','waiting',1,2,'{}','{}','test');
+             INSERT INTO participants(id,run_id,module,role,profile_json,context_json,cwd,state,token_hash,prompt)
+             VALUES('r-test.task.worker','r-test','task','worker','{}','[]','.','waiting','test','test');
+             INSERT INTO messages(id,run_id,sender,recipient,body,created)
+             VALUES('m-old','r-test','operator','r-test.task.worker','old message',1);",
+        )?;
+        drop(old);
+
+        let upgraded = connect(&home)?;
+        assert!(!exists(&upgraded, "SELECT 1 FROM pending_wakes", [])?);
+        assert!(exists(
+            &upgraded,
+            "SELECT 1 FROM messages WHERE id='m-old'",
+            []
+        )?);
+        upgraded.execute_batch(
+            "INSERT INTO messages(id,run_id,sender,recipient,body,created)
+             VALUES('m-new','r-test','operator','r-test.task.worker','new message',2);
+             INSERT INTO pending_wakes(recipient,message_id) VALUES('r-test.task.worker','m-new');",
+        )?;
+        drop(upgraded);
+
+        let reopened = connect(&home)?;
+        assert_eq!(
+            reopened.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))?,
+            1
+        );
+        assert_eq!(
+            rows(&reopened, "SELECT * FROM pending_wakes", [])?,
+            vec![json!({"recipient":"r-test.task.worker","message_id":"m-new"})],
+        );
+        Ok(())
+    }
 }

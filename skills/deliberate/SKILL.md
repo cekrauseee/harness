@@ -7,7 +7,7 @@ description: Resolve a consequential question through independent peer judgments
 
 Use independent judgment when a consequential tradeoff remains open and competing views could change the decision. Name the decision owner, constraints, evidence that would settle the question and the stopping condition.
 
-Engage authorized peers through [orchestration](../orchestrate/SKILL.md). Honor explicit selections and shared limits. Use the best available frontier model with high reasoning effort for deliberation. If unavailable, raise the gap with the owner before considering an alternative.
+Engage independent perspectives through authorized [orchestration](../orchestrate/SKILL.md). Primary assignments go through leads. Workers raise requests for another perspective with their direct owner. Honor explicit selections and shared limits. Use the best available frontier model with high reasoning effort for deliberation. If unavailable, raise the gap with the owner before considering an alternative.
 
 Give each peer the context needed to form an independent position. Leave conclusions open. Contribute your own position, exchange substantive arguments and test assumptions and tradeoffs against evidence. Revise your view when warranted.
 

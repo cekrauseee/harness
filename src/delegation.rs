@@ -71,33 +71,69 @@ pub fn budget(conn: &Connection, run: &Value) -> Result<Value> {
         json!({"remaining_launches":remaining,"retries":retries,"remaining_retries":remaining.min(available),"remaining_seconds":(run["deadline"].as_f64().unwrap_or_default()-db::now()) as u64}),
     )
 }
+pub fn task_entry(run: &Value, p: &Value) -> bool {
+    // Existing task entries retain their original worker role and stable ID.
+    run["kind"] == "task"
+        && p["parent_id"].is_null()
+        && matches!(string(p, "role"), "lead" | "worker")
+}
+pub fn configured_worker(run: &Value, p: &Value) -> bool {
+    run["kind"] != "task" && p["parent_id"].is_null() && p["role"] == "worker"
+}
+pub fn is_lead(run: &Value, p: &Value) -> bool {
+    if !p["parent_id"].is_null() {
+        return p["role"] == "lead";
+    }
+    task_entry(run, p)
+        || (run["kind"] != "task" && matches!(string(p, "role"), "coordinator" | "integration"))
+}
+pub(crate) fn can_spawn(conn: &Connection, run: &Value, parent: &Value) -> Result<bool> {
+    let remaining = budget(conn, run)?["remaining_launches"]
+        .as_u64()
+        .unwrap_or_default();
+    let pending = pending_after(conn, string(run, "id"), Some(string(parent, "id")))?;
+    Ok(remaining > pending)
+}
+
 fn capacity(conn: &Connection, run: &Value, parent: &Value, retry: bool) -> Result<()> {
-    let b = budget(conn, run)?;
     require(
-        !retry || b["remaining_retries"] != 0,
+        !retry || budget(conn, run)?["remaining_retries"] != 0,
         "budget_exhausted",
         "Retry limit reached.",
     )?;
-    let pending:u64=conn.query_row("SELECT COUNT(*) FROM participants WHERE run_id=? AND (state IN ('ready','waiting') OR next_state='waiting')",[string(run,"id")],|r|r.get(0))?;
-    let returning = !matches!(string(parent, "state"), "ready" | "waiting")
-        && parent["next_state"] != "waiting";
     require(
-        b["remaining_launches"].as_u64().unwrap_or_default() > pending + u64::from(returning),
+        can_spawn(conn, run, parent)?,
         "budget_exhausted",
-        "Preserve capacity for the owners to return. Keep this work local or return partial evidence.",
+        "Preserve capacity for the owners to return. Report the gap and the capacity you need to your owner.",
     )
 }
-fn owner(conn: &Connection, run: &str, who: &str, actor: Option<&Actor>) -> Result<Value> {
+fn assignment_owner(
+    conn: &Connection,
+    run: &Value,
+    actor: &Actor,
+    child: Option<&Value>,
+) -> Result<Value> {
+    let parent = db::participant(conn, string(run, "id"), &actor.id)?;
+    if let Some(child) = child {
+        require(
+            child["parent_id"] == actor.id,
+            "scope_denied",
+            "Route this decision through the direct owner.",
+        )?;
+    }
+    // Older workflows allowed workers to spawn. Only their persisted
+    // assignments can be serviced, never a new delegation.
     require(
-        actor.is_none_or(|a| a.id == who),
+        is_lead(run, &parent) || (child.is_some() && configured_worker(run, &parent)),
         "scope_denied",
-        "Route this decision through the direct owner.",
+        "A leaf cannot delegate.",
     )?;
-    let parent = db::participant(conn, run, who)?;
+    // The last child may have finished during this turn. A new assignment
+    // reuses that ready return and puts it back into waiting in record().
     require(
-        parent["state"] != "accepted"
-            && (parent["next_state"].is_null() || parent["next_state"] == "waiting")
-            && (actor.is_none() || parent["state"] == "running"),
+        parent["state"] == "running"
+            && (parent["next_state"].is_null()
+                || matches!(string(&parent, "next_state"), "waiting" | "ready")),
         "invalid_state",
         "The owner cannot delegate in its current state.",
     )?;
@@ -105,26 +141,23 @@ fn owner(conn: &Connection, run: &str, who: &str, actor: Option<&Actor>) -> Resu
 }
 fn record(
     conn: &Connection,
-    parent: &Value,
+    id: &str,
+    parent: Option<&Value>,
     event: &str,
     target: &str,
     reason: &str,
 ) -> Result<()> {
-    let id = string(parent, "run_id");
-    let who = string(parent, "id");
+    let who = parent.map(|p| string(p, "id"));
     conn.execute(
         "UPDATE runs SET state='active',revision=revision+1 WHERE id=?",
         [id],
     )?;
     conn.execute("INSERT INTO decisions(run_id,participant_id,event,target,reason,created,revision) SELECT id,?,?,?,?,?,revision FROM runs WHERE id=?",params![who,event,target,reason,db::now(),id])?;
-    if event != "dismiss" {
-        let column = if parent["state"] == "running" {
-            "next_state"
-        } else {
-            "state"
-        };
+    if let Some(who) = who
+        && event != "dismiss"
+    {
         conn.execute(
-            &format!("UPDATE participants SET {column}='waiting' WHERE id=?"),
+            "UPDATE participants SET next_state='waiting' WHERE id=?",
             [who],
         )?;
     }
@@ -135,7 +168,7 @@ pub fn spawn(home: &Home, actor: Option<&Actor>, a: Assignment) -> Result<Value>
         actor.ok_or_else(|| fail("invalid_identity", "Delegation needs a managed owner."))?;
     actor.check_run(&a.id)?;
     require(
-        actor.participant["role"] != "helper",
+        is_lead(&actor.run, &actor.participant),
         "scope_denied",
         "A leaf cannot delegate.",
     )?;
@@ -168,7 +201,7 @@ pub fn spawn(home: &Home, actor: Option<&Actor>, a: Assignment) -> Result<Value>
     let conn = db::connect(home)?;
     let tx = db::transaction(&conn)?;
     let run = runs::active_run(&tx, &a.id)?;
-    let parent = owner(&tx, &a.id, &actor.id, Some(actor))?;
+    let parent = assignment_owner(&tx, &run, actor, None)?;
     capacity(&tx, &run, &parent, false)?;
     let mut shared = json!({});
     for source in &a.after {
@@ -190,7 +223,14 @@ pub fn spawn(home: &Home, actor: Option<&Actor>, a: Assignment) -> Result<Value>
     profile["inputs"] = shared;
     profile["title"] = json!(a.title);
     tx.execute("INSERT INTO participants(id,run_id,module,role,profile_json,context_json,cwd,state,token_hash,prompt,parent_id) VALUES(?,?,?,?,?,?,?,'ready',?,?,?)",params![key,a.id,string(&parent,"module"),role,profile.to_string(),json!(a.context).to_string(),string(&parent,"cwd"),files::revision(secret.as_bytes()),prompt.trim(),actor.id])?;
-    record(&tx, &parent, "spawn", &key, string(&profile, "reason"))?;
+    record(
+        &tx,
+        &a.id,
+        Some(&parent),
+        "spawn",
+        &key,
+        string(&profile, "reason"),
+    )?;
     let path = runs::directory(home, &a.id).join("credentials.json");
     let mut tokens = files::read_json(&path)?;
     tokens[&key] = json!(secret);
@@ -211,29 +251,24 @@ pub fn follow_up(home: &Home, actor: Option<&Actor>, a: FollowUp, event: &str) -
     let tx = db::transaction(&conn)?;
     let run = runs::active_run(&tx, &a.id)?;
     let child = db::participant(&tx, &a.id, &a.participant)?;
-    let parent = owner(
-        &tx,
-        &a.id,
-        child["parent_id"]
-            .as_str()
-            .ok_or_else(|| fail("not_found", "Choose a dynamic assignment."))?,
-        actor,
-    )?;
-    if actor.is_none() {
+    let parent = if let Some(actor) = actor {
+        Some(assignment_owner(&tx, &run, actor, Some(&child))?)
+    } else {
         require(
-            parent["parent_id"].is_null() && (event == "retry" || run["kind"] == "task"),
+            event != "dismiss" && child["parent_id"].is_null() && is_lead(&run, &child),
             "scope_denied",
-            "Route nested corrections through the lead.",
+            "Route corrections through a top-level lead.",
         )?;
         require(
-            parent["state"] != "running" && run["state"] == "waiting",
+            child["state"] != "running" && run["state"] == "waiting",
             "in_use",
-            "Wait for the owner to yield.",
+            "Wait for the lead to yield.",
         )?;
-    }
+        None
+    };
     require(
         if event == "revise" {
-            child["state"] == "complete"
+            child["state"] == "complete" || (parent.is_none() && child["state"] == "waiting")
         } else {
             matches!(string(&child, "state"), "failed" | "interrupted")
         },
@@ -257,14 +292,37 @@ pub fn follow_up(home: &Home, actor: Option<&Actor>, a: FollowUp, event: &str) -
         )?;
         "dismissed"
     } else {
-        capacity(&tx, &run, &parent, event == "retry")?;
+        if let Some(parent) = &parent {
+            capacity(&tx, &run, parent, event == "retry")?;
+        }
         "ready"
     };
     tx.execute(
         "UPDATE participants SET state=?,next_state=NULL WHERE id=?",
         params![state, a.participant],
     )?;
-    record(&tx, &parent, event, &a.participant, &a.reason)?;
+    if parent.is_none() {
+        // Count the lead once, including when it already had a return reserved.
+        let b = budget(&tx, &run)?;
+        require(
+            event != "retry" || b["remaining_retries"] != 0,
+            "budget_exhausted",
+            "Retry limit reached.",
+        )?;
+        require(
+            b["remaining_launches"].as_u64().unwrap_or_default() >= pending_launches(&tx, &a.id)?,
+            "budget_exhausted",
+            "Preserve capacity for the owners to return.",
+        )?;
+    }
+    record(
+        &tx,
+        &a.id,
+        parent.as_ref(),
+        event,
+        &a.participant,
+        &a.reason,
+    )?;
     tx.commit()?;
     Ok(json!({"run":a.id,"participant":a.participant,"state":state,"budget":"original"}))
 }
@@ -296,13 +354,7 @@ pub fn recipient(conn: &Connection, p: &Value) -> Result<String> {
     Ok(owner.map_or_else(|| "operator".into(), |o| string(&o, "id").into()))
 }
 pub fn wake(conn: &Connection, owner: &str) -> Result<()> {
-    if owner != "operator"
-        && !db::exists(
-            conn,
-            "SELECT 1 FROM participants p JOIN participants o ON o.run_id=p.run_id WHERE o.id=? AND p.state IN ('ready','running','waiting') AND (p.parent_id=o.id OR (o.role='coordinator' AND p.module=o.module AND p.role='worker'))",
-            [owner],
-        )?
-    {
+    if owner != "operator" && !live_children(conn, owner)? {
         conn.execute(
             "UPDATE participants SET state='ready' WHERE id=? AND state='waiting'",
             [owner],
@@ -310,4 +362,49 @@ pub fn wake(conn: &Connection, owner: &str) -> Result<()> {
         conn.execute("UPDATE participants SET next_state='ready' WHERE id=? AND state='running' AND next_state='waiting'",[owner])?;
     }
     Ok(())
+}
+
+pub fn live_children(conn: &Connection, owner: &str) -> Result<bool> {
+    db::exists(
+        conn,
+        "SELECT 1 FROM participants p JOIN participants o ON o.run_id=p.run_id
+         WHERE o.id=? AND p.state IN ('ready','running','waiting')
+           AND (p.parent_id=o.id OR (o.role='coordinator' AND p.module=o.module AND p.role='worker'))",
+        [owner],
+    )
+}
+
+pub fn pending_launches(conn: &Connection, id: &str) -> Result<u64> {
+    pending_after(conn, id, None)
+}
+
+fn pending_after(conn: &Connection, id: &str, spawning_owner: Option<&str>) -> Result<u64> {
+    // Reserve one turn per scheduled participant, including the prospective
+    // owner's return. Required assignments each need a launch and share
+    // one coordinator return per module. A running coordinator can reuse
+    // its pending return only if it can assign those workers this turn.
+    Ok(conn.query_row(
+        "WITH required_workers AS (
+            SELECT p.id,p.module FROM participants p JOIN runs r ON r.id=p.run_id
+            WHERE p.run_id=?1 AND r.kind!='task' AND p.role='worker' AND p.parent_id IS NULL
+              AND (p.state='idle' OR (p.state IN ('failed','interrupted')
+                   AND p.rounds < json_extract(r.limits_json,'$.max_rounds')))
+         )
+         SELECT COUNT(*) FROM (
+            SELECT id FROM participants WHERE run_id=?1 AND (
+                id=?2 OR state IN ('ready','waiting') OR next_state IN ('ready','waiting')
+                OR (role IN ('coordinator','integration') AND (state IN ('idle','blocked') OR next_state='blocked'))
+            )
+            UNION ALL
+            SELECT id FROM required_workers
+            UNION ALL
+            SELECT c.id FROM participants c WHERE c.run_id=?1 AND c.role='coordinator'
+              AND c.module IN (SELECT module FROM required_workers) AND (
+                c.state!='running' OR c.next_state IS NULL OR c.id=?2
+                OR EXISTS (SELECT 1 FROM participants d WHERE d.parent_id=c.id AND d.state NOT IN ('complete','dismissed'))
+            )
+         )",
+        params![id, spawning_owner],
+        |r| r.get(0),
+    )?)
 }

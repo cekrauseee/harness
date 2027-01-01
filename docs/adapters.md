@@ -16,20 +16,22 @@ Use a managed adapter when the supervising agent needs to launch a process in an
 
 Read `harness --json config show`. Add the mapping to a copy of `data.settings`, preserve other settings and pass that object to `harness config write --file settings.json --revision REVISION` using `data.revision`. Use a distinct host identifier and an absolute executable path. Registration allows local execution with access to the working directory and participant credentials. The mapping is captured at run creation. Keep each executable available for the life of its runs.
 
-A delegating agent can select the adapter for a task, a child or a workflow node. The following example assumes the named environment, resource and adapter have already been prepared and the host supports the chosen model and effort.
+A delegating agent can select the adapter for a task entry lead, a child or a workflow node. The operator starts the entry lead after preparing the named environment, resource and adapter and choosing a supported model and effort.
 
 ```sh
 harness --environment shop run start --resource app --provider local-agent \
-  --model example --effort low --reason 'A short independent check of one contract.' \
-  --autonomous --read-only --text 'Check the documented response shape and return evidence.'
+  --model "$MODEL" --effort "$EFFORT" --reason "$SELECTION_REASON" \
+  --authorization "$AUTHORIZATION" --read-only \
+  --text 'Assign a worker to check the documented response shape. Verify the evidence and report what matches.'
 ```
 
-`--autonomous` permits one bounded attempt. See [execution](execution.md) for authorization, access, delegation and limits.
+See [execution](execution.md) for authorization, access, delegation and limits.
 
 ## Process contract
 
 - The process starts in the selected resource directory with `--model MODEL --effort EFFORT`. An extra `--ephemeral` requests that the runtime disable native persistence. Fail explicitly if the host cannot honor a required option. Do not substitute models or silently change permissions.
-- Read the UTF-8 assignment on stdin to EOF. The process receives `HARNESS_ROOT`, `HARNESS_PLUGIN_ROOT`, `HARNESS_HOST`, `HARNESS_ENVIRONMENT`, `HARNESS_WORK`, `HARNESS_RUN`, `HARNESS_ACTOR`, `HARNESS_ATTEMPT` and `HARNESS_ACTOR_TOKEN`. Preserve that identity when invoking the Harness CLI for messages and decisions. Never print the token.
+- Read the UTF-8 assignment on stdin to EOF. Pass the complete prompt to the participant, including its role, free-form brief and any correction or continuation. The participant reports to its owner in English and preserves literal evidence and requested localized content.
+- The process receives `HARNESS_ROOT`, `HARNESS_PLUGIN_ROOT`, `HARNESS_HOST`, `HARNESS_ENVIRONMENT`, `HARNESS_WORK`, `HARNESS_RUN`, `HARNESS_ACTOR`, `HARNESS_ATTEMPT` and `HARNESS_ACTOR_TOKEN`. Preserve that identity when invoking the Harness CLI for messages and decisions. Never print the token.
 - Use the runtime's own permission mechanism. If the process cannot prompt, return the precise request to its owner through a message. Keep descendants in the managed process group and stop them before exiting.
 - Write UTF-8 JSON lines to stdout. Emit an optional session event as soon as its native ID is known, followed by one result containing only the final handoff. Exit zero for success. An unsuccessful exit, deadline or exceeded output limit is visible in `run status`. Process success leaves acceptance to the owner.
 

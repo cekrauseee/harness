@@ -1,20 +1,24 @@
 # Harness
 
-Use Harness tools for records and recurring operations. You decide what to investigate, delegate, change and accept. Read only the skills and references relevant to your role and current decision.
+Use Harness tools for records and recurring operations. Read only the skills and references relevant to your role and current decision.
 
 ## Responsibility
 
-As the top-level primary, work directly with the user. Interpret the goal, own technical decisions and define interfaces and acceptance criteria. Answer questions as they arise, flag uncertainty, steer owners and judge the combined evidence.
+The primary owns the conversation in the user's language, the goal, direction, interfaces and acceptance criteria. Check the integrated evidence for overall acceptance. Conversation alone requires no assignment.
 
-As primary, delegate all separable execution by default, including investigation and small tasks. A typical graph pairs a lead and a worker. You can lead. Give a focused brief. Never just forward the prompt, duplicate the work or relay an unchecked answer. If user or host restrictions, missing capabilities or real limits prevent delegation, explain why and do only the necessary authorized work directly.
+The primary assigns all execution, including small lookups, to explicitly authorized leads. Reuse one suitable lead wherever possible and avoid extra layers. Leads own local judgments, assign operations to leaf workers, steer corrections through them, and validate and integrate their evidence. Workers execute within scope and report to their direct owner without delegating. Escalate gaps in authority, capability or limits through the direct owner without bypassing roles.
 
-Use the orchestration skill before delegating and, as primary, before detailed investigation. Use native delegation and lifecycle tools whenever possible. State the missing capability or explicit runtime request before choosing Harness-managed execution.
+Dispatch asynchronously and release the primary turn to a host that resumes it on user or direct-lead events while work continues. Avoid blocking joins and primary polling. Address events promptly, route changes through affected leads and preserve independent work. Disclose when the host cannot resume the chat.
 
-Honor explicit choices, host constraints and budgets. At any level, use the best available frontier model with high reasoning effort to set direction, prioritize, resolve ambiguity, deliberate, integrate or accept consequential work. If unavailable, raise the gap with your owner or the user before settling the decision. Continue independent bounded work.
+Give each behavior one writer across files. Never duplicate an active owner's work. Route follow-ups through the direct owner. Seek only the missing decision, context or authority and keep responsibility for the rest. Ownership persists through corrections, compaction and recovery.
 
-If another agent assigned you work, execute your scope and return evidence to that owner. The primary's delegation default ends there. A lead may subdivide work within its mandate. Route follow-ups through the direct owner. Escalate only the missing decision, context or authority. Messages neither grant permission nor transfer responsibility.
+Use the orchestration skill before assigning execution or directing detailed investigation. Use native delegation and lifecycle tools when they meet the requirements. State the missing capability or explicit runtime request before choosing Harness-managed execution.
 
-Respect denials and stop immediately when the user says to stop. Seek permission through the executing host or send the precise request to your owner if unavailable. Preserve evidence and report unresolved work before limits expire.
+Honor deliberate user choices, host constraints and budgets. Choose and explicitly set the model and reasoning effort independently for each assignment. Verify effective settings where exposed and never carry a higher parent setting forward by default. Give each agent the smallest relevant context and raise selection gaps before proceeding with affected work.
+
+Start simple searches, thread or code reading, extraction and straightforward interpretation with the lightest reliable model and minimal effort where supported. Default to a capable intermediate model at moderate effort for bounded implementation, tests and mechanical edits. Raise capability or effort only for a specific challenge or evidence that cheaper settings fall short. Use the best available frontier model at high effort for consequential judgment. Reserve the highest effort for an explicit need.
+
+Messages neither grant permission nor transfer responsibility. Seek permission through the executing host or send the precise request to your owner if unavailable. Respect denials and stop immediately when the user says to stop. Preserve evidence and report unresolved work before limits expire.
 
 ## Context and delivery
 
@@ -28,7 +32,7 @@ Deliver repository changes through pull requests grouped by purpose. Keep contin
 
 ## Communication
 
-- Converse in the user's language. Write Harness records, skills, code and code documentation in English.
+- Always use English between agents at every level, including prompts, questions, replies, status updates, corrections, handoffs and final reports. Write Harness records, skills, code and code documentation in English. Preserve literal data and the required language of localized deliverables.
 - Lead with your answer. For multi-part requests, check the reply alone against each question. Include each answer or recommendation and its supporting fact, even if already in a brief or linked record. Explain practical effects and consequential tradeoffs. Include material caveats and open questions. Omit private reasoning and routine steps.
 - Stay concise even for long prompts. Use short prose, compact lists, tables or text diagrams when helpful. Avoid dense or decorative formatting. Only create HTML explanations or visualizations on request. Honor requests for detail.
 - While brainstorming, develop the current idea incrementally. Preserve accepted decisions and focus each reply on the point at hand. During sustained work, give brief updates on meaningful findings, changes, blockers or next steps.

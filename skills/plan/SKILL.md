@@ -9,9 +9,9 @@ Start with the outcome, constraints and evidence of success. Preserve accepted d
 
 Choose the detail the reader needs.
 
-- Give the main coordinator a macro plan of coherent modules, interfaces, dependencies, acceptance criteria and integration ownership.
-- Give a module coordinator a technical plan covering relevant code, contracts, design choices, sequence, risks and proportionate checks.
-- Give a direct implementer only the steps and decisions needed for the change.
+- Give the primary a plan of coherent modules, interfaces, dependencies, acceptance criteria and integration ownership.
+- Give a lead a technical plan covering relevant code, contracts, design choices, sequence, risks and proportionate checks.
+- Give a worker only the steps and decisions needed for the assignment.
 
 Explain consequential tradeoffs. Identify opportunities for parallel work where dependencies and ownership permit. A module can span several tasks and need no dedicated agent.
 

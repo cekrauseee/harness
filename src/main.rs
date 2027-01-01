@@ -152,11 +152,19 @@ enum Command {
     Setup {
         #[arg(long,value_parser=["codex","claude"])]
         host: Option<String>,
+        /// Parent of .codex or .claude. Defaults to HOME. Setup ignores CODEX_HOME.
         #[arg(long)]
         host_home: Option<PathBuf>,
     },
-    /// Inspect the runtime and optional providers.
-    Doctor,
+    /// Inspect the runtime and optionally check one host's hooks.
+    Doctor {
+        /// Check local callback evidence and the host's hook list where available.
+        ///
+        /// Codex starts its local app server. It may initialize path aliases, system
+        /// skills, plugin caches or installation metadata in the active Codex home.
+        #[arg(long, value_parser = ["codex", "claude"])]
+        host: Option<String>,
+    },
     /// Group resources and work into an environment.
     #[command(subcommand)]
     Environment(context::Environment),
@@ -219,7 +227,12 @@ fn execute(cli: Cli) -> Result<Value> {
             operator_only(actor)?;
             setup::prepare(&home, host.as_deref(), host_home.as_deref())
         }
-        Command::Doctor => Ok(setup::doctor(&home)),
+        Command::Doctor { host } => {
+            if host.is_some() {
+                operator_only(actor)?;
+            }
+            Ok(setup::doctor(&home, host.as_deref()))
+        }
         Command::Environment(cmd) => context::environment(&home, actor, cmd),
         Command::Work(cmd) => context::work(&home, actor, cmd),
         Command::Resource(cmd) => context::resource(&home, actor, cmd),
