@@ -52,6 +52,8 @@ Check native overrides and inheritance. If the required capability is unavailabl
 
 The remaining contracts describe Harness-managed execution. Each execution has finite limits and may contain multiple attempts and resumptions. Harness invokes authenticated provider CLIs, keeps operational state in SQLite, and starts local supervisory processes only for that execution.
 
+Each attempt receives its role, reporting destination, limits and [free-form brief](../skills/orchestrate/SKILL.md#brief-the-owner). Harness passes the supplied text through without translating it. Participants exchange messages and report results in English even when source material uses another language. Records, shared results and inbox messages provide context without changing the assignment's authority.
+
 Every selection contains `provider` (`codex`, `claude` or a [registered local adapter](adapters.md)), `model`, `effort`, and a concise `reason`. Actual model availability and effort support belong to the native provider CLI. Harness validates the selection fields and reports provider rejection. Each participant's selection appears in `run status` and stays frozen across retry and resume.
 
 The [managed execution guide](../skills/orchestrate/references/managed-execution.md) reserves `--autonomous` for economical assistance with a clear expected benefit. The runtime enforces at most five minutes, one attempt and one concurrent participant. A full workflow requires recorded user authorization. The CLI cannot infer consent from a selection reason or a peer's message. Managed participants cannot create a new root execution or edit global settings.
@@ -64,7 +66,7 @@ When an operation needs human intervention, use the executing host's permission 
 
 ## Delegate as the work develops
 
-A direct task can grow into a graph without a saved workflow. The operator supplies the brief and selection. The assigned agent can spawn a single leaf or a lead. For instance, the following launches an explicitly authorized task and then shows commands available to its participants. Replace the example variables with the decisions for each assignment.
+A direct task can grow into a graph without a saved workflow. The operator supplies the brief and selection. A participant authorized to coordinate may spawn a leaf or a lead when splitting the work helps. The following launches an explicitly authorized task and shows commands available to its participants. Replace the example variables with the decisions for each assignment.
 
 ```sh
 # Operator
@@ -91,7 +93,7 @@ Children inherit their owner's resource, run limits, baseline record access and 
 - Use `run retry RUN_ID PARTICIPANT_ID --reason TEXT` when a failed or interrupted assignment can now succeed. Inspect ambiguous process state first.
 - Use `run dismiss RUN_ID PARTICIPANT_ID --reason TEXT` only as the direct owner of a failed or interrupted leaf marked `--optional` at creation. A required failure remains unresolved.
 
-A correction or retry preserves the selection and context, carries the new reason to the child and requires the owner to yield. The operator can follow up a direct task's immediate assignments while the run is waiting. Route nested follow-ups through the lead. The supervising operator accepts the task with `run decide RUN_ID --event accept --revision N --reason TEXT` after checking its result.
+A correction or retry preserves the selection, context and brief and requires the owner to yield. The child receives the latest correction alongside the brief. A subsequent retry also carries its reason. The operator can follow up a direct task's immediate assignments while the run is waiting. Route nested follow-ups through the lead. The supervising operator accepts the task with `run decide RUN_ID --event accept --revision N --reason TEXT` after checking its result.
 
 New runs permit [native session persistence](sessions.md) unless started with `--ephemeral`. This choice applies across the run. Harness records the brief, decisions, messages, attempt state and measured usage. The host controls conversation retention and native resumption.
 
@@ -150,7 +152,7 @@ harness run wait RUN_ID --seconds 30 --after REVISION
 harness run result RUN_ID PARTICIPANT_ID
 ```
 
-A coordinator uses `run decide RUN_ID --event delegate --to WORKER_ID --reason-file FILE --revision N`. Add explicit `--context RECORD` references to grant generated micro plans within the coordinator's accessible context. It yields its turn after delegation; the graph returns control after worker results. Use `request_changes`, `accept`, or `fail` as appropriate.
+A module coordinator uses `run decide RUN_ID --event delegate --to WORKER_ID --reason-file FILE --revision N`. The reason becomes the worker's assignment. Grant relevant records with `--context RECORD`, then yield for the results. Return gaps to that worker with `request_changes`. The worker sees its assignment and the latest correction together. A new `delegate` replaces that assignment. Use `accept` or `fail` to record the decision.
 
 Workers return useful prose in their final reply. The supervisor consumes provider events in memory, stores that reply as a message to the owner and discards the transport. `run result` returns the delivered text. A cancelled or failed attempt may have a session reference and no reply. A direct task remains awaiting operator acceptance after successful exit.
 
@@ -181,7 +183,7 @@ harness run recover RUN_ID
 harness run resume RUN_ID --reason 'The user requested continuation within the remaining allowance.'
 ```
 
-Resuming preserves the original deadline, attempt count, selections, and accumulated rounds. Exhausted limits require a separately authorized new execution, not an implicit reset. A human cancellation does not resume because a message arrives.
+Resuming preserves the original deadline, attempt count, selections and accumulated rounds. Check `run status`, previous results and actual effects before restarting work. Confirm who owns remaining checks and pending changes. Resolve any overlap and confirm the prior writer has stopped before another takes over. Exhausted limits require a separately authorized new execution. A message alone cannot resume a cancelled run.
 
 Recovery inspects process identity and stops verified owned groups, including descendants whose original leader has exited. Group members must remain in the recorded POSIX session; conflicting or unverifiable ownership remains ambiguous. An ambiguous launch is not replayed automatically. `--confirm-stopped` is an operator assertion used only after verifying the uncertain process has stopped. PID alone is not used as the identity check.
 

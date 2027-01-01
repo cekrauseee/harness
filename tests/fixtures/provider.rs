@@ -102,6 +102,7 @@ fn main() {
         }
         mode if mode.starts_with("assign") => agent.assignments(&attempt),
         mode if mode.starts_with("graph") => agent.graph(),
+        "echo-brief" => result = agent.brief,
         "reply" => {}
         other => panic!("Unknown fixture mode {other}"),
     }
@@ -155,6 +156,14 @@ struct Agent {
 }
 
 impl Agent {
+    fn check_owner(&self, owner: &str) {
+        assert!(
+            self.brief
+                .lines()
+                .any(|line| line.contains("English") && line.contains(owner))
+        );
+    }
+
     fn request(&self, args: &[&str]) -> Value {
         let result = Command::new(&self.cli)
             .arg("--json")
@@ -266,6 +275,13 @@ impl Agent {
             .into_iter()
             .find(|a| a["id"] == attempt)
             .unwrap();
+        self.check_owner(me["parent_id"].as_str().unwrap_or("operator"));
+        if me["role"] == "helper" {
+            assert!(!self.brief.contains("run spawn"));
+        }
+        if let Some(title) = me["title"].as_str() {
+            assert!(self.brief.contains(&format!("Work only on {title}")));
+        }
         let deadline = current["deadline"].as_f64().unwrap() as u64;
         assert!(self.brief.contains(&deadline.to_string()));
         let read_only = self
@@ -285,6 +301,7 @@ impl Agent {
                     let source = text(&me["after"][0]);
                     let shared = attempts(source);
                     assert_eq!(shared.len(), 1);
+                    assert!(self.brief.contains(text(&shared[0]["id"])));
                     let result = self.call(&["run", "result", run, source]);
                     assert_eq!(result["attempt"], shared[0]["id"]);
                     if attempts(&self.actor).len() > 1 {
@@ -425,6 +442,9 @@ impl Agent {
     }
 
     fn graph(&self) {
+        const ASSIGNMENT: &str = "Check the literal label ‘Pão de açúcar’ in ação/ui.rs.";
+        const CORRECTION: &str = "Check the fallback locale too.";
+        const RETRY: &str = "The fixture's transient failure is resolved.";
         const INTEGRATION_FEEDBACK: &str = "Verify the integrated result against fixture 42.";
         let run = self.run.as_str();
         for retry in 0..8 {
@@ -435,15 +455,30 @@ impl Agent {
             let revision = state["revision"].as_u64().unwrap();
             let (event, to) = match role {
                 "helper" => {
+                    self.check_owner(text(&me["parent_id"]));
+                    assert!(self.brief.contains("Check the integrated result."));
                     if self.mode == "graph-helper-retry" && !Path::new("helper-attempted").exists()
                     {
                         fs::write("helper-attempted", "").unwrap();
                         process::exit(7);
                     }
+                    if self.mode == "graph-helper-retry" {
+                        assert!(self.brief.contains(RETRY));
+                        let previous = &items(&state["attempts"])[0];
+                        assert!(self.brief.contains(text(&previous["id"])));
+                    }
                     sleep(Duration::from_secs(1));
                     return;
                 }
                 "worker" => {
+                    let coordinator = group.iter().find(|p| p["role"] == "coordinator").unwrap();
+                    self.check_owner(text(&coordinator["id"]));
+                    assert_eq!(self.brief.matches(ASSIGNMENT).count(), 1);
+                    assert_eq!(
+                        self.brief.matches(CORRECTION).count(),
+                        usize::from(me["rounds"] != 1)
+                    );
+                    assert!(!self.brief.contains(INTEGRATION_FEEDBACK));
                     if self.mode == "graph-resume" && !Path::new("allow-worker").exists() {
                         fs::write("worker-started", "").unwrap();
                         sleep(Duration::from_secs(90));
@@ -467,12 +502,15 @@ impl Agent {
                     return;
                 }
                 "integration" => {
+                    self.check_owner("operator");
                     let worker = group.iter().find(|p| p["role"] == "worker").unwrap();
                     let coordinator = group
                         .iter()
                         .find(|p| p["role"] == "coordinator" && p["module"] == worker["module"])
                         .unwrap();
                     let helper = group.iter().find(|p| p["role"] == "helper");
+                    assert!(self.brief.contains(text(&coordinator["id"])));
+                    assert!(!self.brief.contains(text(&worker["id"])));
                     if worker["rounds"].as_u64().unwrap() < 3 {
                         ("request_changes", Some(text(&coordinator["id"])))
                     } else if matches!(self.mode.as_str(), "graph-helpers" | "graph-helper-retry")
@@ -517,25 +555,20 @@ impl Agent {
                     } else if let Some(failed) = helper
                         .filter(|p| self.mode == "graph-helper-retry" && p["state"] == "failed")
                     {
-                        self.call(&[
-                            "run",
-                            "retry",
-                            run,
-                            text(&failed["id"]),
-                            "--reason",
-                            "The fixture's transient failure is resolved.",
-                        ]);
+                        self.call(&["run", "retry", run, text(&failed["id"]), "--reason", RETRY]);
                         return;
                     } else {
                         ("accept", None)
                     }
                 }
                 "coordinator" => {
+                    self.check_owner(&format!("{run}.integration.coordinator"));
                     let worker = group
                         .iter()
                         .find(|p| p["role"] == "worker" && p["module"] == me["module"])
                         .unwrap();
                     let id = Some(text(&worker["id"]));
+                    assert!(self.brief.contains(text(&worker["id"])));
                     let correction = worker["rounds"] == 1
                         || (worker["rounds"] == 2 && self.brief.contains(INTEGRATION_FEEDBACK));
                     match text(&worker["state"]) {
@@ -555,10 +588,11 @@ impl Agent {
                 "--event",
                 event,
                 "--reason",
-                if role == "integration" && event == "request_changes" {
-                    INTEGRATION_FEEDBACK
-                } else {
-                    "Implement and verify the assigned behavior."
+                match event {
+                    "delegate" => ASSIGNMENT,
+                    "request_changes" if role == "integration" => INTEGRATION_FEEDBACK,
+                    "request_changes" => CORRECTION,
+                    _ => "The assigned behavior was verified.",
                 },
                 "--revision",
                 &revision,

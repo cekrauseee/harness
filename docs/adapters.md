@@ -29,7 +29,8 @@ harness --environment shop run start --resource app --provider local-agent \
 ## Process contract
 
 - The process starts in the selected resource directory with `--model MODEL --effort EFFORT`. An extra `--ephemeral` requests that the runtime disable native persistence. Fail explicitly if the host cannot honor a required option. Do not substitute models or silently change permissions.
-- Read the UTF-8 assignment on stdin to EOF. The process receives `HARNESS_ROOT`, `HARNESS_PLUGIN_ROOT`, `HARNESS_HOST`, `HARNESS_ENVIRONMENT`, `HARNESS_WORK`, `HARNESS_RUN`, `HARNESS_ACTOR`, `HARNESS_ATTEMPT` and `HARNESS_ACTOR_TOKEN`. Preserve that identity when invoking the Harness CLI for messages and decisions. Never print the token.
+- Read the UTF-8 assignment on stdin to EOF. Pass the complete prompt to the participant, including its role, free-form brief and any correction or continuation. The participant reports to its owner in English and preserves literal evidence and requested localized content.
+- The process receives `HARNESS_ROOT`, `HARNESS_PLUGIN_ROOT`, `HARNESS_HOST`, `HARNESS_ENVIRONMENT`, `HARNESS_WORK`, `HARNESS_RUN`, `HARNESS_ACTOR`, `HARNESS_ATTEMPT` and `HARNESS_ACTOR_TOKEN`. Preserve that identity when invoking the Harness CLI for messages and decisions. Never print the token.
 - Use the runtime's own permission mechanism. If the process cannot prompt, return the precise request to its owner through a message. Keep descendants in the managed process group and stop them before exiting.
 - Write UTF-8 JSON lines to stdout. Emit an optional session event as soon as its native ID is known, followed by one result containing only the final handoff. Exit zero for success. An unsuccessful exit, deadline or exceeded output limit is visible in `run status`. Process success leaves acceptance to the owner.
 

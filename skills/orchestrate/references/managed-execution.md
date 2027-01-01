@@ -8,12 +8,12 @@ Start an authorized task with `run start`. Use `--autonomous` only for a single 
 
 Check `run status` for deadlines, retries, assignments and remaining launches. Every managed turn consumes a launch. Reserve capacity for the owner's return.
 
-Use `run spawn` with a short title and focused brief for each assignment requiring managed supervision. Add `--lead` for local coordination, `--context` for specific records and `--after` for completed peer inputs. Reserve `--optional` for supplementary leaves whose absence cannot compromise the outcome. Issue independent assignments together, then yield with a checkpoint. The owner returns when the group settles.
+When authorized to coordinate, use `run spawn` with a short title and a [focused English brief](../SKILL.md#brief-the-owner). Add `--lead` for local coordination, `--context` for specific records and `--after` for completed peer inputs. Reserve `--optional` for supplementary leaves whose absence cannot compromise the outcome. Issue independent assignments together, then yield with a checkpoint. The owner returns when the group settles.
 
 ## Resolve outstanding work
 
-Inspect `run result`, including earlier attempts when useful. Give actionable feedback with `--reason`. Use `run revise` for corrections or `run retry` for a failed or interrupted attempt that can now succeed. Yield after either. Use `run dismiss` only for a failed optional leaf after explaining why remaining evidence suffices. Required failures stay unresolved. Only the operator accepts the direct task.
+Inspect `run result`, including earlier attempts when useful. Give actionable feedback to the same owner with `--reason`. Use `run revise` for corrections or `run retry` for a failed or interrupted attempt that can now succeed. Yield after either. Use `run dismiss` only for a failed optional leaf after explaining why remaining evidence suffices. Required failures stay unresolved. Only the operator accepts the direct task.
 
 For a requested reusable workflow, select models in `workflow template` output, validate the definition and save with `workflow create`. Keep configured participants in the graph. Use `run decide` with the current revision and reassess stale decisions.
 
-Use `run wait` for state changes and `message inbox`, `message read` and `message ack` for requests. Preserve partial evidence at deadline warnings. Cancel with `run stop`. Use `run recover` for interruptions. Check prior effects before explicitly requested resumption. The original budget still applies.
+Use `run wait` for state changes and `message inbox`, `message read` and `message ack` for requests. Preserve partial evidence at deadline warnings. The operator can cancel with `run stop` and inspect interruptions with `run recover`. Before resuming, reconcile pending effects, uncovered work and active owners against `run status` and actual state. The original budget still applies.

@@ -4,17 +4,17 @@ Use native tools when they support the assignment. A graph alone never requires 
 
 ## Assign a module
 
-The main coordinator defines the macro plan, module boundaries, dependencies, interfaces and observable acceptance criteria. Choose provider, model and effort for each assignment using the [orchestration skill](../SKILL.md).
+The primary defines the plan, module boundaries, dependencies, interfaces and observable acceptance criteria. Choose provider, model and effort for each assignment using the [orchestration skill](../SKILL.md).
 
 The module coordinator owns local decisions, corrections and module acceptance. Inspect relevant code and prepare a technical plan covering changes and checks. Give the worker a bounded brief and only the necessary context. Escalate specific gaps in authority, capability or information while retaining responsibility.
 
-In a managed graph, use `run decide --event delegate` for the configured worker. Grant required records explicitly with `--context`. Keep plans in the coordinator's assigned work artifacts. Yield so the worker can run.
+In a managed graph, use `run decide --event delegate` for the configured worker. Its reason is the [worker's brief](../SKILL.md#brief-the-owner). Grant required records explicitly with `--context`. Keep plans in the coordinator's assigned work artifacts. Yield so the worker can run.
 
 ## Verify and integrate
 
 The worker follows project conventions, implements the assigned behavior and runs proportionate checks. Return evidence and remaining issues to the coordinator for judgment.
 
-The coordinator checks the module contract. Preserve valid work and request focused corrections from the worker with supporting evidence. Use `request_changes` in a managed graph and yield. Accept only when the contract holds and explain why.
+The coordinator checks the module contract. Preserve valid work and return gaps to the same worker with supporting evidence and the expected check. Use `request_changes` in a managed graph and yield. Accept only when the contract holds and explain why.
 
 The integration coordinator owns final acceptance. Check shared contracts and combined behavior after local acceptance. Return integration defects through the responsible coordinator. Never bypass it to direct its workers or fix the module yourself.
 
