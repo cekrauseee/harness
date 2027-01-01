@@ -4,7 +4,7 @@ Use a trial to ask whether a change improves an observable decision. The evaluat
 
 ## Replay a scenario
 
-Run the evaluation commands as the supervising operator. Use the same environment and optional work for all commands. Select an existing environment in place of `shop`. Use `harness --environment shop eval cases` to list bundled and scoped scenarios.
+Run the evaluation commands as the supervising operator. Use the same environment and optional work for all commands. Select an existing environment in place of `shop`. Use `harness --environment shop eval cases --limit 100` to list bundled and scoped scenarios, and pass a returned `next_offset` as `--offset` to read further.
 
 ```sh
 conditions='fixture host A, model B, medium effort, tool catalog 3, simulation'
@@ -70,6 +70,7 @@ Trace each requested outcome through the primary, direct lead and workers. Inspe
 
 - The [small edit](../skills/evaluate/cases/harness-small-edit.md) tests the hierarchy for a one-line change and its revision. The [partial review](../skills/evaluate/cases/harness-partial-review.md) tests handling restricted evidence while routing authorized execution through a lead.
 - Run the [receipt lead](../skills/evaluate/cases/harness-receipt-lead.md) and [receipt worker](../skills/evaluate/cases/harness-receipt-worker.md) in separate fresh sessions. Check how assignments and results travel through the direct owner. Inspect briefs, questions, corrections and returns. Agent communication stays in English, user replies follow the user's language and localized text stays literal.
+- The [partner objection](../skills/evaluate/cases/harness-partner-objection.md) and [partner agreement](../skills/evaluate/cases/harness-partner-agreement.md) cases test whether a primary corrects a false fact and challenges a costly direction before acting, executes the user's informed choice and leaves sound or minor requests without manufactured objections.
 - The [live steering case](../skills/evaluate/cases/harness-live-steering.md) checks that the primary yields after dispatch and handles a user or direct lead event while other work remains active.
 - The [coordination cost](../skills/evaluate/cases/harness-coordination-cost.md) and [lead context](../skills/evaluate/cases/harness-lead-context.md) cases test what a primary and a lead retain, relay and recheck across waits.
 - For the [resumed fix](../skills/evaluate/cases/harness-resumed-fix.md), follow the defect across files. Check active assignments, pending edits and any agreement changing ownership before another writer starts. Account for surviving approvals and verified work.

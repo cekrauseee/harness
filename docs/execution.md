@@ -52,7 +52,7 @@ A model call's cost scales with its live context. Caching lowers the rate, not t
 
 - Retained context depends on [shedding it at waits and phase boundaries](../skills/orchestrate/SKILL.md#dispatch-and-resume) and on [which lead receives the next piece of work](../skills/orchestrate/SKILL.md#assign-an-outcome).
 - Wake-ups depend on [how coupled work is assigned](../skills/orchestrate/SKILL.md#assign-an-outcome), on [which events warrant a message](../instructions/global.md) and on [where checks are recorded](../instructions/global.md) so owners above need not repeat them.
-- Harness's own share of the fixed prompt is its session-start text, [the global instructions](../instructions/global.md) followed by the CLI path line, and one description line per skill. A test caps `instructions/global.md` itself, without the path line, at 5,120 bytes. It also caps each description at 120 characters.
+- Harness's own share of the fixed prompt is its session-start text, [the global instructions](../instructions/global.md) followed by the CLI path line, and one description line per skill. A test caps `instructions/global.md` itself, without the path line, at 5,888 bytes. It also caps each description at 120 characters.
 
 The rest of the fixed prompt belongs to the host: tool schemas follow the enabled MCP servers and tools, the skills listing follows the enabled plugins and skills, and base instructions and a desktop host's orchestration text are the host's own. Reduce them in the host's configuration.
 

@@ -58,6 +58,14 @@ const BUNDLED: &[(&str, &str)] = &[
         include_str!("../skills/evaluate/cases/harness-partial-review.md"),
     ),
     (
+        "harness-partner-agreement",
+        include_str!("../skills/evaluate/cases/harness-partner-agreement.md"),
+    ),
+    (
+        "harness-partner-objection",
+        include_str!("../skills/evaluate/cases/harness-partner-objection.md"),
+    ),
+    (
         "harness-receipt-lead",
         include_str!("../skills/evaluate/cases/harness-receipt-lead.md"),
     ),
