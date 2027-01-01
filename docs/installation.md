@@ -49,7 +49,9 @@ During migration, setup removes the legacy Harness block from the selected host'
 
 After Codex setup, open `/hooks` in the CLI or the desktop hook settings and review the two Harness commands. Registration and approval are separate: a discovered hook can remain untrusted and will not run until approved. Claude Code uses the hooks bundled in its compatibility manifest. Harness deliberately uses one hook source per host to avoid duplicate execution.
 
-The `codex` target serves local Codex and ChatGPT runtime configuration. The `claude` target also clears automatic commit/PR attribution. Explicit `--host-home DIRECTORY` selects an alternate host installation for testing or managed setup. Data operations can prepare their own missing storage without requiring a manual initialization request.
+The `codex` target serves local Codex and ChatGPT runtime configuration. The `claude` target also clears automatic commit/PR attribution. Data operations can prepare their own missing storage without requiring a manual initialization request.
+
+Setup writes to `~/.codex` or `~/.claude` by default and ignores `CODEX_HOME`. The optional `--host-home DIRECTORY` names the **parent** of the host directory. For example, if `CODEX_HOME=/work/profile/.codex`, use `setup --host codex --host-home /work/profile`. If the active Codex directory has another name, setup cannot target it directly. Check the intended installation and its `hooks.json` before making changes.
 
 `HARNESS_ROOT` selects another data root. The shared launcher points directly to the compiled executable.
 
@@ -64,11 +66,15 @@ harness --json doctor --host claude
 
 Read `data.hooks.events` separately for `SessionStart` and `PostToolUse`. Claude also includes `PostToolUseFailure`. A successful diagnostic can report missing, disabled or untrusted hooks.
 
-- `defined` checks the exact command in the local file. Codex uses `$CODEX_HOME/hooks.json` or `~/.codex/hooks.json`. Claude uses the plugin's bundled definitions. If the launcher or definitions are missing, check the selected root and installation, then rerun setup for that host.
+- `defined` checks the exact command in `data.hooks.definition_source`. Codex inspection follows `$CODEX_HOME/hooks.json` or `~/.codex/hooks.json`. Confirm the setup target above before repairing a missing definition. For Claude, reinstall the plugin to restore a missing bundled launcher or hook file.
 - `registration` reports whether Codex lists the matching user command for this directory. `enabled` and `trust` are independent. Even an enabled hook can be `modified` or `untrusted`. Review the exact command in `/hooks` or desktop settings. The user decides whether to trust it. If multiple copies are listed, review them individually.
 - `last_callback` gives the UTC time and Harness version of the most recent recorded ordinary invocation. Open a new session and use a tool, then rerun the diagnostic and check whether both times advanced. Manual invocations also count. An earlier callback can predate an update or trust change. It cannot establish that this session received instructions or that a model followed them.
 
-The Codex check starts `codex app-server --stdio` for initialization and `hooks/list` only, with a three-second deadline and a 1 MiB reply limit. It starts no conversation, calls no model and makes no trust changes. If the CLI is missing, incompatible or times out, check the native hook list. For Claude, inspect plugin activation, registration and trust in Claude Code. Unknown or null fields indicate unavailable evidence.
+When the Codex home exists, Harness uses `codex app-server --stdio` to request `hooks/list`. It starts no conversation, calls no model and requests no trust changes. The check uses temporary SQLite storage and logs. If native history directories may exist, Codex first prepares that storage in an empty temporary profile to avoid indexing real history. Preparation and discovery share a three-second deadline. Replies are limited to 1 MiB.
+
+Only the active profile supplies hook settings and trust. Codex startup may initialize path aliases, system skills, plugin caches and installation metadata there. To avoid starting the host, use bare `harness doctor`.
+
+Unknown or null fields indicate unavailable evidence. If native inspection is skipped, fails or times out, confirm the active Codex home and check `/hooks`. For Claude, inspect plugin activation, registration and trust in Claude Code.
 
 Successful ordinary callbacks with `--host codex` or `--host claude` replace one small file per host and event under `<root>/.runtime/hooks/`. This best-effort cache contains only a timestamp and version. It requires no environment or session link, and stores no identifiers, prompts, tool details or transcript paths. Managed participants use a separate prompt and do not update these files. See [sessions and telemetry](sessions.md) for separately scoped observations.
 
@@ -78,7 +84,7 @@ For the development version, finish or stop outstanding managed runs before swit
 
 Version 0.1.0 adds explicit acceptance and versioned-release guidance: applicable documentation, DX, and CI requirements are completion criteria, and publication includes a validated source tag, release record, and verified distribution. Native coordination is required when it supports the assignment; managed execution requires a concrete capability gap or an explicit request. These are guidance changes, not a new orchestration backend. Existing records and configuration remain compatible. Refresh the plugin and rerun setup for each installed host, then start a new session to load the updated guidance.
 
-Version 0.0.6 clarifies simple complete implementation, development readiness, shared local/remote CI checks, and testing with real isolated dependencies. Delivery guidance keeps PR metadata aligned with evolving scope and carries authorized work through the intended usable outcome. It also includes the [full-access launch policy](execution.md#model-selection) for managed providers. Refresh the plugin and rerun setup for each installed host, then start a new session to load the updated guidance. Existing records and configuration remain compatible.
+Version 0.0.6 clarifies simple complete implementation, development readiness, shared local/remote CI checks, and testing with real isolated dependencies. Delivery guidance keeps PR metadata aligned with evolving scope and carries authorized work through the intended usable outcome. It also includes the [full-access launch policy](execution.md#managed-runtime) for managed providers. Refresh the plugin and rerun setup for each installed host, then start a new session to load the updated guidance. Existing records and configuration remain compatible.
 
 Version 0.0.5 adds scoped orchestration ownership, concise visual communication with concrete justification, and PR-based delivery and cleanup guidance. New linked worktrees use the environment's `code/repositories/<repository-resource>/worktrees/<checkout>` area. Record operations exclude checkout files, and environment archival requires that area to be empty after Git cleanup. Existing resource and work record formats remain compatible; existing checkouts can remain at their registered locations. See the [record layout](records.md#temporary-worktrees). Refresh the plugin and rerun setup for each installed host, then start a new session to load the updated instructions.
 

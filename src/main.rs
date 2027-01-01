@@ -152,12 +152,16 @@ enum Command {
     Setup {
         #[arg(long,value_parser=["codex","claude"])]
         host: Option<String>,
+        /// Parent of .codex or .claude. Defaults to HOME. Setup ignores CODEX_HOME.
         #[arg(long)]
         host_home: Option<PathBuf>,
     },
     /// Inspect the runtime and optionally check one host's hooks.
     Doctor {
         /// Check local callback evidence and the host's hook list where available.
+        ///
+        /// Codex starts its local app server. It may initialize path aliases, system
+        /// skills, plugin caches or installation metadata in the active Codex home.
         #[arg(long, value_parser = ["codex", "claude"])]
         host: Option<String>,
     },

@@ -7,13 +7,15 @@ description: Install, upgrade or repair the local Harness launcher and host hook
 
 Ordinary record operations prepare their own storage. For host integration, use the [installed plugin](../../docs/installation.md#marketplace-commands) two directories above this skill. The first build needs Rust 1.89+, Cargo, a C compiler and the locked crates. Run setup before relying on hooks so callbacks avoid cold builds.
 
+Check the intended host directory first. Setup defaults to `~/.codex` or `~/.claude` and ignores `CODEX_HOME`. For an alternate `.codex` or `.claude` directory, pass its parent as `--host-home DIRECTORY`. If `CODEX_HOME` has another directory name, inspect its hook file and report the mismatch. Avoid changing a different installation.
+
 From the plugin root run `bin/harness setup --host codex` for local Codex or ChatGPT, or `bin/harness setup --host claude` for Claude Code. Existing authorization covers routine idempotent preparation.
 
 Setup prepares `~/.harness/bin/harness`, disables native memory for that host and preserves unrelated settings. It removes legacy Harness instruction blocks and deletes files left with only whitespace. Context comes from session start. Setup creates neither global instruction files nor environments.
 
 ## Verify integration
 
-Use `harness doctor` for prerequisites. `prepared` only confirms a local configuration file. From the project directory, run `harness --json doctor --host codex` or `harness --json doctor --host claude` and [check each event](../../docs/installation.md#verify-hooks). Codex setup returns the registered `hook_file`. Claude Code uses bundled hooks including `PostToolUseFailure`, so verify activation and trust in the host.
+Use `harness doctor` for prerequisites. `prepared` only confirms a local configuration file. From the project directory, run `harness --json doctor --host codex` or `harness --json doctor --host claude` and [check each event](../../docs/installation.md#verify-hooks). Codex inspection follows the active home, including `CODEX_HOME`. Compare it with the `hook_file` returned by setup. App-server startup can initialize native caches and metadata. Claude Code uses bundled hooks including `PostToolUseFailure`. Verify activation and trust in Claude Code and reinstall the plugin to restore missing bundled files.
 
 Report definitions, native registration, enablement and trust separately. An enabled Codex hook can still be `modified` or `untrusted`. The user reviews exact commands in `/hooks` or host settings. Never alter trust records or bypass review. If native inspection fails, report the unknowns and the appropriate manual check.
 

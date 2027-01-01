@@ -7,6 +7,7 @@ use std::{
     fs,
     io::Write,
     os::unix::fs::PermissionsExt,
+    path::PathBuf,
     process::Stdio,
     time::{Duration, Instant},
 };
@@ -15,13 +16,37 @@ const CODEX: &[&str] = &["doctor", "--host", "codex"];
 const CLAUDE: &[&str] = &["doctor", "--host", "claude"];
 
 fn server(f: &Fixture, body: &str) {
+    server_with_bootstrap(f, "exit 1", body);
+}
+
+fn server_with_bootstrap(f: &Fixture, bootstrap: &str, body: &str) {
     let path = f.base.join("bin/codex");
     fs::remove_file(&path).unwrap(); // Replace the fixture symlink, never its target.
     let script = format!(
         r#"#!/bin/sh
 set -eu
+if test "$*" = 'app-server --stdio --disable plugins'; then
+    printf '%s' "$PWD" > "${{0%/*}}/../bootstrap"
+    test "$HOME" = "$PWD"
+    test "$CODEX_HOME" = "$PWD"
+    test "$CODEX_SQLITE_HOME" = "$PWD"
+    test -z "${{HARNESS_ROOT-}}"
+    test ! -e "$HOME/config.toml"
+    if IFS= read -r message; then exit 1; fi
+    {bootstrap}
+    exit 0
+fi
 : > "$HOME/started"
-test "$*" = 'app-server --stdio'
+test "$1 $2" = 'app-server --stdio'
+test "$3" = '--log-dir'
+test "$4" = "$CODEX_SQLITE_HOME"
+test "$5" = '--config'
+test "$#" = 6
+test "$TMPDIR" = "$CODEX_SQLITE_HOME"
+printf '%s' "$6" > "$HOME/override"
+printf '%s' "$CODEX_SQLITE_HOME" > "$HOME/storage"
+printf '%s' "${{CODEX_HOME-}}" > "$HOME/native-home"
+: > "$CODEX_SQLITE_HOME/state_5.sqlite"
 echo PRIVATE >&2
 IFS= read -r init
 echo '{{"id":1,"result":{{}}}}'
@@ -78,6 +103,14 @@ fn prerequisites_do_not_start_providers_and_bundles_do_not_imply_registration() 
     assert!(status.get("hooks").is_none());
     assert!(!root.exists());
 
+    let missing = f.call(CODEX);
+    let start = &missing["hooks"]["events"]["SessionStart"];
+    assert_eq!(start["defined"], false);
+    assert_eq!(start["registration"], "unknown");
+    assert_eq!(start["trust"], "unknown");
+    assert!(!f.base.join(".codex").exists());
+    assert!(!f.base.join("started").exists());
+
     assert_eq!(hook(&f, "claude", "PostToolUseFailure", &[]), json!({}));
     let report = f.call(CLAUDE);
     let events = &report["hooks"]["events"];
@@ -89,7 +122,104 @@ fn prerequisites_do_not_start_providers_and_bundles_do_not_imply_registration() 
     }
     assert_eq!(events["SessionStart"]["callback"], "unknown");
     assert_eq!(events["PostToolUseFailure"]["callback"], "observed");
+    let broken = Fixture::execute(f.command().env("HARNESS_PLUGIN_ROOT", &root).args(CLAUDE));
+    let action = text(&broken["hooks"]["events"]["SessionStart"]["action"]);
+    assert!(action.contains("Reinstall") && !action.contains("setup"));
     assert!(!f.base.join("started").exists());
+}
+
+#[test]
+fn scratch_storage_preserves_native_home_and_overrides_configured_sqlite() {
+    let f = Fixture::new();
+    let native = f.base.join("alternate").join(".codex");
+    fs::create_dir_all(native.join("sessions")).unwrap();
+    let configured = f.base.join("native storage");
+    let config = format!(
+        "sqlite_home = {}",
+        toml_edit::value(configured.to_str().unwrap())
+    );
+    fs::write(native.join("config.toml"), &config).unwrap();
+    server_with_bootstrap(
+        &f,
+        ": > state_123.sqlite",
+        "test -f \"$CODEX_SQLITE_HOME/state_123.sqlite\"; cat \"$HOME/reply\"",
+    );
+    reply(&f, json!([]));
+    let report = Fixture::execute(
+        f.command()
+            .env("CODEX_HOME", &native)
+            .env("CODEX_SQLITE_HOME", &configured)
+            .env("TMPDIR", &f.base)
+            .args(CODEX),
+    );
+    let start = &report["hooks"]["events"]["SessionStart"];
+    assert_eq!(start["registration"], "missing");
+    assert!(text(&start["action"]).contains("--host-home"));
+    assert_eq!(
+        fs::read_to_string(f.base.join("native-home")).unwrap(),
+        native.to_str().unwrap()
+    );
+    let storage = fs::read_to_string(f.base.join("storage")).unwrap();
+    assert_eq!(
+        fs::read_to_string(f.base.join("bootstrap")).unwrap(),
+        storage
+    );
+    let arg = fs::read_to_string(f.base.join("override"))
+        .unwrap()
+        .parse::<toml_edit::DocumentMut>()
+        .unwrap();
+    assert_eq!(arg["sqlite_home"].as_str(), Some(storage.as_str()));
+    let scratch = PathBuf::from(storage);
+    assert_ne!(scratch, configured);
+    assert!(!scratch.exists() && !configured.exists());
+    assert_eq!(
+        fs::read_to_string(native.join("config.toml")).unwrap(),
+        config
+    );
+    assert!(!f.base.join(".codex").exists());
+}
+
+#[test]
+fn failed_preparation_cleans_up_without_opening_the_active_profile() {
+    let f = Fixture::new();
+    command(&f);
+    fs::create_dir(f.base.join(".codex/archived_sessions")).unwrap();
+    for response in [": > state_123.sqlite; exit 1", "exit 0"] {
+        server_with_bootstrap(&f, response, "exit 1");
+        let report = f.call(CODEX);
+        let event = &report["hooks"]["events"]["SessionStart"];
+        assert_eq!(event["defined"], true);
+        assert_eq!(event["registration"], "unknown");
+        assert_eq!(event["trust"], "unknown");
+        assert!(!f.base.join("started").exists());
+        let scratch = fs::read_to_string(f.base.join("bootstrap")).unwrap();
+        assert!(!PathBuf::from(scratch).exists());
+    }
+}
+
+#[test]
+fn custom_codex_home_never_recommends_repairing_another_installation() {
+    let f = Fixture::new();
+    command(&f);
+    server(&f, "cat \"$HOME/reply\"");
+    let native = f.base.join("custom");
+    let check = || Fixture::execute(f.command().env("CODEX_HOME", &native).args(CODEX));
+    let missing = check();
+    assert_eq!(missing["hooks"]["events"]["SessionStart"]["defined"], false);
+    assert!(!native.exists() && !f.base.join("started").exists());
+    fs::create_dir(&native).unwrap();
+    reply(&f, json!([]));
+    let report = check();
+    assert!(!f.base.join("bootstrap").exists());
+    assert_eq!(
+        report["hooks"]["definition_source"],
+        "$CODEX_HOME/hooks.json"
+    );
+    let start = &report["hooks"]["events"]["SessionStart"];
+    assert_eq!(start["defined"], false);
+    assert_eq!(start["registration"], "missing");
+    assert!(text(&start["action"]).contains("CODEX_HOME"));
+    assert!(!text(&start["action"]).contains("setup --host codex"));
 }
 
 #[test]
@@ -212,6 +342,7 @@ fn unavailable_or_malformed_native_lists_stay_unknown() {
 #[test]
 fn stuck_server_is_bounded_and_reaped() {
     let f = Fixture::new();
+    command(&f);
     server(&f, "echo $$ > \"$HOME/pid\"; exec sleep 20");
     let start = Instant::now();
     let report = f.call(CODEX);
@@ -227,6 +358,8 @@ fn stuck_server_is_bounded_and_reaped() {
         .unwrap();
     // SAFETY: signal zero only checks whether the fixture process exists.
     assert_eq!(unsafe { libc::kill(pid, 0) }, -1);
+    let scratch = fs::read_to_string(f.base.join("storage")).unwrap();
+    assert!(!PathBuf::from(scratch).exists());
 }
 
 #[test]

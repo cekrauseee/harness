@@ -2,25 +2,20 @@
 use super::{codex, codex_commands, is_executable, package};
 use crate::{Home, files, hooks};
 use serde_json::{Value, json};
-use std::{env, fs, path::Path};
+use std::{
+    env, fs,
+    path::{Path, PathBuf},
+};
 
-fn definitions(host: &str) -> Option<Value> {
-    let path = if host == "codex" {
-        env::var_os("CODEX_HOME")
-            .map(Into::into)
-            .or_else(|| files::absolute(Path::new("~/.codex")).ok())?
-            .join("hooks.json")
-    } else {
-        package().join("hooks/claude.json")
-    };
+fn definitions(path: &Path) -> Option<Value> {
     if !path.try_exists().ok()? {
         return Some(json!({}));
     }
-    let meta = fs::metadata(&path).ok()?;
+    let meta = fs::metadata(path).ok()?;
     if !meta.is_file() || meta.len() > 1024 * 1024 {
         return None;
     }
-    let mut file = files::read_json(&path).ok()?;
+    let mut file = files::read_json(path).ok()?;
     file["hooks"].is_object().then(|| file["hooks"].take())
 }
 
@@ -41,25 +36,48 @@ fn definition(file: Option<&Value>, event: &str, command: &str) -> Option<bool> 
 }
 
 pub fn inspect(home: &Home, host: &str, program: Option<&Path>) -> Value {
-    let (command, launcher, listed) = if host == "codex" {
+    let custom_home = env::var_os("CODEX_HOME")
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from);
+    let (command, launcher, source, file, listed) = if host == "codex" {
+        let dir = custom_home
+            .clone()
+            .or_else(|| files::absolute(Path::new("~/.codex")).ok());
+        let file = dir
+            .as_ref()
+            .and_then(|d| definitions(&d.join("hooks.json")));
+        let list = if let Some(dir) = dir.as_deref().filter(|d| d.is_dir()) {
+            program
+                .ok_or("Codex CLI missing on PATH. Inspect /hooks in the host.")
+                .and_then(|cli| codex::list(cli, dir))
+        } else {
+            Err(
+                "Codex home missing or inaccessible. Check HOME and CODEX_HOME. Native inspection skipped.",
+            )
+        };
         (
             codex_commands(home).1,
             home.root.join("bin/harness"),
-            program
-                .ok_or("Codex CLI missing on PATH. Inspect /hooks in the host.")
-                .and_then(codex::list),
+            if custom_home.is_some() {
+                "$CODEX_HOME/hooks.json"
+            } else {
+                "~/.codex/hooks.json"
+            },
+            file,
+            list,
         )
     } else {
         (
             r#""${CLAUDE_PLUGIN_ROOT}/bin/harness" hook --host claude"#.into(),
             package().join("bin/harness"),
+            "hooks/claude.json",
+            definitions(&package().join("hooks/claude.json")),
             Err(
                 "Only bundled definitions are available. Check the installed plugin and hooks in Claude Code.",
             ),
         )
     };
     let executable = is_executable(&launcher);
-    let file = definitions(host);
     let mut events = json!({});
     for (event, native) in [
         ("SessionStart", "sessionStart"),
@@ -96,14 +114,27 @@ pub fn inspect(home: &Home, host: &str, program: Option<&Path>) -> Value {
             _ => ("multiple", None, "unknown"),
         };
         let last = hooks::last_callback(home, host, event);
-        let action = if !executable {
-            "Launcher missing or not executable. Check the installation and rerun setup."
-        } else if host == "claude" && defined != Some(true) {
-            "Check the bundled hook definitions and reinstall the plugin if needed."
+        let action = if host == "claude" && (!executable || defined != Some(true)) {
+            "Check the installed Claude plugin. Reinstall it to restore missing bundled files."
+        } else if !executable {
+            "Check launcher permissions. For a missing launcher, run the installed plugin's setup without --host."
+        } else if host == "codex"
+            && defined == Some(false)
+            && matches!(registration, "missing" | "unknown")
+        {
+            match custom_home.as_deref() {
+                Some(path) if path.ends_with(".codex") => {
+                    "Confirm CODEX_HOME. To target this .codex directory, pass its parent as --host-home to setup --host codex."
+                }
+                Some(_) => {
+                    "Check $CODEX_HOME/hooks.json and /hooks. Setup targets a .codex directory and ignores CODEX_HOME."
+                }
+                None => {
+                    "Check the Harness root and default Codex home before running setup --host codex."
+                }
+            }
         } else if listed.is_err() {
             "Verify registration, enablement and trust in the host."
-        } else if registration == "missing" && defined == Some(false) {
-            "Check the Harness root and Codex home, then rerun setup --host codex."
         } else if registration != "listed" {
             "Review the user hook definitions and discovery in /hooks."
         } else if enabled == Some(false) {
@@ -126,7 +157,7 @@ pub fn inspect(home: &Home, host: &str, program: Option<&Path>) -> Value {
         });
     }
     json!({
-        "host":host, "launcher_executable":executable, "events":events,
+        "host":host, "definition_source":source, "launcher_executable":executable, "events":events,
         "inspection":listed.err().unwrap_or("Codex hooks/list for the current directory."),
         "scope":"Ordinary callbacks can be old or manual. They do not establish current trust, instruction delivery or model compliance."
     })
