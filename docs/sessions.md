@@ -26,7 +26,7 @@ harness --environment shop --work checkout session link \
   --host codex --native-id CHILD_NATIVE_ID --parent OWNER_SESSION_ID
 ```
 
-`session show` reports the direct parent and up to 100 direct children. The link must stay within the same environment and work, with one direct owner and no cycles. Each lead can own further sessions. These references carry no execution privileges and do not start processes. For a dynamically delegated managed attempt, Harness links the child to the specific yielding owner turn when both native IDs are available.
+`session show` reports the direct parent and up to 100 direct children. The link must stay within the same environment and work, with one direct owner and no cycles. Link lead and worker sessions to their direct owners in the [execution hierarchy](execution.md#scope-ownership). Session links record provenance and can neither start processes nor grant execution privileges. For a dynamically delegated managed attempt, Harness links the child to the specific yielding owner turn when both native IDs are available.
 
 ## Automatic references
 

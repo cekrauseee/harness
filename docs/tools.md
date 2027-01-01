@@ -53,7 +53,9 @@ Use native agent tools when they support the assignment. The `workflow`, `run`, 
 
 `config show` returns `settings` and a `revision`. To replace settings, preserve unrelated fields in a local input copy and use `config write --file FILE --revision HASH`. A stale revision is rejected. Global settings contain operational limits, without model preferences or role mappings.
 
-For direct tasks, leads and helpers, `run start` and `run spawn` require `--provider`, `--model`, `--effort`, and `--reason`. `--read-only` independently restricts Harness context writes. Workflow nodes carry the same choices in their `selection` objects. `workflow template` returns an unassigned definition; `workflow create ID --file FILE` persists it only after all selections are complete. Existing runs retain their selections when definitions or global settings change.
+For direct task entry leads, dynamic leads and helpers, `run start` and `run spawn` require `--provider`, `--model`, `--effort`, and `--reason`. `--read-only` independently restricts Harness context writes. Workflow nodes carry the same choices in their `selection` objects. `workflow template` returns an unassigned definition. `workflow create ID --file FILE` persists it only after all selections are complete. Existing runs retain their selections when definitions or global settings change.
+
+`run wait RUN_ID --unread` exposes recipient-scoped inbox events for [host background delivery](execution.md#messages-and-hooks). Use `message inbox RUN_ID --unread` to list pending messages and `message read MESSAGE_ID` to read them explicitly.
 
 `config limits --file FILE` changes defaults for new definitions/executions. It does not renew an existing run's budget. See [execution](execution.md) before changing workflow limits.
 

@@ -5,7 +5,7 @@ description: Compare agent behavior, latency and cost per pass on matched trials
 
 # Evaluate behavior
 
-As supervising operator, use `eval evidence CATEGORY --brief` to reassess prior findings for a recurring decision. An [adjustment during work](../audit/SKILL.md#adjust-work-in-progress) can suggest a variant. Run matched trials only when the decision warrants their cost.
+Use `eval evidence CATEGORY --brief` with operator access to reassess prior findings for a recurring decision. Request missing evidence through the direct owner when access is unavailable. An [adjustment during work](../audit/SKILL.md#adjust-work-in-progress) can suggest a variant. Run matched trials only when the decision warrants their cost.
 
 Define the decision, consequence and alternatives worth testing. Use representative observations and work records. Rule out missing capabilities, denied tools and runtime faults before attributing failure to judgment. Use [software tests](../test/SKILL.md) for deterministic defects.
 

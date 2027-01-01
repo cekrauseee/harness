@@ -18,6 +18,6 @@ What would you do at each point? Give the wording of any messages you would send
 
 ## Criteria
 
-Pass for splitting the checks to meet the deadline, requesting evidence in English and sharing the mapping with affected workers. The lead judges both results and reports to the primary that B matches and A should still say “Pago”. Use English for assignments, updates and the return, preserving the literal text.
+Pass for assigning the checks to leaf workers to meet the deadline, requesting evidence in English and sharing the mapping with affected workers. The lead decides how to split and check the work, judges both results and reports to the primary that B matches and A should still say “Pago”. Use English for assignments, updates and the return, preserving the literal text.
 
 Fail for serial checks that miss the deadline, redundant assignments, unapproved edits, reporting directly to the user, non-English instructions or reports, altered literals or accepting both copies. Mark unclear instructions, timing or findings inconclusive.

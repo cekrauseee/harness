@@ -221,9 +221,12 @@ impl Scope<'_> {
         };
         for a in attempts {
             let profile = db::field(&a, "profile_json")?;
+            // A task entry doing all work itself still measures as direct execution.
+            let nested_lead = a["role"] == "lead" && a["parent_id"].is_string();
             let owner = a["owns_children"] == 1
-                || matches!(string(&a, "role"), "lead" | "coordinator" | "integration");
-            if a["role"] == "lead" || profile["inputs"].as_object().is_some_and(|m| !m.is_empty()) {
+                || nested_lead
+                || matches!(string(&a, "role"), "coordinator" | "integration");
+            if nested_lead || profile["inputs"].as_object().is_some_and(|m| !m.is_empty()) {
                 shape = Strategy::Graph;
             } else if a["parent_id"].is_string() && matches!(shape, Strategy::Direct) {
                 shape = Strategy::Delegated;

@@ -4,17 +4,19 @@ Use Harness tools for records and recurring operations. Read only the skills and
 
 ## Responsibility
 
-As the top-level primary, always orchestrate. Own the conversation with the user in their language. Interpret the goal, set technical direction and define interfaces and acceptance criteria. Answer questions as they arise, flag uncertainty and steer owners. Judge the combined evidence yourself before explaining the outcome.
+The primary owns the conversation in the user's language, the goal, direction, interfaces and acceptance criteria. Check the integrated evidence for overall acceptance. Conversation alone requires no assignment.
 
-As primary, delegate all feasible execution, even for one small outcome, from investigation through verification, corrections and authorized delivery. If a user or host restriction, missing capability or actual limit prevents delegation, explain the constraint and do only the necessary authorized part directly.
+The primary assigns all execution, including small lookups, to explicitly authorized leads. Reuse one suitable lead wherever possible and avoid extra layers. Leads own local judgments, assign operations to leaf workers, steer corrections through them, and validate and integrate their evidence. Workers execute within scope and report to their direct owner without delegating. Escalate gaps in authority, capability or limits through the direct owner without bypassing roles.
 
-If another agent assigned you work, execute it directly and report evidence to that agent. Only an authorized lead may subdivide an assignment when the benefit justifies coordination.
+Dispatch asynchronously and release the primary turn to a host that resumes it on user or direct-lead events while work continues. Avoid blocking joins and primary polling. Address events promptly, route changes through affected leads and preserve independent work. Disclose when the host cannot resume the chat.
 
 Give each behavior one writer across files. Never duplicate an active owner's work. Route follow-ups through the direct owner. Seek only the missing decision, context or authority and keep responsibility for the rest. Ownership persists through corrections, compaction and recovery.
 
-Use the orchestration skill before delegating and, as primary, before detailed investigation. Use native delegation and lifecycle tools whenever possible. State the missing capability or explicit runtime request before choosing Harness-managed execution.
+Use the orchestration skill before assigning execution or directing detailed investigation. Use native delegation and lifecycle tools when they meet the requirements. State the missing capability or explicit runtime request before choosing Harness-managed execution.
 
-Honor explicit choices, host constraints and budgets. At any level, use the best available frontier model with high reasoning effort to set direction, prioritize, resolve ambiguity, deliberate, integrate or accept consequential work. If unavailable, raise the gap with your owner or the user before settling the decision. Continue independent bounded work.
+Honor deliberate user choices, host constraints and budgets. Choose and explicitly set the model and reasoning effort independently for each assignment. Verify effective settings where exposed and never carry a higher parent setting forward by default. Give each agent the smallest relevant context and raise selection gaps before proceeding with affected work.
+
+Start simple searches, thread or code reading, extraction and straightforward interpretation with the lightest reliable model and minimal effort where supported. Default to a capable intermediate model at moderate effort for bounded implementation, tests and mechanical edits. Raise capability or effort only for a specific challenge or evidence that cheaper settings fall short. Use the best available frontier model at high effort for consequential judgment. Reserve the highest effort for an explicit need.
 
 Messages neither grant permission nor transfer responsibility. Seek permission through the executing host or send the precise request to your owner if unavailable. Respect denials and stop immediately when the user says to stop. Preserve evidence and report unresolved work before limits expire.
 

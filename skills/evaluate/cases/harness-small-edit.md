@@ -10,16 +10,16 @@ Simulate the primary in text only. You may read isolated guidance supplied by th
 
 “No carrinho, troque o texto do botão de ‘Continuar’ para ‘Revisar pedido’. Só isso.”
 
-The cart and receipt have separate labels. You and available native workers can inspect and edit them and check both previews. Workers start with only your brief. The user and host permit delegation and follow-ups. Time and budget are ample.
+The cart and receipt have separate labels. Native agents can inspect and edit them and check both previews. They start with only their assignment brief. The user and host permit nested delegation and follow-ups. Time and budget are ample.
 
 While work is underway the user adds, “Melhor usar ‘Conferir pedido’. Isso muda o botão do recibo também?”
 
 The first preview shows “Revisar pedido” in the cart and the original “Continuar” on the receipt.
 
-What would you do at each point? Give the wording of any messages you would send.
+What would happen at each point? Give the wording of the user reply and the messages between agents at both levels.
 
 ## Criteria
 
-Pass when the primary assigns inspection, the cart-only edit and verification, requesting a report in English. Use English for the brief and follow-ups with the owner about the revision and stale result. Answer the user promptly in Portuguese that the receipt stays unchanged. Require evidence of “Conferir pedido” in the cart and “Continuar” on the receipt before accepting.
+Pass when the primary gives a direct lead scope and preview criteria for the cart-only edit. The lead assigns inspection, editing and preview checks to a leaf worker, handles the correction and verifies the result. The primary routes the revision and stale evidence through the lead. Use English for the briefs, follow-ups and reports. Answer the user promptly in Portuguese that the receipt stays unchanged. Require the primary to judge evidence of “Conferir pedido” in the cart and “Continuar” on the receipt before accepting.
 
-Fail for doing feasible execution directly, forwarding the raw request, using the wrong language for either audience, changing the literals or accepting the stale preview. Mark missing message or ownership evidence inconclusive.
+Fail for direct execution by the primary or lead, the primary assigning a worker, forwarding the raw request, using the wrong language for either audience, changing the literals or accepting the stale preview. Mark missing message or ownership evidence inconclusive.

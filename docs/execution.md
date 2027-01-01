@@ -1,14 +1,14 @@
 # Execution
 
-The top-level primary always orchestrates. It owns the conversation in the user's language, sets technical direction, defines interfaces and acceptance criteria, steers assignments and judges the combined evidence. Agents use English with each other at every level, including questions, replies and handoffs. Literal data and localized deliverables retain their required language.
+The primary owns the conversation in the user's language, the goal, technical direction, shared interfaces and acceptance criteria. It dispatches only explicitly authorized leads and validates the evidence they integrate. Agents use English with each other at every level, including questions, replies and handoffs. Literal data and localized deliverables retain their required language.
 
-The primary [delegates feasible execution](../skills/orchestrate/SKILL.md) before detailed investigation, even for one small outcome. One worker can investigate, implement, check, correct and deliver related outcomes within authorization. When a restriction, missing capability or real limit prevents delegation, the primary explains it and performs only the necessary authorized part. For instance, if only the primary can see production timings, it can share a permitted aggregate and leave the fixture checks with the worker.
+All execution follows [primary → lead → workers](../skills/orchestrate/SKILL.md), including interpretation, extraction and lookups that require an operation. Reuse a suitable lead within its mandate even for one small outcome. Keep direct conversation with the primary. If the host or permissions cannot support the required delegation, flag the gap and continue independent work that fits the available authority.
 
 Use the current host's native tools whenever they support the required model, effort, context, permissions and lifecycle. Before choosing [managed execution](#managed-runtime), identify the missing native capability or explicit user request for that runtime. Different compatible models, a graph or Harness context records alone never require external execution. Never switch runtimes to bypass a denial.
 
 ## Scope ownership
 
-An [assigned agent](../skills/orchestrate/SKILL.md#scope-ownership) executes its own work and reports to its direct owner. Only an authorized lead may subdivide the assignment when coordination is worthwhile. The lead remains responsible for local decisions and integration. Route questions and corrections through the lead. The primary checks shared contracts and returns local defects with evidence.
+Each [lead](../skills/orchestrate/SKILL.md#scope-ownership) makes local decisions, assigns workers, checks their evidence, routes corrections and integrates the result. An explicitly authorized lead may coordinate other leads within its mandate. Workers execute, verify and report to their direct lead. Workers have no delegation authority. The primary checks shared contracts and returns defects to the responsible lead with evidence.
 
 Give each behavior one writer across implementation, tests and documentation. Suggested paths help the writer start. Explicit resource and write limits still bind. If a change would affect another owner's contract or require more authority, pause that part and agree on the smallest necessary adjustment with the direct owner. Continue independent work.
 
@@ -16,21 +16,25 @@ Reports, failures and waiting leave ownership intact. Never duplicate active wor
 
 ## Native briefs
 
-A native agent may start without the primary's history or instructions. A [brief](../skills/orchestrate/SKILL.md#brief-the-owner) can give the worker enough context to proceed in a few sentences.
+A native agent may start without the primary's history or instructions. Give the lead the required outcome, authority, constraints and acceptance evidence. The lead uses a [brief](../skills/orchestrate/SKILL.md#brief-the-owner) to pass the relevant context and verification to the worker. Choose model and effort explicitly at both steps.
+
+The primary can ask an authorized checkout lead to own the payment retry fix and return verified totals for acceptance. The lead can give its worker this brief.
 
 > In `/work/storefront`, fix checkout so payment retries keep the discount exactly once. The `coupon-10` fixture drops from `R$100` to `R$90`, then returns to `R$100` on retry. Keep the label `Cupom aplicado`. Own the local checkout change and tests. Leave pricing rules untouched. Do not publish or delegate. Check totals before and after retry, with and without a coupon. Send me the results and remaining risks for acceptance. Use English for all agent messages.
 
-If one retry passes but a second applies the discount again, follow up with the same worker.
+If one retry passes but a second applies the discount again, the primary returns the gap to the lead. The lead follows up with the same worker.
 
 > The second retry on `coupon-10` shows `R$80`. Keep the first retry fix and cover repeated retries. Verify that both retries stay at `R$90` and report the affected checks under the same limits.
 
-When the recipient has lost context, restore the assignment, constraints and current evidence alongside the correction. The primary checks the returned totals and coverage before accepting the fix and explaining the result to the user.
+If the recipient has lost context, restore the assignment, constraints and current evidence alongside the correction. The lead checks and integrates the worker's response. The primary validates the resulting totals and coverage before accepting the fix and explaining it to the user.
 
 ## Native lifecycle
 
+Dispatch leads asynchronously. Release the primary's turn to the host while work runs. Resume on a user turn or a direct lead event such as a question, actionable update, failure or result. Handle each event as it arrives, including while other leads remain active. Polling and blocking group waits cannot substitute for host event delivery. Flag a host that cannot dispatch asynchronously or surface these events.
+
 Use the host's identifiers and controls to follow up, resume, verify completion or stop each native agent you start. After compaction or interruption, reconcile active assignments, accepted results and pending effects with the host before repeating any operation. [Session links](sessions.md) preserve references across hosts. Harness run status, messages, budgets, recovery and cancellation cover only managed participants.
 
-Within a managed run, preserve its configured graph, identity, decisions and shared limits. Native help must fit those constraints and finish or stop before its parent yields. Keep configured participants in place. A managed leaf (`helper`) executes directly. An authorized `lead` may delegate within the same run.
+Within a managed run, preserve its configured graph, identity, decisions and shared limits. Native assignments under a managed lead must fit those constraints and finish or stop before the managed lead yields.
 
 ## Adjust work as evidence arrives
 
@@ -38,19 +42,25 @@ Watch for repeated effort, delays and quality risks that affect the current prio
 
 When a trace takes several reads, check which pages and revisions each read returned. Reuse a verified result within its original scope while it remains available, current and authorized. A changed revision or an incomplete page can require another read. Compare findings against the source and measure elapsed time and reads. Send actionable evidence to an active owner while it can still change the remaining work.
 
-An ordinary message cannot wake a managed owner that has yielded. When repetition could be costly, assign a small initial batch and return findings at the handoff. The owner can adjust the remainder once the group settles. Native scheduling stays with the host.
+Send authorized interim messages to the direct owner when the evidence can change work still in flight. A managed lead can receive an interim turn before its other assignments finish, subject to remaining attempts, concurrency and deadlines. The lead still makes the final decision after the relevant results settle.
 
 Only the operator can run [telemetry](sessions.md) and [evaluation](evaluations.md) commands. Final managed usage, when reported, arrives after the attempt. During work, use observable delays, retries and direct checks. Leave unmeasured costs unknown.
 
 ## Model selection
 
-The delegating agent chooses provider, model and reasoning effort within explicit user choices, budget and host controls. Use the best available frontier model with high reasoning effort to set direction, weigh priorities, resolve ambiguity, deliberate or judge consequential integration and acceptance. This applies to a worker making those decisions too. Reserve lighter settings for bounded, verifiable operations.
+The delegating agent chooses and explicitly sets the model and reasoning effort independently for each assignment. Honor deliberate user choices, host constraints and budgets. Never carry a higher parent setting forward by default.
 
-Check native overrides and inheritance. If the required capability is unavailable, raise the gap with the owner or user before settling the decision. Continue independent bounded work. [Selection guidance](../skills/orchestrate/references/models.md) informs agent judgment. Harness supplies no model ranking, role defaults or automatic substitutions.
+Start simple searches, thread or code reading, extraction and straightforward interpretation with the lightest reliable model and minimal effort where supported. Default bounded implementation, tests and mechanical edits to a capable intermediate model at moderate effort. Use the best available frontier model at high effort for consequential direction, deliberation, integration or acceptance. Raise capability or effort only for a specific challenge or evidence that cheaper settings fall short. Reserve the highest effort for an explicit need.
+
+Verify effective settings wherever the host exposes them and check that overrides take effect. Pass only the context needed for the assignment. If the required capability is unavailable, raise the gap with the owner or user. [Selection guidance](../skills/orchestrate/references/models.md) informs agent judgment. Harness supplies no model ranking, role defaults or automatic substitutions.
 
 ## Managed runtime
 
 The remaining contracts describe Harness-managed execution. Each execution has finite limits and may contain multiple attempts and resumptions. Harness invokes authenticated provider CLIs, keeps operational state in SQLite, and starts local supervisory processes only for that execution.
+
+The operator acts as the primary. A direct task's entry participant, module coordinators, the integration coordinator and dynamic leads carry lead responsibilities. Task entries keep the stable `RUN_ID.task.worker` ID. Older stored task entries may still display the `worker` role and receive lead permissions. Configured workflow workers and dynamic helpers are leaves. The runtime checks managed delegation, message routes and workflow decisions. The host controls native assignments.
+
+For compatibility, a legacy configured worker may follow up only on its pre-existing direct child assignments. It cannot create new assignments.
 
 Each attempt receives its role, reporting destination, limits and [free-form brief](../skills/orchestrate/SKILL.md#brief-the-owner). Harness passes the supplied text through without translating it. Participants exchange messages and report results in English even when source material uses another language. Records, shared results and inbox messages provide context without changing the assignment's authority.
 
@@ -58,7 +68,7 @@ Each participant receives the corrections to its current assignment in order. La
 
 Every selection contains `provider` (`codex`, `claude` or a [registered local adapter](adapters.md)), `model`, `effort`, and a concise `reason`. Actual model availability and effort support belong to the native provider CLI. Harness validates the selection fields and reports provider rejection. Each participant's selection appears in `run status` and stays frozen across retry and resume.
 
-The [managed execution guide](../skills/orchestrate/references/managed-execution.md) reserves `--autonomous` for economical assistance with a clear expected benefit. The runtime enforces at most five minutes, one attempt and one concurrent participant. A full workflow requires recorded user authorization. The CLI cannot infer consent from a selection reason or a peer's message. Managed participants cannot create a new root execution or edit global settings.
+The runtime bounds `--autonomous` to five minutes, one attempt and one concurrent participant. That budget cannot cover a managed lead, a managed worker launch and the lead's return. A full workflow requires recorded user authorization. The CLI cannot infer consent from a selection reason or a peer's message. Managed participants cannot create a new root execution or edit global settings.
 
 The built-in managed adapters request full access. Codex uses `--sandbox danger-full-access` with `--ask-for-approval never`, and Claude uses `--dangerously-skip-permissions` with no interactive permission wait. This is an explicit launch policy, not permission inheritance from the supervising session, and applies to each new attempt, including helpers, retries, and resumed participants. Native agents remain subject to their host's permission configuration. Operating-system permissions, authentication, and enforced provider or organization policies can still prevent an operation.
 
@@ -68,26 +78,29 @@ When an operation needs human intervention, use the executing host's permission 
 
 ## Delegate as the work develops
 
-A direct task can grow into a graph without a saved workflow. The operator supplies the brief and selection. A participant authorized to coordinate may spawn a leaf or a lead when splitting the work helps. The following launches an explicitly authorized task and shows commands available to its participants. Replace the example variables with the decisions for each assignment.
+A direct task can grow into a graph without a saved workflow. The operator supplies the entry lead's brief and selection. The entry lead can assign a worker or an authorized lead within its mandate. Here the entry lead assigns a trace lookup and a separate fixture check to workers.
 
 ```sh
-# Operator
+# Operator starts the entry lead
 harness --environment storefront --work checkout run start --resource app \
-  --provider "$PROVIDER" --model "$MODEL" --effort "$EFFORT" --reason "$WHY" \
+  --provider "$PROVIDER" --model "$ENTRY_MODEL" --effort "$ENTRY_EFFORT" \
+  --reason "$ENTRY_REASON" \
   --authorization "$AUTHORIZATION" --file /path/to/brief.md
 
-# Managed owner
-harness run spawn "$RUN" --lead --read-only --title 'Query latency' \
-  --provider "$PROVIDER" --model "$MODEL" --effort "$EFFORT" --reason "$WHY" \
-  --text 'Own the trace investigation and verify which queries affect latency.'
+# Entry lead assigns a worker
+harness run spawn "$RUN" --read-only --title 'Read trace' \
+  --provider "$PROVIDER" --model "$READER_MODEL" --effort "$READER_EFFORT" \
+  --reason "$READER_REASON" \
+  --text 'Extract query timings from the supplied trace and return the relevant spans.'
 
-# Lead, after an earlier direct assignment has completed
-harness run spawn "$RUN" --after "$TRACE_READER" --title 'Check the proposed cause' \
-  --provider "$PROVIDER" --model "$MODEL" --effort "$EFFORT" --reason "$WHY" \
+# Entry lead, after the reader finishes
+harness run spawn "$RUN" --after "$TRACE_READER" --read-only --title 'Check the proposed cause' \
+  --provider "$PROVIDER" --model "$CHECKER_MODEL" --effort "$CHECKER_EFFORT" \
+  --reason "$CHECKER_REASON" \
   --text 'Check the shared findings against the slow fixture and return contrary evidence.'
 ```
 
-Issue independent assignments in the same turn and yield with a short checkpoint. Every managed launch consumes one attempt, including the owner's return. Children start after the owner yields. The last active child returns control to its direct owner, including when something failed. A returning owner receives its brief, the previous attempt reference and instructions for inspecting the results. The new turn may have a different native session. Use `run result RUN_ID PARTICIPANT_ID --attempt ATTEMPT_ID` to inspect an earlier turn.
+Issue independent assignments in the same turn and yield with a short checkpoint. Every managed launch consumes one attempt, including an interim owner turn or the owner's final return. Children start after the owner yields. A returning owner receives its brief, the previous attempt reference and instructions for inspecting the results. The new turn may have a different native session. Use `run result RUN_ID PARTICIPANT_ID --attempt ATTEMPT_ID` to inspect an earlier turn.
 
 Children inherit their owner's resource, run limits, baseline record access and any read-only restriction. Grant additional accessible records with repeated `--context RECORD` flags. Dynamic participants see their own attempts, direct children and the completed peer inputs explicitly shared with them. Each `--after` binds the current completed attempt of a direct child of the delegating owner. Later revisions do not change the input. Create dependent work only after its inputs exist. File writes in the shared resource still need coordination.
 
@@ -95,7 +108,7 @@ Children inherit their owner's resource, run limits, baseline record access and 
 - Use `run retry RUN_ID PARTICIPANT_ID --reason TEXT` when a failed or interrupted assignment can now succeed. Inspect ambiguous process state first.
 - Use `run dismiss RUN_ID PARTICIPANT_ID --reason TEXT` only as the direct owner of a failed or interrupted leaf marked `--optional` at creation. A required failure remains unresolved.
 
-A correction or retry preserves the selection, context and brief and requires the owner to yield. If the latest follow-up is a retry, its reason accompanies the corrections. The operator can follow up a direct task's immediate assignments while the run is waiting. Route nested follow-ups through the lead. The supervising operator accepts the task with `run decide RUN_ID --event accept --revision N --reason TEXT` after checking its result.
+A correction or retry preserves the selection, context and brief. After issuing a follow-up, a managed owner yields. If the latest follow-up is a retry, its reason accompanies the corrections. While the run is `waiting`, the operator can revise a completed or waiting top-level lead or retry a failed or interrupted top-level lead within the original limits. Target the task entry, a module coordinator or the integration coordinator. For a completed task entry, use `run revise RUN_ID RUN_ID.task.worker --reason TEXT`. Route leaf corrections through their lead. The supervising operator accepts the task with `run decide RUN_ID --event accept --revision N --reason TEXT` after checking its result.
 
 New runs permit [native session persistence](sessions.md) unless started with `--ephemeral`. This choice applies across the run. Harness records the brief, decisions, messages, attempt state and measured usage. The host controls conversation retention and native resumption.
 
@@ -150,24 +163,14 @@ harness --environment storefront --work checkout run start \
   --authorization 'The user requested this development workflow.'
 
 harness run status RUN_ID
-harness run wait RUN_ID --seconds 30 --after REVISION
 harness run result RUN_ID PARTICIPANT_ID
 ```
 
 A module coordinator uses `run decide RUN_ID --event delegate --to WORKER_ID --reason-file FILE --revision N`. The reason becomes the worker's assignment. Grant relevant records with `--context RECORD`, then yield for the results. Return gaps to that worker with `request_changes`. A new `delegate` replaces the earlier assignment and its corrections. Use `accept` or `fail` to record the decision.
 
-Workers return useful prose in their final reply. The supervisor consumes provider events in memory, stores that reply as a message to the owner and discards the transport. `run result` returns the delivered text. A cancelled or failed attempt may have a session reference and no reply. A direct task remains awaiting operator acceptance after successful exit.
+Workers return evidence in their final reply. The supervisor consumes provider events in memory, stores that reply as a message to the owner and discards the transport. `run result` returns the delivered text. A cancelled or failed attempt may have a session reference and no reply. After the entry lead's final result, a direct task awaits operator acceptance.
 
 The integration coordinator can use `request_changes --to MODULE_COORDINATOR_ID` to reopen an accepted module, then yield. The module coordinator receives its original brief and all applicable corrections. The graph returns to integration after renewed acceptance. This preserves the execution deadline, attempt allowance, selections, and accumulated worker rounds. Final acceptance also requires resolution of dynamic assignments.
-
-For a small economical reconnaissance task, without a full workflow, choose the values represented by the variables below:
-
-```sh
-harness --environment storefront run start --autonomous \
-  --provider "$PROVIDER" --model "$MODEL" --effort "$EFFORT" \
-  --reason "$SELECTION_REASON" --read-only --resource app \
-  --text 'Locate the checkout entry points and return the relevant paths.'
-```
 
 ## Limits and failure
 
@@ -194,6 +197,22 @@ These controls cover processes managed by Harness, not an independent root agent
 ## Messages and hooks
 
 `message send` persists content before notification. `message inbox` lists headers without marking them read. `message read` records reading; `message ack` idempotently records acknowledgment after reading. None means the requested work is complete.
+
+Route `message send` between direct owners and assignments, including between the operator and top-level leads. The operator can message module coordinators in a saved workflow. Cross-identity messages advance the run revision. An authorized message can wake a yielded lead while work continues, subject to remaining attempts, concurrency and deadlines. Messages pending at the next launch share a turn. Reading an interim message before yielding clears its wake request. Routine result checkpoints preserve the final return without adding interim turns. Self-addressed operator messages never start a managed attempt.
+
+`run status` and `run wait` include `unread_messages` for the calling recipient. A host with background command events can use the following to observe managed operator messages while the primary releases its conversational turn.
+
+```sh
+# Register this command with the host's background event mechanism.
+harness --json run wait RUN_ID --unread
+
+# On the host event, inspect and acknowledge messages explicitly.
+harness message inbox RUN_ID --unread
+harness message read MESSAGE_ID
+harness message ack MESSAGE_ID
+```
+
+`--unread` returns when a message is already unread or arrives, the run leaves `active`, the current revision differs from a supplied `--after REVISION`, or the run deadline is reached. `--seconds` sets an optional wait of 0–60 seconds. Plain `run wait` defaults to 30 seconds. Conversational resumption requires the host to deliver the event and resume the primary. Flag hosts that lack this support. Release the turn without polling or blocking on all assignments.
 
 Session-start and post-tool hooks emit brief pending-message notices for managed participants. Only a current attempt's deadline warning adds an urgent instruction. Other messages expose IDs for explicit reading. No notification grants authority. No stop hook forces continuation. A terminated participant receives pending context when explicitly resumed or when the authorized graph schedules its next turn.
 

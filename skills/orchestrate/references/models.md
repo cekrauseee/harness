@@ -2,15 +2,15 @@
 
 ## Verify available choices
 
-Preserve user constraints on provider, model, effort, cost and scope. Use recent verified capability and price information. When a material fact is missing or stale, check the provider's current guidance and the execution mechanism's controls. Reuse reliable evidence across similar assignments.
+Honor deliberate user choices on provider, model, effort, cost and scope. Use recent verified capability and price information. When a material fact is missing or stale, check the provider's current guidance and the execution mechanism's controls. Reuse reliable evidence across similar assignments.
 
-Check native controls for per-call overrides, configured subagents and inheritance before declaring a required option unavailable. Account for inherited settings. Follow the [orchestration skill](../SKILL.md) if the host cannot honor a requirement. Report provider rejection. Never silently replace a selection.
+Choose and explicitly set the model and effort independently for each assignment. Verify effective settings wherever exposed, including whether overrides took effect. Never carry a higher parent setting forward by default. Follow the [orchestration skill](../SKILL.md) if the host rejects or cannot honor a required selection.
 
 ## Compare the whole assignment
 
-For a slow checkout, a worker can summarize a trace economically against a known latency target. Deciding whether to relax a payment guarantee changes the contract. Bring that tradeoff to the user. Whoever evaluates the alternatives or accepts the integrated change needs the best available frontier model with high reasoning effort.
+Start simple searches, thread or code reading, extraction and straightforward interpretation with the lightest reliable model and minimal effort where supported. For a slow checkout, that can cover extracting timings against a known target. Default a bounded fix, its tests and mechanical edits to a capable intermediate model at moderate effort. Use the best available frontier model at high effort to assess consequential tradeoffs, such as whether to relax a payment guarantee. Bring contract changes to the user.
 
-If a routine task exposes such a decision, preserve the findings. Return the specific question and any capability gap to the owner before committing to a direction. Continue checks independent of that choice. A stronger model never grants extra authority.
+Raise capability or effort only for a specific challenge or evidence that cheaper settings fall short. Reserve the highest effort for an explicit need. If a routine task exposes a consequential decision, preserve the findings and return the specific question and any capability gap to the owner. Continue independent checks.
 
 Check actual effort support. Identical labels can mean different capabilities and costs across providers. Keep related steps together when handoffs cost more than they save. Count context transfer, caching, reasoning, output, waiting, review and retries through acceptance.
 
@@ -20,8 +20,8 @@ For [managed execution](managed-execution.md), supply the selection and a concis
 
 ## Use comparable evidence
 
-For a recurring decision, identify the task category and what evidence would change the choice. Operators use `eval evidence CATEGORY --brief --limit 5` in the relevant scope. Managed leads use `memory search --query 'strategy[CATEGORY]'` for reviewed knowledge or request specific evidence from their owner.
+For a recurring decision, identify the task category and what evidence would change the choice. Use `eval evidence CATEGORY --brief --limit 5` with operator access or `memory search --query 'strategy[CATEGORY]'` for reviewed knowledge in the permitted scope. Route evidence requests through the direct owner when access is missing.
 
-Compare [session evidence](../../session/SKILL.md) from similar work under the same acceptance criteria. Check coverage, duplicated context, correction rates and elapsed time. Compare direct work, one assignment and a graph where evidence exists. Count the owner's return and evaluation overhead. A stronger model may save a revision. A narrow follow-up can preserve the first pass and isolate the capability still missing.
+Compare [session evidence](../../session/SKILL.md) from similar work under the same acceptance criteria. Check coverage, duplicated context, correction rates and elapsed time. Compare assignment structures where evidence exists. Count the owner's return and evaluation overhead. A stronger model may save a revision. A narrow follow-up can preserve the first pass and isolate the capability still missing.
 
 If the tradeoff remains material and uncertain, use [behavioral evaluations](../../evaluate/SKILL.md) to vary one model, effort, prompt or assignment boundary at a time. Compare accepted results and total observed cost. A small one-off choice rarely warrants an experiment. Record reusable findings with `eval capture` and the judged trial IDs. Revisit them as capabilities, prices, workload or failure patterns change.

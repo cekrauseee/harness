@@ -26,12 +26,18 @@ pub enum Command {
     Status {
         id: String,
     },
+    /// Return status when work yields, the requested event occurs or time runs out.
     Wait {
         id: String,
-        #[arg(long, default_value_t = 30.)]
-        seconds: f64,
+        /// Limit the wait to 0–60 seconds (default 30, or the run deadline with --unread).
+        #[arg(long)]
+        seconds: Option<f64>,
+        /// Also return if the run revision differs from this value.
         #[arg(long)]
         after: Option<i64>,
+        /// Also return as soon as your inbox has unread messages, including existing ones.
+        #[arg(long)]
+        unread: bool,
     },
     Result {
         id: String,
@@ -209,10 +215,11 @@ fn start(home: &Home, args: Start) -> Result<Value> {
         Ok(())
     };
     if kind == "task" {
+        // Keep the original participant key stable for clients and existing runs.
         add(
             "task",
             "worker",
-            "worker",
+            "lead",
             &definition,
             string(&definition, "resource"),
             "ready",
@@ -260,6 +267,11 @@ fn status(home: &Home, id: &str, actor: Option<&Actor>) -> Result<Value> {
     let conn = db::connect(home)?;
     let db = conn.unchecked_transaction()?;
     let run = db::run(&db, id)?;
+    let unread: u64 = db.query_row(
+        "SELECT COUNT(*) FROM messages WHERE run_id=? AND recipient=? AND read_at IS NULL",
+        params![id, actor.map_or("operator", |a| a.id.as_str())],
+        |row| row.get(0),
+    )?;
     let mut participants = db::rows(
         &db,
         "SELECT id,module,role,state,rounds,parent_id,profile_json FROM participants WHERE run_id=? ORDER BY id",
@@ -307,9 +319,44 @@ fn status(home: &Home, id: &str, actor: Option<&Actor>) -> Result<Value> {
         a["usage"] = serde_json::from_str(raw.as_str().unwrap_or("null"))?;
     }
     Ok(
-        json!({"run":id,"kind":run["kind"],"state":run["state"],"revision":run["revision"],"environment":run["environment"],"work":run["work"],
+        json!({"run":id,"kind":run["kind"],"state":run["state"],"revision":run["revision"],"unread_messages":unread,"environment":run["environment"],"work":run["work"],
  "session_persistence":providers::persistent(&run)?,"deadline":run["deadline"],"limits":db::field(&run,"limits_json")?,"reason":run["reason"],"participants":participants,"attempts":attempts,"budget":delegation::budget(&db,&run)?}),
     )
+}
+fn wait(
+    home: &Home,
+    id: &str,
+    actor: Option<&Actor>,
+    seconds: Option<f64>,
+    after: Option<i64>,
+    unread: bool,
+) -> Result<Value> {
+    require(
+        seconds.is_none_or(|s| (0.0..=60.0).contains(&s)),
+        "invalid_wait",
+        "Specify a wait of 0 to 60 seconds.",
+    )?;
+    let timeout = seconds.or((!unread).then_some(30.));
+    let end = timeout.map(|s| Instant::now() + Duration::from_secs_f64(s));
+    let conn = db::connect(home)?;
+    let recipient = actor.map_or("operator", |a| a.id.as_str());
+    // Check only the event predicates. Release the read snapshot before sleeping.
+    let mut pending = conn.prepare(
+        "SELECT 1 FROM runs WHERE id=?1 AND state='active'
+         AND (?2 IS NULL OR revision=?2)
+         AND (NOT ?3 OR (deadline>?4 AND NOT EXISTS (
+             SELECT 1 FROM messages WHERE run_id=?1 AND recipient=?5 AND read_at IS NULL
+         )))",
+    )?;
+    let tick = Duration::from_millis(200);
+    while end.is_none_or(|end| Instant::now() < end)
+        && pending.exists(params![id, after, unread, db::now(), recipient])?
+    {
+        thread::sleep(end.map_or(tick, |end| {
+            tick.min(end.saturating_duration_since(Instant::now()))
+        }));
+    }
+    status(home, id, actor)
 }
 fn result(
     home: &Home,
@@ -586,6 +633,11 @@ fn decide(home: &Home, actor: Option<&Actor>, d: Decision) -> Result<Value> {
                 )?;
             } else {
                 require(
+                    actor.is_some(),
+                    "scope_denied",
+                    "Route worker assignments and corrections through the module coordinator.",
+                )?;
+                require(
                     worker["role"] == "worker" && worker["module"] == owner["module"],
                     "scope_denied",
                     "Choose a worker in this module.",
@@ -626,6 +678,13 @@ fn decide(home: &Home, actor: Option<&Actor>, d: Decision) -> Result<Value> {
             )?;
             tx.execute("UPDATE participants SET state='ready',context_json=?,prompt=CASE WHEN ? THEN prompt ELSE ? END,rounds=rounds+? WHERE id=?",params![json!(grants).to_string(),integration,reason,i64::from(!integration),target])?;
             set_state(if integration { "blocked" } else { "waiting" })?;
+            let budget = delegation::budget(&tx, &run)?;
+            require(
+                budget["remaining_launches"].as_u64().unwrap_or_default()
+                    >= delegation::pending_launches(&tx, id)?,
+                "budget_exhausted",
+                "Preserve capacity for the owners to return.",
+            )?;
             tx.execute("UPDATE runs SET state='active' WHERE id=?", [id])?;
         }
     } else if event == "accept" {
@@ -688,26 +747,12 @@ pub fn execute(home: &Home, actor: Option<&Actor>, cmd: Command) -> Result<Value
                 json!({"runs":db::rows(&conn,"SELECT id,environment,work,kind,state,created,deadline,reason FROM runs WHERE ?1 IS NULL OR environment=?1 ORDER BY created DESC LIMIT ?2",params![home.environment,limit])?}),
             )
         }
-        Command::Wait { id, seconds, after } => {
-            require(
-                (0.0..=60.0).contains(&seconds),
-                "invalid_wait",
-                "Wait up to 60 seconds.",
-            )?;
-            let end = Instant::now() + Duration::from_secs_f64(seconds);
-            loop {
-                let state = status(home, &id, actor)?;
-                if state["state"] != "active"
-                    || after.is_some_and(|n| state["revision"] != n)
-                    || Instant::now() >= end
-                {
-                    return Ok(state);
-                }
-                thread::sleep(
-                    Duration::from_millis(200).min(end.saturating_duration_since(Instant::now())),
-                );
-            }
-        }
+        Command::Wait {
+            id,
+            seconds,
+            after,
+            unread,
+        } => wait(home, &id, actor, seconds, after, unread),
         Command::Result {
             id,
             participant,

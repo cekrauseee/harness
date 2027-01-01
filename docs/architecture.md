@@ -1,6 +1,6 @@
 # Architecture
 
-The primary agent works with the user on the goal and consequential tradeoffs. By default it assigns separable execution to scoped owners, chooses models and effort, and evaluates the combined evidence. Each owner executes its assignment and a lead may coordinate further work within its mandate. The runtime handles repeatable operations such as binding identities, delivering notices, preserving observations and stopping owned processes when finite limits expire.
+The primary owns the user conversation, goal and integrated acceptance. It gives execution to explicitly authorized leads, who own local decisions, assign leaf workers and integrate their evidence. The structure applies to lookups as well as changes. The runtime binds identities, delivers notices, preserves observations and stops owned processes when finite limits expire.
 
 The same decision process applies to native and managed execution. A native session reference is evidence of a relationship. A managed participant also has a lifecycle controlled by the local supervisor. No policy engine selects models or retries work based on telemetry.
 
@@ -23,7 +23,7 @@ Native agent coordination stays with the current host when its capabilities meet
 
 One Rust binary handles the CLI, hooks, supervisor and process guard. `bin/harness` bootstraps the locked build. The installed launcher points at the executable and the plugin resources. SQLite is bundled. There is no persistent service or provider SDK.
 
-The host owns transcripts and native continuation. An assignment stores a bounded brief, context references and the owner's model decision. An [adapter](adapters.md) streams events into memory. The first valid session identifier can be linked while work runs. The final reply becomes a message addressed to the owner. `run result` reads that message by attempt, so handoff and retrieval use one copy. Numeric usage, decisions, and receipts are operational evidence. The next owner can request a specific result without loading a conversation.
+The host owns transcripts and continuation of the primary's conversation. An assignment stores a bounded brief, context references and the owner's explicit model and effort choice. An [adapter](adapters.md) streams events into memory. The first valid session identifier can be linked while work runs. The final reply becomes a message addressed to the owner. `run result` reads that message by attempt, so handoff and retrieval use one copy. Numeric usage, decisions and receipts are operational evidence. The next owner can request a specific result without loading a conversation.
 
 Markdown is canonical for human records. Locks protect compare-and-replace updates; atomic filesystem replacement prevents partial documents. SQLite transactions protect operational reservations and decisions. Database transactions do not make external process creation atomic; launch intent, process identity, stdin release, and recovery handle that boundary explicitly.
 

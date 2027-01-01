@@ -13,7 +13,7 @@ When [observations](../session/SKILL.md#interpret-observations) suggest material
 
 For repeated reads, distinguish pagination, truncated replies and freshness checks from duplication. Reuse retained content only when permissions still allow it and the scope, revision and requested range match.
 
-Alert your direct owner to material findings while they are active. If direction, commitments, authority or resource allocation must change, preserve the evidence and ask the owner to decide that point before repeating costly work. A [message](../../docs/execution.md#messages-and-hooks) cannot wake a yielded managed owner. Return the request in the assignment result.
+Send material findings to your direct owner promptly. If direction, commitments, authority or resource allocation must change, preserve the evidence and ask the owner to decide before repeating costly work. An authorized [interim message](../../docs/execution.md#messages-and-hooks) can wake a yielded managed owner within the run's limits. Include unresolved requests in the assignment result.
 
 Compare the same signal before and after the adjustment at the next opportunity. Check that acceptance criteria still hold. Reverse a harmful change. Stop investigating when the likely benefit no longer justifies the cost or limits approach. Stay on task without a separate audit or full replay. [Capture](../memory/SKILL.md) a recurring lesson with its evidence and uncertainty.
 
@@ -21,7 +21,7 @@ Compare the same signal before and after the adjustment at the next opportunity.
 
 Establish a baseline from the actual execution path, project measurements or [session observations](../session/SKILL.md). Check frequency, time window and coverage. Distinguish elapsed time, compute, model usage and human waiting. Account for overlap, failures, retries, review and corrections through acceptance. Token counts alone cannot establish a bill.
 
-- **Agents** — Trace who investigated, verified and corrected each outcome. Check why the primary retained work, including access limits and independent judgment. Look for repeated searches and context loads, large handoffs, idle time, costly repairs and stable operations a tool could handle.
+- **Agents** — Trace who investigated, verified and corrected each outcome. Check that leads and the primary stayed within their judgment and coordination roles, and that workers performed operations. Look for repeated searches and context loads, large handoffs, idle time and costly repairs.
 - **Application** — Measure a representative path and a difficult case such as cold start, large inputs or interruption before proposing caching, batching or concurrency. Use actual CPU and memory measurements where available.
 - **CI and tests** — Separate queue, setup, execution and critical path. Check duplicate triggers and cache invalidation. Repeat suspect tests under controlled conditions. Inspect regressions caught and protect unique coverage.
 - **Removal candidates** — Trace entry points, configuration, public interfaces, builds and downstream consumers. Check actual code and recent activity before calling an issue or PR stale. Recheck before any authorized external update.

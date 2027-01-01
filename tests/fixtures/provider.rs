@@ -1,4 +1,6 @@
 //! Stand-in for native CLIs and a user-configured adapter.
+mod message_wake;
+
 use serde_json::{Value, json};
 use std::{
     env, fs,
@@ -102,6 +104,9 @@ fn main() {
         }
         mode if mode.starts_with("assign") => agent.assignments(&attempt),
         mode if mode.starts_with("graph") => agent.graph(),
+        "message-wake" | "message-wake-first-yield" => {
+            result = message_wake::run(&agent);
+        }
         "echo-brief" => result = agent.brief,
         "reply" => {}
         other => panic!("Unknown fixture mode {other}"),
@@ -376,7 +381,7 @@ impl Agent {
             }
             return;
         }
-        if me["role"] == "lead" {
+        if me["role"] == "lead" && !me["parent_id"].is_null() {
             if jobs.is_empty() {
                 self.spawn("inspect", &[], None);
                 self.spawn("verify", &[], None);
@@ -474,6 +479,7 @@ impl Agent {
                 "worker" => {
                     let coordinator = group.iter().find(|p| p["role"] == "coordinator").unwrap();
                     self.check_owner(text(&coordinator["id"]));
+                    self.spawn("recursive", &["--lead"], Some("scope_denied"));
                     // Earlier replies contain no label. The assignment and both updates
                     // must reach the third attempt once each, in the owner's order.
                     let rounds = me["rounds"].as_u64().unwrap() as usize;
