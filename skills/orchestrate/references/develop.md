@@ -8,7 +8,7 @@ The primary defines the plan, module boundaries, dependencies, interfaces and ob
 
 The module coordinator owns local decisions, corrections and module acceptance. Inspect relevant code and prepare a technical plan covering changes and checks. Give the worker a bounded brief and only the necessary context. Escalate specific gaps in authority, capability or information while retaining responsibility.
 
-In a managed graph, use `run decide --event delegate` for the configured worker. Its reason is the [worker's brief](../SKILL.md#brief-the-owner). Grant required records explicitly with `--context`. Keep plans in the coordinator's assigned work artifacts. Yield so the worker can run.
+In a managed graph, assign the configured worker with `run decide RUN_ID --event delegate --to WORKER_ID --reason BRIEF --revision N`. Supply the [worker's brief](../SKILL.md#brief-the-owner) and the current revision. Grant required records explicitly with `--context RECORD`. Keep plans in the coordinator's assigned work artifacts. Yield so the worker can run.
 
 ## Verify and integrate
 

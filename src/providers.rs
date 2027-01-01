@@ -152,37 +152,39 @@ pub fn command(home: &Home, run: &Value, p: &Value, attempt: &str, token: &str) 
 }
 
 // A configured worker's stored prompt becomes the decision reason each round.
-// Rebuild only the current assignment, its latest correction and any subsequent retry.
+// Recover the brief from the latest delegation so the latest correction is
+// included once. Distinct decisions may intentionally have identical wording.
 fn assignment(conn: &Connection, p: &Value) -> Result<String> {
     let decisions = db::rows(
         conn,
-        "SELECT event,reason FROM decisions WHERE id IN (
-            SELECT MAX(id) FROM decisions WHERE run_id=? AND target=?
-            AND event IN ('delegate','request_changes','revise','retry') GROUP BY event
-        ) ORDER BY revision",
+        "SELECT event,reason FROM decisions
+         WHERE run_id=?1 AND target=?2 AND event IN ('delegate','request_changes','revise','retry')
+           AND revision >= COALESCE((
+               SELECT MAX(revision) FROM decisions WHERE run_id=?1 AND target=?2 AND event='delegate'
+           ), 0)
+         ORDER BY revision",
         [string(p, "run_id"), string(p, "id")],
     )?;
     let mut brief = string(p, "prompt");
-    let mut correction = None;
+    let mut corrections = Vec::new();
     let mut retry = None;
     for decision in &decisions {
         let reason = string(decision, "reason");
         match string(decision, "event") {
-            "delegate" => {
-                brief = reason;
-                correction = None;
-                retry = None;
-            }
+            "delegate" => brief = reason,
             "retry" => retry = Some(reason),
             _ => {
-                correction = Some(reason);
+                corrections.push(reason);
                 retry = None;
             }
         }
     }
     let mut sections = vec![format!("## Assignment\n{brief}")];
-    if let Some(text) = correction {
-        sections.push(format!("## Owner correction\n{text}"));
+    if !corrections.is_empty() {
+        sections.push(format!(
+            "## Owner corrections\nApply these to the brief in order. Later corrections take precedence on points of conflict.\n\n{}",
+            corrections.join("\n\n---\n\n")
+        ));
     }
     if let Some(text) = retry {
         sections.push(format!("## Retry reason\n{text}"));
@@ -402,29 +404,43 @@ mod tests {
     use super::*;
 
     #[test]
-    fn retries_keep_active_corrections_and_new_assignments_retire_them() -> Result<()> {
+    fn each_owner_gets_its_ordered_corrections_and_only_current_retry() -> Result<()> {
         let conn = Connection::open_in_memory()?;
         conn.execute_batch(include_str!("schema.sql"))?;
         conn.execute_batch(
             "INSERT INTO runs(id,environment,kind,state,created,deadline,limits_json,definition_json,authorization)
              VALUES('r','app','develop','active',0,60,'{}','{}','fixture');
              INSERT INTO decisions(run_id,target,event,reason,created,revision) VALUES
-             ('r','lead','revise','old correction',1,1),
-             ('r','lead','revise','check totals',2,2),
-             ('r','lead','retry','fixture restored',3,3),
-             ('r','worker','delegate','old assignment',4,4),
-             ('r','worker','request_changes','old correction',5,5),
-             ('r','worker','delegate','check labels',6,6);",
+             ('r','lead','revise','Add one more day.',1,1),
+             ('r','lead','retry','old retry',2,2),
+             ('r','lead','revise','check discounts',3,3),
+             ('r','lead','revise','Add one more day.',4,4),
+             ('r','lead','retry','fixture restored',5,5),
+             ('r','worker','delegate','old assignment',6,6),
+             ('r','worker','request_changes','old correction',7,7),
+             ('r','worker','delegate','check labels',8,8),
+             ('r','coordinator','request_changes','verify prices',9,9),
+             ('r','coordinator','request_changes','include tax',10,10),
+             ('r','worker','request_changes','check accent marks',11,11);",
         )?;
         let lead = json!({"run_id":"r","id":"lead","prompt":"verify checkout"});
         let brief = assignment(&conn, &lead)?;
-        for active in ["verify checkout", "check totals", "fixture restored"] {
-            assert!(brief.contains(active));
-        }
-        assert!(!brief.contains("old correction"));
-        let worker = json!({"run_id":"r","id":"worker","prompt":"check labels"});
+        assert!(brief.contains("verify checkout") && brief.contains("fixture restored"));
+        let (first, last) = brief
+            .split_once("check discounts")
+            .expect("missing correction");
+        assert_eq!(first.matches("Add one more day.").count(), 1);
+        assert_eq!(last.matches("Add one more day.").count(), 1);
+        assert!(!brief.contains("old retry") && !brief.contains("verify prices"));
+        let coordinator = json!({"run_id":"r","id":"coordinator","prompt":"check the cart"});
+        let brief = assignment(&conn, &coordinator)?;
+        assert!(brief.contains("check the cart"));
+        assert!(brief.find("verify prices").unwrap() < brief.find("include tax").unwrap());
+        assert!(!brief.contains("Add one more day."));
+        let worker = json!({"run_id":"r","id":"worker","prompt":"check accent marks"});
         let brief = assignment(&conn, &worker)?;
         assert!(brief.contains("check labels"));
+        assert_eq!(brief.matches("check accent marks").count(), 1);
         assert!(!brief.contains("old assignment") && !brief.contains("old correction"));
         Ok(())
     }

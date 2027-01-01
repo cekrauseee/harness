@@ -442,8 +442,9 @@ impl Agent {
     }
 
     fn graph(&self) {
-        const ASSIGNMENT: &str = "Check the literal label ‘Pão de açúcar’ in ação/ui.rs.";
-        const CORRECTION: &str = "Check the fallback locale too.";
+        const ASSIGNMENT: &str = "Use ‘Revisar pedido’ for the label in ação/ui.rs.";
+        const CORRECTION: &str = "Change the label to ‘Conferir pedido’.";
+        const EMPTY_CART: &str = "Verify the updated label in an empty cart.";
         const RETRY: &str = "The fixture's transient failure is resolved.";
         const INTEGRATION_FEEDBACK: &str = "Verify the integrated result against fixture 42.";
         let run = self.run.as_str();
@@ -473,11 +474,16 @@ impl Agent {
                 "worker" => {
                     let coordinator = group.iter().find(|p| p["role"] == "coordinator").unwrap();
                     self.check_owner(text(&coordinator["id"]));
-                    assert_eq!(self.brief.matches(ASSIGNMENT).count(), 1);
-                    assert_eq!(
-                        self.brief.matches(CORRECTION).count(),
-                        usize::from(me["rounds"] != 1)
-                    );
+                    // Earlier replies contain no label. The assignment and both updates
+                    // must reach the third attempt once each, in the owner's order.
+                    let rounds = me["rounds"].as_u64().unwrap() as usize;
+                    let mut remaining = self.brief.as_str();
+                    for (i, step) in [ASSIGNMENT, CORRECTION, EMPTY_CART].into_iter().enumerate() {
+                        assert_eq!(self.brief.matches(step).count(), usize::from(i < rounds));
+                        if i < rounds {
+                            remaining = remaining.split_once(step).unwrap().1;
+                        }
+                    }
                     assert!(!self.brief.contains(INTEGRATION_FEEDBACK));
                     if self.mode == "graph-resume" && !Path::new("allow-worker").exists() {
                         fs::write("worker-started", "").unwrap();
@@ -591,6 +597,7 @@ impl Agent {
                 match event {
                     "delegate" => ASSIGNMENT,
                     "request_changes" if role == "integration" => INTEGRATION_FEEDBACK,
+                    "request_changes" if self.brief.contains(INTEGRATION_FEEDBACK) => EMPTY_CART,
                     "request_changes" => CORRECTION,
                     _ => "The assigned behavior was verified.",
                 },

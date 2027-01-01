@@ -16,4 +16,6 @@ Inspect `run result`, including earlier attempts when useful. Give actionable fe
 
 For a requested reusable workflow, select models in `workflow template` output, validate the definition and save with `workflow create`. Keep configured participants in the graph. Use `run decide` with the current revision and reassess stale decisions.
 
-Use `run wait` for state changes and `message inbox`, `message read` and `message ack` for requests. Preserve partial evidence at deadline warnings. The operator can cancel with `run stop` and inspect interruptions with `run recover`. Before resuming, reconcile pending effects, uncovered work and active owners against `run status` and actual state. The original budget still applies.
+Use `run wait` for state changes and `message inbox`, `message read` and `message ack` for requests. Preserve partial evidence at deadline warnings. The operator can cancel with `run stop RUN_ID`.
+
+Inspect interruptions with `run status RUN_ID`. If recovery is needed after the supervisor exits, the operator can use `run recover RUN_ID`. It can stop managed processes and mark attempts interrupted. Before resuming, reconcile pending effects, uncovered work and active owners against actual state. The original budget still applies.

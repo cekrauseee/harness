@@ -54,6 +54,8 @@ The remaining contracts describe Harness-managed execution. Each execution has f
 
 Each attempt receives its role, reporting destination, limits and [free-form brief](../skills/orchestrate/SKILL.md#brief-the-owner). Harness passes the supplied text through without translating it. Participants exchange messages and report results in English even when source material uses another language. Records, shared results and inbox messages provide context without changing the assignment's authority.
 
+Each participant receives the corrections to its current assignment in order. Later corrections take precedence where requirements conflict. If a correction changes a label from `Revisar pedido` to `Conferir pedido` and the next asks for an empty-cart check, the worker checks `Conferir pedido` in the empty cart. Each correction appears once per decision. Two separate requests to “Add one more day” both apply.
+
 Every selection contains `provider` (`codex`, `claude` or a [registered local adapter](adapters.md)), `model`, `effort`, and a concise `reason`. Actual model availability and effort support belong to the native provider CLI. Harness validates the selection fields and reports provider rejection. Each participant's selection appears in `run status` and stays frozen across retry and resume.
 
 The [managed execution guide](../skills/orchestrate/references/managed-execution.md) reserves `--autonomous` for economical assistance with a clear expected benefit. The runtime enforces at most five minutes, one attempt and one concurrent participant. A full workflow requires recorded user authorization. The CLI cannot infer consent from a selection reason or a peer's message. Managed participants cannot create a new root execution or edit global settings.
@@ -93,7 +95,7 @@ Children inherit their owner's resource, run limits, baseline record access and 
 - Use `run retry RUN_ID PARTICIPANT_ID --reason TEXT` when a failed or interrupted assignment can now succeed. Inspect ambiguous process state first.
 - Use `run dismiss RUN_ID PARTICIPANT_ID --reason TEXT` only as the direct owner of a failed or interrupted leaf marked `--optional` at creation. A required failure remains unresolved.
 
-A correction or retry preserves the selection, context and brief and requires the owner to yield. The child receives the latest correction alongside the brief. A subsequent retry also carries its reason. The operator can follow up a direct task's immediate assignments while the run is waiting. Route nested follow-ups through the lead. The supervising operator accepts the task with `run decide RUN_ID --event accept --revision N --reason TEXT` after checking its result.
+A correction or retry preserves the selection, context and brief and requires the owner to yield. If the latest follow-up is a retry, its reason accompanies the corrections. The operator can follow up a direct task's immediate assignments while the run is waiting. Route nested follow-ups through the lead. The supervising operator accepts the task with `run decide RUN_ID --event accept --revision N --reason TEXT` after checking its result.
 
 New runs permit [native session persistence](sessions.md) unless started with `--ephemeral`. This choice applies across the run. Harness records the brief, decisions, messages, attempt state and measured usage. The host controls conversation retention and native resumption.
 
@@ -114,7 +116,7 @@ harness --environment storefront --work checkout workflow create checkout-dev \
   --file /path/to/checkout-dev.json
 ```
 
-Incomplete choices are rejected before persistence. `workflow read` returns the definition and revision. Edit a local input copy and apply it with `workflow write --file FILE --revision HASH`. Validate with `workflow validate --file FILE` before execution.
+Incomplete choices are rejected before persistence. `workflow read ID` returns the definition and revision. Edit a local input copy and apply it with `workflow write ID --file FILE --revision HASH`. Validate with `workflow validate --file FILE` before execution.
 
 The JSON definition contains:
 
@@ -152,11 +154,11 @@ harness run wait RUN_ID --seconds 30 --after REVISION
 harness run result RUN_ID PARTICIPANT_ID
 ```
 
-A module coordinator uses `run decide RUN_ID --event delegate --to WORKER_ID --reason-file FILE --revision N`. The reason becomes the worker's assignment. Grant relevant records with `--context RECORD`, then yield for the results. Return gaps to that worker with `request_changes`. The worker sees its assignment and the latest correction together. A new `delegate` replaces that assignment. Use `accept` or `fail` to record the decision.
+A module coordinator uses `run decide RUN_ID --event delegate --to WORKER_ID --reason-file FILE --revision N`. The reason becomes the worker's assignment. Grant relevant records with `--context RECORD`, then yield for the results. Return gaps to that worker with `request_changes`. A new `delegate` replaces the earlier assignment and its corrections. Use `accept` or `fail` to record the decision.
 
 Workers return useful prose in their final reply. The supervisor consumes provider events in memory, stores that reply as a message to the owner and discards the transport. `run result` returns the delivered text. A cancelled or failed attempt may have a session reference and no reply. A direct task remains awaiting operator acceptance after successful exit.
 
-The integration coordinator can use `request_changes --to MODULE_COORDINATOR_ID` to reopen an accepted module, then yield. The module receives the correction with its original brief; the graph returns to integration after renewed acceptance. This preserves the execution deadline, attempt allowance, selections, and accumulated worker rounds. Final acceptance also requires resolution of dynamic assignments.
+The integration coordinator can use `request_changes --to MODULE_COORDINATOR_ID` to reopen an accepted module, then yield. The module coordinator receives its original brief and all applicable corrections. The graph returns to integration after renewed acceptance. This preserves the execution deadline, attempt allowance, selections, and accumulated worker rounds. Final acceptance also requires resolution of dynamic assignments.
 
 For a small economical reconnaissance task, without a full workflow, choose the values represented by the variables below:
 
@@ -169,7 +171,7 @@ harness --environment storefront run start --autonomous \
 
 ## Limits and failure
 
-An active managed attempt can receive one advisory during its final fifth, up to a minute before its hard deadline. The supervisor writes it to the participant inbox. The attempt gains a `warned_at` timestamp and `run wait --after REVISION` can return the changed state. A host may deliver a hook notification before the deadline. A stalled provider may never read it. Save evidence or report unfinished work while time remains. Cancellation and the final stop remain enforceable even when the participant cannot respond.
+An active managed attempt can receive one advisory during its final fifth, up to a minute before its hard deadline. The supervisor writes it to the participant inbox. The attempt gains a `warned_at` timestamp and `run wait RUN_ID --after REVISION` can return the changed state. A host may deliver a hook notification before the deadline. A stalled provider may never read it. Save evidence or report unfinished work while time remains. Cancellation and the final stop remain enforceable even when the participant cannot respond.
 
 The supervisor needs the operating system to identify its own process and each provider using `ps`. If inspection is unavailable or its companion guard cannot start, the execution is interrupted with a reason before a provider receives the brief. Check `run status` and the host's process inspection capabilities before requesting resumption.
 
