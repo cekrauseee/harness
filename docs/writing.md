@@ -10,6 +10,6 @@ Keep completion criteria and useful state explicit so an agent can continue the 
 
 ## Delegation briefs
 
-Write for the agent that will act. The primary keeps the user conversation and final synthesis, the lead directs and integrates, and workers execute within their briefs. Harness uses English between agents regardless of the user's language. Preserve literal source text and localized deliverables.
+Write for the agent that will act. The primary keeps the user conversation and final synthesis, the lead directs, integrates and may deliver the verified result when authorized, and workers execute within their briefs. Harness uses English between agents regardless of the user's language. Preserve literal source text and localized deliverables.
 
 [Anthropic's research team](https://www.anthropic.com/research/multi-agent-research-system) observed duplicate work and gaps when assignments were vague. Name the outcome, useful sources, boundaries and evidence to return. Include [enough context](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents) to make the next decision while leaving the method open. The [checkout example](execution.md#native-briefs) shows how a correction can build on a valid result.

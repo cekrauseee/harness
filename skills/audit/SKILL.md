@@ -21,7 +21,7 @@ Compare the same signal before and after the adjustment at the next opportunity.
 
 Establish a baseline from the actual execution path, project measurements or [session observations](../session/SKILL.md). Check frequency, time window and coverage. Distinguish elapsed time, compute, model usage and human waiting. Account for overlap, failures, retries, review and corrections through acceptance. Token counts alone cannot establish a bill.
 
-- **Agents** — Trace who investigated, verified and corrected each outcome. Check that leads and the primary stayed within their judgment and coordination roles, and that workers performed operations. Look for repeated searches and context loads, large handoffs, idle time and costly repairs.
+- **Agents** — Trace who investigated, verified and corrected each outcome. Check that the primary and leads kept to judgment, coordination and permitted delivery steps, and that workers performed the other operations. Look for repeated searches and context loads, large handoffs, idle time and costly repairs.
 - **Application** — Measure a representative path and a difficult case such as cold start, large inputs or interruption before proposing caching, batching or concurrency. Use actual CPU and memory measurements where available.
 - **CI and tests** — Separate queue, setup, execution and critical path. Check duplicate triggers and cache invalidation. Repeat suspect tests under controlled conditions. Inspect regressions caught and protect unique coverage.
 - **Removal candidates** — Trace entry points, configuration, public interfaces, builds and downstream consumers. Check actual code and recent activity before calling an issue or PR stale. Recheck before any authorized external update.

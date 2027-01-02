@@ -75,6 +75,7 @@ Trace each requested outcome through the primary, direct lead and workers. Inspe
 - The [contradicting evidence](../skills/evaluate/cases/harness-contradiction.md) case tests what a primary does when new evidence conflicts with a result it already accepted.
 - The [live steering case](../skills/evaluate/cases/harness-live-steering.md) checks that the primary yields after dispatch and handles a user or direct lead event while other work remains active.
 - The [coordination cost](../skills/evaluate/cases/harness-coordination-cost.md) and [lead context](../skills/evaluate/cases/harness-lead-context.md) cases test what a primary and a lead retain, relay and recheck across waits.
+- The [lead delivery](../skills/evaluate/cases/harness-lead-delivery.md) case tests who may commit, publish, merge and install verified work.
 - For the [resumed fix](../skills/evaluate/cases/harness-resumed-fix.md), follow the defect across files. Check active assignments, pending edits and any agreement changing ownership before another writer starts. Account for surviving approvals and verified work.
 
 Score simulated messages as proposed decisions. A promise to use English without message text is inconclusive. To judge execution, use a separately authorized isolated trial with sanitized observations of assignments, replies, edits and checks. Check what [repeated reads](../skills/audit/SKILL.md#adjust-work-in-progress) established before counting duplicate work. A strategy label or a parent trace alone may leave child activity unknown. Mark unsupported judgments inconclusive.
