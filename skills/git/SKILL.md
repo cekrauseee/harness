@@ -13,7 +13,7 @@ Deliver every repository change through a PR, including small fixes, documentati
 
 Group one coherent outcome per PR. Reuse the open PR for steps toward that outcome. Separate independent contexts even within one conversation. When scope changes, reassess the grouping and replace outdated titles and descriptions. These are routine decisions within authorized delivery.
 
-Mark ready once the agreed change and required checks are complete. Readiness grants no merge authority. After a confirmed merge, [synchronize and clean](../clean/SKILL.md). Start the next delivery from the updated target on a new branch and PR, even if the work record continues.
+Mark ready once the agreed change and required checks are complete. Readiness grants no merge authority. After a confirmed merge, the change's lead [synchronizes and cleans](../clean/SKILL.md). Start the next delivery from the updated target on a new branch and PR, even if the work record continues.
 
 ## Worktrees
 

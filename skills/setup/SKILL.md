@@ -23,6 +23,8 @@ After a fresh session and tool use, compare `last_callback` times and versions f
 
 ## Upgrade
 
+Upgrade only when the user asked for it or the authorized outcome requires it. Install an unmerged revision only on the user's explicit request. Otherwise report the upgrade as pending.
+
 Keep the old installation available until its managed runs finish. Follow [updates](../../docs/installation.md#updates) for each installed host, rerun setup to refresh the launcher and repair registrations without duplication, then reopen sessions.
 
 Inspect `config show`. If obsolete `profiles` or `defaults` remain, remove only those fields from a copy of settings and apply `config write --file FILE --revision HASH`. Preserve limits and unrelated settings. Choose models per assignment. Adapt legacy workflows only for new executions.

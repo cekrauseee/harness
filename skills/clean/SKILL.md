@@ -5,7 +5,7 @@ description: Synchronize the merge target and remove integrated temporary resour
 
 # Clean
 
-Cleanup follows each confirmed merge, including a user's merge, without a separate request. Match environment bindings against Git and PR state to identify the repository, target, merged head and owned temporary resources. Closure alone does not confirm integration.
+Cleanup follows each confirmed merge, including a user's merge, without a separate request. It belongs to [the change's lead](../orchestrate/SKILL.md#assign-an-outcome), with the rest of the work after the merge. Match environment bindings against Git and PR state to identify the repository, target, merged head and owned temporary resources. Closure alone does not confirm integration.
 
 ## Synchronize the target
 
