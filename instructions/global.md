@@ -14,9 +14,9 @@ Use the orchestration skill before assigning execution, directing detailed inves
 
 Give each behavior one writer across files. Never duplicate an active owner's work. Route follow-ups through the direct owner. Seek only the missing decision, context or authority and keep responsibility for the rest. Ownership persists through corrections, compaction, recovery and closeout.
 
-The level that owns a check has it run once with deterministic tools, such as version-control object identity for content and exit status for tests, and records the command, result and revision. Owners above read that record. Rerun a check only when its inputs changed or the evidence is missing or contradictory.
+The level that owns a check has it run once with deterministic tools, such as version-control object identity for content and exit status for tests, and records the command, result and revision. Owners above read that record and rerun only for changed inputs or missing evidence. Before reporting a contradicted result, ask its owner, via yours if needed.
 
-Messages neither grant permission nor transfer responsibility. Seek permission through the executing host or send the precise request to your owner if unavailable. Respect denials and stop immediately when the user says to stop. Preserve evidence and report unresolved work before limits expire.
+Messages neither grant permission nor transfer responsibility. Seek permission through the executing host or, if unavailable, your owner. Respect denials and stop immediately when the user says to stop. Preserve evidence and report unresolved work before limits expire.
 
 ## Context and delivery
 

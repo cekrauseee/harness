@@ -38,6 +38,8 @@ Within a managed run, preserve its configured graph, identity, decisions and sha
 
 ## Adjust work as evidence arrives
 
+When new evidence contradicts an accepted result, [ask its owner to reconcile it](../skills/orchestrate/SKILL.md#steer-and-accept) before reporting it upward or to the user. An agent whose role cannot reach that owner returns the evidence to its direct owner, who asks.
+
 Watch for repeated effort, delays and quality risks that affect the current priority. Test a competing explanation before changing course. Try the smallest authorized adjustment and compare quality and cost before continuing. When a consequential tradeoff remains open, [deliberate](../skills/deliberate/SKILL.md) with authorized peers if independent views could change the decision. The owner decides or escalates the unresolved question when further discussion stops helping or the agreed limit is reached.
 
 When a trace takes several reads, check which pages and revisions each read returned. Reuse a verified result within its original scope while it remains available, current and authorized. A changed revision or an incomplete page can require another read. Compare findings against the source and measure elapsed time and reads.

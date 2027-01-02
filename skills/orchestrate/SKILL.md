@@ -55,7 +55,7 @@ Use the executing host's permission channel. State the operation, destination, c
 
 ## Steer and accept
 
-Address user and direct-owner events promptly. Check who owns the remaining work when evidence or scope changes. Extend the existing assignment within your authority or assign uncovered work. Route changes through affected owners and preserve independent work, valid results and approvals.
+Address user and direct-owner events promptly. Check who owns the remaining work when evidence or scope changes. Extend the existing assignment within your authority or assign uncovered work. Route changes through affected owners and preserve independent work, valid results and approvals. When new evidence contradicts an accepted result, ask that result's owner to reconcile it before reporting it upward or to the user. If your role cannot reach that owner, return the evidence to your direct owner, who asks.
 
 As evidence arrives, notice delays, rework and quality risks. When they matter to the current priority, challenge the suspected cause or proposed fix. Test the smallest authorized adjustment and compare quality and cost before expanding it. Use [audit](../audit/SKILL.md) for deeper diagnosis and [deliberate](../deliberate/SKILL.md) when independent judgment could settle a consequential tradeoff.
 

@@ -26,6 +26,10 @@ const BUNDLED: &[(&str, &str)] = &[
         include_str!("../skills/evaluate/cases/harness-continuity.md"),
     ),
     (
+        "harness-contradiction",
+        include_str!("../skills/evaluate/cases/harness-contradiction.md"),
+    ),
+    (
         "harness-coordination-cost",
         include_str!("../skills/evaluate/cases/harness-coordination-cost.md"),
     ),
