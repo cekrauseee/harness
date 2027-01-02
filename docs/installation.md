@@ -67,7 +67,7 @@ An installation can have several copies: a host can keep its own in a cache, and
 | Published, Harness installed in Claude Code | The Claude Code cache, `~/.claude/plugins/cache/marketplace/harness/<version>`. |
 | Published, Harness only in Codex | The Codex cache, `~/.codex/plugins/cache/marketplace/harness/<version>`. |
 
-Keep the chosen copy for as long as the launcher names it. Codex deletes or replaces its cached copy when it upgrades a Git marketplace, and can do so on its own at startup. Claude Code deletes a replaced version after about 14 days, even if the launcher still names it. Rerun setup after every upgrade of a published installation.
+Keep the chosen copy for as long as the launcher names it. Codex deletes or replaces its cached copy when it upgrades a Git marketplace, and can do so on its own at startup. Claude Code deletes a replaced version after a grace period, even if the launcher still names it. Rerun setup after every upgrade of a published installation.
 
 When the named copy is gone, `harness` and the Codex hooks fail, so new Codex sessions start without Harness instructions. A new Claude Code session repairs the launcher, naming the copy Claude Code runs, if that copy is built. With a local marketplace that copy is the source, so if the source is gone, restore it or install another copy. In other cases, rerun setup from a remaining copy. To see which copy the launcher names, run:
 
