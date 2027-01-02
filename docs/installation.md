@@ -59,17 +59,17 @@ The shared launcher, `<data root>/bin/harness`, names one plugin installation. T
 
 ### Choose the copy that runs setup
 
-An installation can have several copies: each host keeps its own in a cache, and a local marketplace also has a source copy. Run setup for every installed host from the same copy. `--host` selects the configuration to update, not the copy, and the last run decides which copy the shared launcher names.
+An installation can have several copies: a host can keep its own in a cache, and a local marketplace also has a source copy, which Claude Code runs directly. Run setup for every installed host from the same copy. `--host` selects the configuration to update, not the copy, and the last run decides which copy the shared launcher names.
 
 | Marketplace | Run setup from |
 | --- | --- |
 | Local | The source, `<marketplace>/plugins/harness`. Upgrading or removing the plugin in a host leaves it in place. |
-| Published, Claude Code installed | The Claude Code cache, `~/.claude/plugins/cache/marketplace/harness/<version>`. |
-| Published, Codex only | The Codex cache, `~/.codex/plugins/cache/marketplace/harness/<version>`. |
+| Published, Harness installed in Claude Code | The Claude Code cache, `~/.claude/plugins/cache/marketplace/harness/<version>`. |
+| Published, Harness only in Codex | The Codex cache, `~/.codex/plugins/cache/marketplace/harness/<version>`. |
 
-Keep the chosen copy for as long as the launcher names it. Codex deletes or replaces its cached copy when it upgrades a Git marketplace, and can do so on its own at startup. Claude Code keeps a replaced version only for a limited time. Rerun setup after every upgrade of a published installation.
+Keep the chosen copy for as long as the launcher names it. Codex deletes or replaces its cached copy when it upgrades a Git marketplace, and can do so on its own at startup. Claude Code deletes a replaced version after about 14 days, even if the launcher still names it. Rerun setup after every upgrade of a published installation.
 
-When the named copy is gone, `harness` and the Codex hooks fail, so new Codex sessions start without Harness instructions. A new Claude Code session repairs the launcher, naming the copy Claude Code runs, if that copy is built. Otherwise rerun setup from a remaining copy. To see which copy the launcher names, run:
+When the named copy is gone, `harness` and the Codex hooks fail, so new Codex sessions start without Harness instructions. A new Claude Code session repairs the launcher, naming the copy Claude Code runs, if that copy is built. With a local marketplace that copy is the source, so if the source is gone, restore it or install another copy. In other cases, rerun setup from a remaining copy. To see which copy the launcher names, run:
 
 ```sh
 grep -E 'PLUGIN_ROOT=|^exec ' ~/.harness/bin/harness
@@ -100,7 +100,7 @@ Successful ordinary callbacks with `--host codex` or `--host claude` replace one
 
 ## Local snapshots
 
-To run an unreleased revision, such as the current `main`, install a Git archive of it as a local marketplace. Run this from a clone of the repository. Omit the commands of a host you do not use.
+To run an unreleased revision, such as the current `main`, install a Git archive of it as a local marketplace. Run this from the root of a clone of the repository. Omit the commands of a host you do not use.
 
 ```sh
 git fetch origin
@@ -127,7 +127,7 @@ codex plugin add "harness@$name"
 "$marketplace/plugins/harness/bin/harness" setup --host codex
 ```
 
-Both hosts read this catalog. The `--version` call builds the executable before the hosts copy the plugin, so their hooks work from the first session. Use a new marketplace name for each revision, because snapshots can share a version number and a host may keep its cached copy of the same version.
+Both hosts read this catalog. The `--version` call builds the executable, so the hooks work from the first session. If you set `CARGO_TARGET_DIR`, use a separate directory for each revision, because an existing executable there is reused. Use a new marketplace name for each revision, because snapshots can share a version number and a host may keep its cached copy of the same version.
 
 Then turn off the previous installation so that its skills and hooks do not load twice. In Claude Code, run `claude plugin disable harness@<previous-marketplace>`. The Codex CLI can only remove a plugin, which deletes its cached copy: once the sessions and managed runs using it have ended, run `codex plugin remove harness@<previous-marketplace>`. The source of a local marketplace stays, so that version can be added again. Reopen sessions and follow the remaining checks under [Updates](#updates).
 
