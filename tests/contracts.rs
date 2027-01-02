@@ -4,7 +4,14 @@ mod common;
 use common::{Fixture, items, text};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
-use std::{fs, io::Write, os::unix::fs::symlink, path::Path, process::Stdio, thread};
+use std::{
+    fs,
+    io::Write,
+    os::unix::fs::{PermissionsExt, symlink},
+    path::{Path, PathBuf},
+    process::{Command, Stdio},
+    thread,
+};
 
 const INSTRUCTIONS: [(&str, &str); 2] = [
     ("codex", ".codex/AGENTS.md"),
@@ -245,6 +252,187 @@ fn setup_does_not_replace_malformed_existing_hooks() {
         );
         assert_eq!(fs::read_to_string(&hooks).unwrap(), original);
     }
+}
+
+/// Another plugin installation: its own instructions and, when copied, its own executable.
+struct Installation {
+    root: PathBuf,
+    binary: PathBuf,
+}
+
+impl Installation {
+    fn new(f: &Fixture, name: &str) -> Self {
+        let root = f.base.join(name);
+        fs::create_dir_all(root.join("instructions")).unwrap();
+        fs::write(
+            root.join("instructions/global.md"),
+            format!("Rules of {name}.\n"),
+        )
+        .unwrap();
+        let binary = root.join("harness");
+        // A child holds the write descriptor, so a parallel test's fork cannot inherit it
+        // and make the copy "text file busy" on Linux.
+        let copied = Command::new("cp")
+            .arg(env!("CARGO_BIN_EXE_harness"))
+            .arg(&binary)
+            .status()
+            .unwrap();
+        assert!(copied.success());
+        Self { root, binary }
+    }
+
+    fn run(&self, f: &Fixture) -> Command {
+        let mut command = f.program(self.binary.to_str().unwrap());
+        command.env("HARNESS_PLUGIN_ROOT", &self.root);
+        command
+    }
+
+    fn setup(&self, f: &Fixture) {
+        Fixture::execute(self.run(f).args(["--json", "setup"]));
+    }
+}
+
+fn session_start(command: &mut Command, source: &str) -> String {
+    let mut child = command
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let payload = json!({"hook_event_name":"SessionStart","source":source});
+    write!(child.stdin.take().unwrap(), "{payload}").unwrap();
+    let output = child.wait_with_output().unwrap();
+    assert!(output.status.success());
+    let value: Value = serde_json::from_slice(&output.stdout).unwrap();
+    text(&value["hookSpecificOutput"]["additionalContext"]).to_owned()
+}
+
+fn claude_start(f: &Fixture, from: &Installation, source: &str) -> String {
+    session_start(from.run(f).args(["hook", "--host", "claude"]), source)
+}
+
+#[test]
+fn session_start_keeps_the_installation_selected_by_setup() {
+    let f = Fixture::new();
+    let host = f.base.join("codex-host");
+    let old = Installation::new(&f, "old");
+    let new = Installation::new(&f, "new");
+    let launcher = f.root.join("bin/harness");
+    Fixture::execute(new.run(&f).arg("--json").args(setup("codex", &host)));
+    let selected = fs::read_to_string(&launcher).unwrap();
+    let hooks: Value =
+        serde_json::from_slice(&fs::read(host.join(".codex/hooks.json")).unwrap()).unwrap();
+    let command = text(&hooks["hooks"]["SessionStart"][0]["hooks"][0]["command"]);
+    for source in ["startup", "resume", "clear", "compact"] {
+        let context = claude_start(&f, &old, source);
+        assert!(context.starts_with("Rules of old."), "{source}: {context}");
+        assert_eq!(fs::read_to_string(&launcher).unwrap(), selected, "{source}");
+        let context = session_start(f.program("/bin/sh").args(["-c", command]), source);
+        assert!(context.starts_with("Rules of new."), "{source}: {context}");
+    }
+}
+
+#[test]
+fn session_start_restores_only_a_missing_or_unusable_launcher() {
+    let f = Fixture::new();
+    let caller = Installation::new(&f, "caller's plugin");
+    let launcher = f.root.join("bin/harness");
+    type Damage<'a> = &'a dyn Fn(&Installation);
+    let breakages: [(&str, Damage); 5] = [
+        ("missing launcher", &|_| fs::remove_file(&launcher).unwrap()),
+        ("deleted root", &|selected| {
+            fs::remove_file(selected.root.join("instructions/global.md")).unwrap()
+        }),
+        ("deleted executable", &|selected| {
+            fs::remove_file(&selected.binary).unwrap()
+        }),
+        ("not executable", &|selected| {
+            fs::set_permissions(&selected.binary, fs::Permissions::from_mode(0o644)).unwrap()
+        }),
+        ("unreadable values", &|_| {
+            fs::write(&launcher, "#!/bin/sh\n# Harness managed launcher\n").unwrap()
+        }),
+    ];
+    for (case, damage) in breakages {
+        // Quoted paths must read back, or a healthy selection would be replaced. Each case
+        // gets its own copy: macOS can kill a binary that was rewritten after it ran.
+        let selected = Installation::new(&f, &format!("someone's {case}"));
+        selected.setup(&f);
+        let healthy = fs::read_to_string(&launcher).unwrap();
+        claude_start(&f, &caller, "startup");
+        assert_eq!(fs::read_to_string(&launcher).unwrap(), healthy, "{case}");
+        damage(&selected);
+        claude_start(&f, &caller, "resume");
+        let mut through_launcher = f.program(launcher.to_str().unwrap());
+        let context = session_start(through_launcher.arg("hook"), "startup");
+        assert!(
+            context.starts_with("Rules of caller's plugin."),
+            "{case}: {context}"
+        );
+    }
+    let foreign = "#!/bin/sh\nexit 0\n";
+    fs::write(&launcher, foreign).unwrap();
+    assert_eq!(
+        Fixture::reject(caller.run(&f).args(["--json", "setup"]))["code"],
+        "path_in_use"
+    );
+    assert_eq!(fs::read_to_string(&launcher).unwrap(), foreign);
+}
+
+#[test]
+fn session_start_judges_a_tagged_release_launcher_by_its_target() {
+    let f = Fixture::new();
+    let caller = Installation::new(&f, "caller");
+    let launcher = f.root.join("bin/harness");
+    let target = f.base.join("someone's release/bin/harness");
+    fs::create_dir_all(target.parent().unwrap()).unwrap();
+    fs::write(&target, "#!/bin/sh\n").unwrap();
+    fs::set_permissions(&target, fs::Permissions::from_mode(0o755)).unwrap();
+    // The v0.1.0 format: no plugin root, and apostrophes quoted as Python's shlex does.
+    let released = format!(
+        "#!/bin/sh\n# Harness managed launcher\nexport HARNESS_PYTHON=/usr/bin/python3\nexport HARNESS_ROOT=\"${{HARNESS_ROOT:-{}}}\"\nexec '{}' \"$@\"\n",
+        f.root.display(),
+        target.to_str().unwrap().replace('\'', "'\"'\"'")
+    );
+    fs::write(&launcher, &released).unwrap();
+    claude_start(&f, &caller, "startup");
+    assert_eq!(fs::read_to_string(&launcher).unwrap(), released);
+    fs::remove_file(&target).unwrap();
+    claude_start(&f, &caller, "resume");
+    let mut through_launcher = f.program(launcher.to_str().unwrap());
+    let context = session_start(through_launcher.arg("hook"), "startup");
+    assert!(context.starts_with("Rules of caller."), "{context}");
+}
+
+#[test]
+fn setup_alone_moves_the_selection_in_either_direction() {
+    let f = Fixture::new();
+    let old = Installation::new(&f, "old");
+    let new = Installation::new(&f, "new");
+    let launcher = f.root.join("bin/harness");
+    let through_launcher = || {
+        let mut command = f.program(launcher.to_str().unwrap());
+        session_start(command.arg("hook"), "startup")
+    };
+    old.setup(&f);
+    let saved = fs::read_to_string(&launcher).unwrap();
+    // Upgrade, then roll back. The installation left behind starts afterwards.
+    for (chosen, left, rules) in [(&new, &old, "Rules of new."), (&old, &new, "Rules of old.")] {
+        chosen.setup(&f);
+        claude_start(&f, left, "resume");
+        assert!(through_launcher().starts_with(rules));
+    }
+    new.setup(&f);
+    fs::write(&launcher, &saved).unwrap();
+    claude_start(&f, &new, "compact");
+    assert_eq!(fs::read_to_string(&launcher).unwrap(), saved);
+    assert!(through_launcher().starts_with("Rules of old."));
+    // Session start leaves a readable selection's own mode alone; setup repairs it.
+    fs::set_permissions(&launcher, fs::Permissions::from_mode(0o644)).unwrap();
+    let mode = || fs::metadata(&launcher).unwrap().permissions().mode() & 0o777;
+    claude_start(&f, &new, "startup");
+    assert_eq!(mode(), 0o644);
+    old.setup(&f);
+    assert_eq!(mode(), 0o755);
 }
 
 const UNASSIGNED: &[&str] = &[

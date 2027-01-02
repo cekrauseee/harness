@@ -55,6 +55,8 @@ Setup writes to `~/.codex` or `~/.claude` by default and ignores `CODEX_HOME`. T
 
 `HARNESS_ROOT` selects another data root. The shared launcher points directly to the compiled executable.
 
+The shared launcher, `<data root>/bin/harness`, names one plugin installation. That installation is the active one: Codex hooks and the `harness` command run it, while Claude Code hooks run their own. Setup selects the installation running it, and restoring a saved launcher also counts as a selection. Both hosts share the launcher, so the last selection decides. An ordinary `SessionStart` only repairs: it writes the launcher, naming its own installation, when the launcher is missing, names no executable file to run, or names a plugin root that lacks `instructions/global.md`. A launcher that Harness does not manage is never replaced.
+
 ## Verify hooks
 
 `harness doctor` checks local prerequisites without starting a host. `prepared` means the selected root contains `config.json`. To inspect hooks, run the applicable command as the operator in the project directory. Use `~/.harness/bin/harness` if the shared launcher is outside `PATH`.
@@ -99,7 +101,11 @@ codex plugin marketplace upgrade marketplace
 codex plugin add harness@marketplace
 ```
 
-For Claude Code, use `claude plugin marketplace update marketplace` followed by `claude plugin update harness@marketplace`. Restart the session and rerun setup to refresh the launcher and remove legacy global instruction blocks. The installed plugin supplies context through its hook or managed prompt. Harness data stays in its own root. Stop managed runs before removing a plugin version they are executing.
+For Claude Code, use `claude plugin marketplace update marketplace` followed by `claude plugin update harness@marketplace`. Restart the session and run setup from the new installation's root, as `<plugin-root>/bin/harness setup --host ...`, to select it and remove legacy global instruction blocks. Upgrading a plugin does not move the launcher. Running setup through the shared launcher only reselects the current installation. The installed plugin supplies context through its hook or managed prompt. Harness data stays in its own root. Stop managed runs before removing a plugin version they are executing.
+
+To roll back, enable the previous version in each host, run that version's `bin/harness setup --host ...` from its own root, and reopen sessions. Putting back a saved copy of the launcher is enough only when that version uses the same Codex hook command. v0.1.0 and earlier reject `--host`, so run their setup, then remove the Harness entries ending in `hook --host codex` from `~/.codex/hooks.json` and review the remaining Harness commands in `/hooks`.
+
+Sessions opened on v0.1.0 or earlier, or on a development build from before session start kept the selection, still rewrite the launcher when they start, resume, clear or compact. The newer installation does not undo this, because it looks like a deliberate rollback. Builds of 0.1.0 report the same version, so identify an installation by its plugin directory. After upgrading and running setup, finish or reopen those sessions, then run `grep -E 'PLUGIN_ROOT=|^exec ' ~/.harness/bin/harness`. If it names the old directory, rerun setup from the new one. Those sessions keep working meanwhile, and once the last one is closed, only setup or a restored launcher moves a working selection. While they run, do not delete the old installation or lock the launcher against them. Removing its write permission does not stop the rewrite, which is a rename, and locking the file or its directory makes those sessions lose their instructions.
 
 Version 0.0.2 replaces named model profiles with explicit choices for each assignment. During an upgrade from 0.0.1, use `config show` and `config write --file FILE --revision HASH` to remove the obsolete `profiles` and `defaults` fields while preserving operational limits and unrelated settings. They remain readable but are never used to select models. No database conversion is required; existing executions retain their frozen choices.
 

@@ -33,6 +33,13 @@ fn quote(path: &Path) -> String {
     }
     format!("'{}'", s.replace('\'', "'\\''"))
 }
+fn unquote(value: &str) -> PathBuf {
+    match value.strip_prefix('\'').and_then(|v| v.strip_suffix('\'')) {
+        // The second apostrophe escape is Python's, in launchers from tagged releases.
+        Some(quoted) => quoted.replace("'\\''", "'").replace("'\"'\"'", "'").into(),
+        None => value.into(),
+    }
+}
 fn invalid() -> anyhow::Error {
     fail(
         "invalid_integration",
@@ -140,33 +147,63 @@ fn codex_memory(home: &Home, path: &Path) -> Result<()> {
     }
     files::write(path, doc.to_string().as_bytes(), 0o600)
 }
+/// The launcher is the only record of the active installation: the one it names.
+/// Setup selects the caller. Otherwise a working selection stays, so a session
+/// still running another installation cannot move it.
+fn select(home: &Home, reselect: bool) -> Result<PathBuf> {
+    let launcher = home.root.join("bin/harness");
+    let _lock = files::lock(&home.root, "launcher")?;
+    let existing = if launcher.try_exists()? {
+        Some(fs::read_to_string(&launcher)?)
+    } else {
+        None
+    };
+    require(
+        existing
+            .as_ref()
+            .is_none_or(|s| s.contains("# Harness managed launcher")),
+        "path_in_use",
+        "Existing launcher is not managed by Harness.",
+    )?;
+    if !reselect && existing.as_deref().is_some_and(usable) {
+        return Ok(launcher);
+    }
+    let content = format!(
+        "#!/bin/sh\n# Harness managed launcher\nexport HARNESS_PLUGIN_ROOT={}\nif [ -z \"$HARNESS_ROOT\" ]; then export HARNESS_ROOT={}; fi\nexec {} \"$@\"\n",
+        quote(&package()),
+        quote(&home.root),
+        quote(&env::current_exe()?)
+    );
+    if existing.as_ref() != Some(&content) || !is_executable(&launcher) {
+        files::write(&launcher, content.as_bytes(), 0o755)?;
+    }
+    Ok(launcher)
+}
+/// Whether what a managed launcher names is still there: its exec target and, where it
+/// names one, its plugin root. Tagged releases wrote no root into their launchers.
+/// Values are read between the literal text around them, since paths can hold newlines.
+fn usable(launcher: &str) -> bool {
+    let target = launcher
+        .rsplit_once("\nexec ")
+        .and_then(|(_, rest)| rest.strip_suffix(" \"$@\"\n"))
+        .is_some_and(|binary| is_executable(&unquote(binary)));
+    let root = launcher
+        .split_once("export HARNESS_PLUGIN_ROOT=")
+        .is_none_or(|(_, rest)| {
+            rest.split_once("\nif [ -z ")
+                .is_some_and(|(root, _)| unquote(root).join("instructions/global.md").is_file())
+        });
+    target && root
+}
+/// Storage and a working launcher for an ordinary session, without reselecting.
+pub fn ensure(home: &Home) -> Result<()> {
+    drop(db::connect(home)?);
+    select(home, false)?;
+    Ok(())
+}
 pub fn prepare(home: &Home, host: Option<&str>, host_home: Option<&Path>) -> Result<Value> {
     drop(db::connect(home)?);
-    let launcher = home.root.join("bin/harness");
-    {
-        let _lock = files::lock(&home.root, "launcher")?;
-        let existing = if launcher.try_exists()? {
-            Some(fs::read_to_string(&launcher)?)
-        } else {
-            None
-        };
-        require(
-            existing
-                .as_ref()
-                .is_none_or(|s| s.contains("# Harness managed launcher")),
-            "path_in_use",
-            "Existing launcher is not managed by Harness.",
-        )?;
-        let content = format!(
-            "#!/bin/sh\n# Harness managed launcher\nexport HARNESS_PLUGIN_ROOT={}\nif [ -z \"$HARNESS_ROOT\" ]; then export HARNESS_ROOT={}; fi\nexec {} \"$@\"\n",
-            quote(&package()),
-            quote(&home.root),
-            quote(&env::current_exe()?)
-        );
-        if existing.as_ref() != Some(&content) {
-            files::write(&launcher, content.as_bytes(), 0o755)?;
-        }
-    }
+    let launcher = select(home, true)?;
     let mut hooks = None;
     let mut integrations = Vec::new();
     if let Some(name) = host {

@@ -60,7 +60,7 @@ pub fn handle(
         if let Some(actor) = actor {
             parts.push(format!("Managed Harness participant: {}. Environment and work are supplied by this execution.", actor.id));
         } else {
-            setup::prepare(home, None, None)?;
+            setup::ensure(home)?;
             parts.push(setup::instructions(home)?);
         }
     }
