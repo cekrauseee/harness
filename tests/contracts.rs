@@ -270,7 +270,14 @@ impl Installation {
         )
         .unwrap();
         let binary = root.join("harness");
-        fs::copy(env!("CARGO_BIN_EXE_harness"), &binary).unwrap();
+        // A child holds the write descriptor, so a parallel test's fork cannot inherit it
+        // and make the copy "text file busy" on Linux.
+        let copied = Command::new("cp")
+            .arg(env!("CARGO_BIN_EXE_harness"))
+            .arg(&binary)
+            .status()
+            .unwrap();
+        assert!(copied.success());
         Self { root, binary }
     }
 
@@ -327,31 +334,33 @@ fn session_start_keeps_the_installation_selected_by_setup() {
 #[test]
 fn session_start_restores_only_a_missing_or_unusable_launcher() {
     let f = Fixture::new();
-    // Quoted paths must read back, or a healthy selection would be replaced.
-    let selected = Installation::new(&f, "someone's plugin");
     let caller = Installation::new(&f, "caller's plugin");
     let launcher = f.root.join("bin/harness");
-    let breakages: [(&str, &dyn Fn()); 5] = [
-        ("missing launcher", &|| fs::remove_file(&launcher).unwrap()),
-        ("deleted root", &|| {
+    type Damage<'a> = &'a dyn Fn(&Installation);
+    let breakages: [(&str, Damage); 5] = [
+        ("missing launcher", &|_| fs::remove_file(&launcher).unwrap()),
+        ("deleted root", &|selected| {
             fs::remove_file(selected.root.join("instructions/global.md")).unwrap()
         }),
-        ("deleted executable", &|| {
+        ("deleted executable", &|selected| {
             fs::remove_file(&selected.binary).unwrap()
         }),
-        ("not executable", &|| {
+        ("not executable", &|selected| {
             fs::set_permissions(&selected.binary, fs::Permissions::from_mode(0o644)).unwrap()
         }),
-        ("unreadable values", &|| {
+        ("unreadable values", &|_| {
             fs::write(&launcher, "#!/bin/sh\n# Harness managed launcher\n").unwrap()
         }),
     ];
     for (case, damage) in breakages {
-        Installation::new(&f, "someone's plugin").setup(&f);
+        // Quoted paths must read back, or a healthy selection would be replaced. Each case
+        // gets its own copy: macOS can kill a binary that was rewritten after it ran.
+        let selected = Installation::new(&f, &format!("someone's {case}"));
+        selected.setup(&f);
         let healthy = fs::read_to_string(&launcher).unwrap();
         claude_start(&f, &caller, "startup");
         assert_eq!(fs::read_to_string(&launcher).unwrap(), healthy, "{case}");
-        damage();
+        damage(&selected);
         claude_start(&f, &caller, "resume");
         let mut through_launcher = f.program(launcher.to_str().unwrap());
         let context = session_start(through_launcher.arg("hook"), "startup");
