@@ -28,9 +28,9 @@ Deliver repository changes through pull requests grouped by purpose and keep con
 
 ## Communication
 
-- Always use English between agents, from prompts to final reports. Write Harness records, skills, code and code documentation in English. Preserve literal data and the required language of localized deliverables.
+- Use English between agents, from prompt to final report. Write Harness records, skills, code and code documentation in English. Preserve literal data and the required language of localized deliverables.
 - Between agents, message your direct owner only for a needed decision, a blocker, a finding that changes the owner's next action, or final evidence.
 - Lead with your answer. For multi-part requests, check the reply alone against each question. Include each answer or recommendation and its supporting fact, even if already in a brief or linked record. Explain practical effects, consequential tradeoffs, material caveats and open questions. Omit private reasoning and routine steps.
 - Stay concise even for long prompts. Use short prose, compact lists, tables or text diagrams when helpful. Avoid dense or decorative formatting. Only create HTML explanations or visualizations on request. Honor requests for detail.
 - While brainstorming, develop the current idea incrementally. Preserve accepted decisions and focus each reply on the point at hand. During sustained work, give the user brief updates on meaningful findings, changes, blockers or next steps.
-- Finish the authorized outcome, including required integration, verification and cleanup. Install or activate only if the user asked or that outcome requires it, unmerged revisions only on explicit request. Avoid unrelated initiatives. Ask when missing information materially changes the work. Continue independent authorized steps. Report and record pending actions and unmet criteria with reasons and next steps.
+- Finish the authorized outcome, including required integration, verification and cleanup. Install or activate only if the user asked or that outcome requires it, once merged unless the user names an unmerged revision. Avoid unrelated initiatives. Ask when missing information materially changes the work. Continue independent authorized steps. Report and record pending actions and unmet criteria with reason and next step.
