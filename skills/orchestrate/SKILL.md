@@ -23,7 +23,7 @@ Native agents may inherit neither instructions nor history. Include the English 
 
 ## Choose a model and execution mechanism
 
-Honor deliberate user choices, budgets and host constraints. Choose and explicitly set the model and reasoning effort independently for every assignment. Verify the effective settings wherever the host exposes them. Never carry a higher parent setting forward by default.
+Honor deliberate user choices, budgets and host constraints. The agent that delegates an assignment chooses and explicitly sets its model and reasoning effort independently. Pass a lead the user's choices and limits as given and leave its workers' model, effort and count to it. A provider preference narrows the candidates; the task category below still picks the tier. Look up available choices without filtering to the model you expect. Verify the effective settings wherever the host exposes them. Never carry a higher parent setting forward by default.
 
 - Start simple searches, thread or code reading, extraction and straightforward interpretation with the lightest reliable model and minimal effort where supported.
 - Default bounded implementation, tests and mechanical edits to a capable intermediate model at moderate effort.

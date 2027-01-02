@@ -16,7 +16,7 @@ Reports, failures and waiting leave ownership intact. Never duplicate active wor
 
 ## Native briefs
 
-A native agent may start without the primary's history or instructions. Give the lead the required outcome, authority, constraints and acceptance evidence. The lead uses a [brief](../skills/orchestrate/SKILL.md#brief-the-owner) to pass the relevant context and verification to the worker. Choose model and effort explicitly at both steps.
+A native agent may start without the primary's history or instructions. Give the lead the required outcome, authority, constraints and acceptance evidence. The lead uses a [brief](../skills/orchestrate/SKILL.md#brief-the-owner) to pass the relevant context and verification to the worker. Each delegating agent explicitly chooses model and effort for its own assignment; the primary passes the lead the user's choices and limits, not worker settings of its own.
 
 The primary can ask an authorized checkout lead to own the payment retry fix and return verified totals for acceptance. The lead can give its worker this brief.
 
@@ -58,7 +58,7 @@ The rest of the fixed prompt belongs to the host: tool schemas follow the enable
 
 ## Model selection
 
-The delegating agent chooses and explicitly sets the model and reasoning effort independently for each assignment. Honor deliberate user choices, host constraints and budgets. Never carry a higher parent setting forward by default.
+The delegating agent chooses and explicitly sets the model and reasoning effort independently for each assignment. Honor deliberate user choices, host constraints and budgets. A lead [receives those choices and limits as given](../skills/orchestrate/SKILL.md#choose-a-model-and-execution-mechanism) and chooses its workers' settings and count. Never carry a higher parent setting forward by default.
 
 Start simple searches, thread or code reading, extraction and straightforward interpretation with the lightest reliable model and minimal effort where supported. Default bounded implementation, tests and mechanical edits to a capable intermediate model at moderate effort. Use the best available frontier model at high effort for consequential direction, deliberation, integration or acceptance. Raise capability or effort only for a specific challenge or evidence that cheaper settings fall short. Reserve the highest effort for an explicit need.
 

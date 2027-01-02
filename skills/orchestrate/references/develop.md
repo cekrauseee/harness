@@ -4,7 +4,7 @@ Use native tools when they support the assignment. A graph alone never requires 
 
 ## Assign a module
 
-The primary defines the plan, module boundaries, dependencies, interfaces and observable acceptance criteria. Choose provider, model and effort for each assignment using the [orchestration skill](../SKILL.md).
+The primary defines the plan, module boundaries, dependencies, interfaces and observable acceptance criteria. Each delegating agent chooses provider, model and effort for its own assignments using the [orchestration skill](../SKILL.md). A managed graph's definition sets every configured selection.
 
 The module coordinator owns local decisions, corrections and module acceptance. Assign any needed code investigation to a worker and use its evidence to settle the technical plan. Give the worker a bounded brief and only the necessary context. Escalate specific gaps in authority, capability or information while retaining responsibility.
 

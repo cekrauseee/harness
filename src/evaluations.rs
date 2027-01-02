@@ -30,6 +30,10 @@ const BUNDLED: &[(&str, &str)] = &[
         include_str!("../skills/evaluate/cases/harness-coordination-cost.md"),
     ),
     (
+        "harness-delegated-choices",
+        include_str!("../skills/evaluate/cases/harness-delegated-choices.md"),
+    ),
+    (
         "harness-invoice-count",
         include_str!("../skills/evaluate/cases/harness-invoice-count.md"),
     ),
