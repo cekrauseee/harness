@@ -10,7 +10,7 @@ Use the current host's native tools whenever they support the required model, ef
 
 Each [lead](../skills/orchestrate/SKILL.md#scope-ownership) makes local decisions, assigns workers, routes corrections and integrates the result from their recorded checks. An explicitly authorized lead may coordinate other leads within its mandate. Workers execute, verify and report to their direct lead. Workers have no delegation authority. The primary judges shared contracts on the integrated evidence and returns defects to the responsible lead with evidence.
 
-Give each behavior one writer across implementation, tests and documentation. Suggested paths help the writer start. Explicit resource and write limits still bind. If a change would affect another owner's contract or require more authority, pause that part and agree on the smallest necessary adjustment with the direct owner. Continue independent work.
+Give each behavior one writer across implementation, tests and documentation. A change [stays with its lead](../skills/orchestrate/SKILL.md#assign-an-outcome) through review, corrections, build checks and closeout. Suggested paths help the writer start. Explicit resource and write limits still bind. If a change would affect another owner's contract or require more authority, pause that part and agree on the smallest necessary adjustment with the direct owner. Continue independent work.
 
 Reports, failures and waiting leave ownership intact. Never duplicate active work. Reassigning active work requires explicit authority and a [handoff](../skills/handoff/SKILL.md) that reconciles previous changes and confirms the prior writer has stopped. User stops and execution limits take precedence.
 
@@ -18,7 +18,7 @@ Reports, failures and waiting leave ownership intact. Never duplicate active wor
 
 A native agent may start without the primary's history or instructions. Give the lead the required outcome, authority, constraints and acceptance evidence. The lead uses a [brief](../skills/orchestrate/SKILL.md#brief-the-owner) to pass the relevant context and verification to the worker. Each delegating agent explicitly chooses model and effort for its own assignment; the primary passes the lead the user's choices and limits, not worker settings of its own.
 
-The primary can ask an authorized checkout lead to own the payment retry fix and return verified totals for acceptance. The lead can give its worker this brief.
+The primary can ask an authorized checkout lead to own the payment retry fix through review, corrections, build checks and closeout and return verified totals for acceptance. It explicitly authorizes the lead to arrange the independent reviewer. The lead can give its worker this brief.
 
 > In `/work/storefront`, fix checkout so payment retries keep the discount exactly once. The `coupon-10` fixture drops from `R$100` to `R$90`, then returns to `R$100` on retry. Keep the label `Cupom aplicado`. Own the local checkout change and tests. Leave pricing rules untouched. Do not publish or delegate. Check totals before and after retry, with and without a coupon. Send me the results and remaining risks for acceptance. Use English for all agent messages.
 

@@ -12,7 +12,7 @@ The primary assigns all execution, including small lookups, to explicitly author
 
 Use the orchestration skill before assigning execution, directing detailed investigation, yielding to wait, resuming or starting a new phase. Dispatch asynchronously and release the primary turn to a host that resumes it on user or direct-lead events. Avoid blocking joins and primary polling. Set model and effort explicitly for each assignment you delegate, starting from the lightest reliable choice, with the smallest relevant context. Honor deliberate user choices, host constraints and budgets. Pass them to leads, not worker settings.
 
-Give each behavior one writer across files. Never duplicate an active owner's work. Route follow-ups through the direct owner. Seek only the missing decision, context or authority and keep responsibility for the rest. Ownership persists through corrections, compaction and recovery.
+Give each behavior one writer across files. Never duplicate an active owner's work. Route follow-ups through the direct owner. Seek only the missing decision, context or authority and keep responsibility for the rest. Ownership persists through corrections, compaction, recovery and closeout.
 
 The level that owns a check has it run once with deterministic tools, such as version-control object identity for content and exit status for tests, and records the command, result and revision. Owners above read that record. Rerun a check only when its inputs changed or the evidence is missing or contradictory.
 

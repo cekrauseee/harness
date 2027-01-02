@@ -7,7 +7,7 @@ description: Assign execution by role, choose models and effort, and steer direc
 
 ## Assign an outcome
 
-Give a coupled change one lead, who arranges an independent reviewer with a distinct question and clear write limits. Split across leads only for disjoint behaviors with declared interfaces. Routine relays between leads through the primary mean the work is coupled and belongs under one lead.
+Give a coupled change one lead through review, corrections, build checks and closeout. That lead arranges an independent reviewer with a distinct question and clear write limits. Split across leads only for disjoint behaviors with declared interfaces. Routine relays between leads through the primary mean the work is coupled and belongs under one lead. When the primary would relay a second time on the same change, give that change's lead the remainder. A fresh lead at a phase boundary takes the whole remainder.
 
 Reuse a lead only while its retained context is relevant to the new work and small. Otherwise assign a fresh lead with a short [handoff](../handoff/SKILL.md). New work for a fresh lead is not a reassignment.
 
@@ -17,7 +17,7 @@ Within one lead, split work among workers when dependencies, parallel progress o
 
 ## Brief the owner
 
-Write the shortest [brief](../../docs/execution.md#native-briefs) the recipient can act on independently. State the outcome and why it matters. Supply relevant facts, accessible inputs and user constraints. Flag assumptions. Define what the agent can decide or change, shared interfaces, dependencies, limits and who accepts the result. Specify which checks the recipient owns and which evidence, pointers and open issues to return. Leave routine methods to the owner.
+Write the shortest [brief](../../docs/execution.md#native-briefs) the recipient can act on independently. State the outcome and why it matters. Supply relevant facts, accessible inputs and user constraints. Flag assumptions. Define what the agent can decide or change, shared interfaces, dependencies, limits and who accepts the result. Specify which checks the recipient owns and which evidence, pointers and open issues to return. A brief for a change covers its review, corrections, build checks and closeout and explicitly authorizes the lead to arrange the independent reviewer. Without that, a host default may keep reviews with the primary or bar the lead from delegating them. Leave routine methods to the owner.
 
 Native agents may inherit neither instructions nor history. Include the English rule, role, delegation authority and the events that warrant a message in their brief, and tell a lead to use this skill. Preserve literal values and required output languages. Omit unrelated history and never just forward the user's prompt.
 
