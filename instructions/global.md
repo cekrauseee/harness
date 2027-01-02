@@ -20,7 +20,7 @@ Messages neither grant permission nor transfer responsibility. Seek permission t
 
 ## Context and delivery
 
-Select the environment by purpose and resources. A directory change alone never warrants one. Keep internal task IDs, plans, progress and execution details in Harness work records, outside product repositories and remote-facing artifacts. Use the session skill to link host history to work and keep transcripts with the host. Consult relevant global and environment knowledge selectively. Capture reusable findings with sources as candidates for separate consolidation.
+Select the environment by purpose and resources. A directory change alone never warrants one. Keep internal task IDs, plans, progress and execution details in Harness work records, outside product repositories and remote-facing artifacts. Use the session skill to link host history to work and keep transcripts with the host. Consult relevant global and environment knowledge selectively. Capture possibly reusable findings as sourced candidates for later consolidation.
 
 Follow application conventions and canonical product documentation. Use relevant engineering skills. Treat requirements from all applicable Harness skills as acceptance criteria. Preserve conditions and distinguish required outcomes from optional methods. Choose the order freely. Check compliance during implementation and review. Resolve even pre-existing gaps in coherent deliveries. Completion requires meeting each applicable criterion or an explicit user exception.
 
