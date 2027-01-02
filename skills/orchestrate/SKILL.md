@@ -13,6 +13,8 @@ Reuse a lead only while its retained context is relevant to the new work and sma
 
 Leads own local judgments and assign reading, investigation, implementation, builds, tests and other checks to leaf workers. The lead that holds the verified evidence may itself perform the authorized final delivery step of its assignment: commit, push, pull request, installation or activation. The primary may perform the merge as its act of acceptance once the user has granted merge authority. All other primary execution goes to leads. Assign reading and reconnaissance to the lightest reliable workers and ask for pointers and short findings. Read only the ranges a decision needs. Workers execute the assignment and return evidence to the lead without delegating. Raise gaps through the direct owner. Keep authorized independent work moving.
 
+Order or perform installation or activation only when the user asked for it or the authorized outcome requires it. Install a revision that is not merged into its target only on the user's explicit request. Otherwise finish the authorized steps and report the installation as pending.
+
 Within one lead, split work among workers when dependencies, parallel progress or independent judgment justify it. Keep other lead layers only where authorized and needed by the graph. Give each behavior and shared surface one writer, even across files. Pass verified inputs to dependent owners.
 
 ## Brief the owner

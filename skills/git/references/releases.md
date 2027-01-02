@@ -22,7 +22,7 @@ Publish an accessible release record with [notes](../../document/SKILL.md#releas
 
 ## Publication and completion
 
-Honor existing authority for integration, publication, deployment and installation. Prepare the reviewable release and checks up to any remaining approval boundary. Reuse suitable native mechanisms and automation.
+Honor existing authority for integration, publication, deployment and installation. Install an unmerged revision only on the user's explicit request. Prepare the reviewable release and checks up to any remaining approval boundary. Reuse suitable native mechanisms and automation.
 
 Verify the published version, notes, required artifacts and distribution references. Complete authorized deployment and local activation where required. Check the version actually available to consumers. Report pending destinations or actions with reasons and next steps.
 
