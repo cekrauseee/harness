@@ -370,6 +370,31 @@ fn session_start_restores_only_a_missing_or_unusable_launcher() {
 }
 
 #[test]
+fn session_start_judges_a_tagged_release_launcher_by_its_target() {
+    let f = Fixture::new();
+    let caller = Installation::new(&f, "caller");
+    let launcher = f.root.join("bin/harness");
+    let target = f.base.join("someone's release/bin/harness");
+    fs::create_dir_all(target.parent().unwrap()).unwrap();
+    fs::write(&target, "#!/bin/sh\n").unwrap();
+    fs::set_permissions(&target, fs::Permissions::from_mode(0o755)).unwrap();
+    // The v0.1.0 format: no plugin root, and apostrophes quoted as Python's shlex does.
+    let released = format!(
+        "#!/bin/sh\n# Harness managed launcher\nexport HARNESS_PYTHON=/usr/bin/python3\nexport HARNESS_ROOT=\"${{HARNESS_ROOT:-{}}}\"\nexec '{}' \"$@\"\n",
+        f.root.display(),
+        target.to_str().unwrap().replace('\'', "'\"'\"'")
+    );
+    fs::write(&launcher, &released).unwrap();
+    claude_start(&f, &caller, "startup");
+    assert_eq!(fs::read_to_string(&launcher).unwrap(), released);
+    fs::remove_file(&target).unwrap();
+    claude_start(&f, &caller, "resume");
+    let mut through_launcher = f.program(launcher.to_str().unwrap());
+    let context = session_start(through_launcher.arg("hook"), "startup");
+    assert!(context.starts_with("Rules of caller."), "{context}");
+}
+
+#[test]
 fn setup_alone_moves_the_selection_in_either_direction() {
     let f = Fixture::new();
     let old = Installation::new(&f, "old");
@@ -392,6 +417,13 @@ fn setup_alone_moves_the_selection_in_either_direction() {
     claude_start(&f, &new, "compact");
     assert_eq!(fs::read_to_string(&launcher).unwrap(), saved);
     assert!(through_launcher().starts_with("Rules of old."));
+    // Session start leaves a readable selection's own mode alone; setup repairs it.
+    fs::set_permissions(&launcher, fs::Permissions::from_mode(0o644)).unwrap();
+    let mode = || fs::metadata(&launcher).unwrap().permissions().mode() & 0o777;
+    claude_start(&f, &new, "startup");
+    assert_eq!(mode(), 0o644);
+    old.setup(&f);
+    assert_eq!(mode(), 0o755);
 }
 
 const UNASSIGNED: &[&str] = &[

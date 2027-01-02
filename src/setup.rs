@@ -35,7 +35,8 @@ fn quote(path: &Path) -> String {
 }
 fn unquote(value: &str) -> PathBuf {
     match value.strip_prefix('\'').and_then(|v| v.strip_suffix('\'')) {
-        Some(quoted) => quoted.replace("'\\''", "'").into(),
+        // The second apostrophe escape is Python's, in launchers from tagged releases.
+        Some(quoted) => quoted.replace("'\\''", "'").replace("'\"'\"'", "'").into(),
         None => value.into(),
     }
 }
@@ -173,25 +174,26 @@ fn select(home: &Home, reselect: bool) -> Result<PathBuf> {
         quote(&home.root),
         quote(&env::current_exe()?)
     );
-    if existing.as_ref() != Some(&content) {
+    if existing.as_ref() != Some(&content) || !is_executable(&launcher) {
         files::write(&launcher, content.as_bytes(), 0o755)?;
     }
     Ok(launcher)
 }
-/// Whether the plugin and executable named by a managed launcher are still there.
+/// Whether what a managed launcher names is still there: its exec target and, where it
+/// names one, its plugin root. Tagged releases wrote no root into their launchers.
 /// Values are read between the literal text around them, since paths can hold newlines.
 fn usable(launcher: &str) -> bool {
+    let target = launcher
+        .rsplit_once("\nexec ")
+        .and_then(|(_, rest)| rest.strip_suffix(" \"$@\"\n"))
+        .is_some_and(|binary| is_executable(&unquote(binary)));
     let root = launcher
         .split_once("export HARNESS_PLUGIN_ROOT=")
-        .and_then(|(_, rest)| {
-            rest.split_once("\nif [ -z \"$HARNESS_ROOT\" ]; then export HARNESS_ROOT=")
+        .is_none_or(|(_, rest)| {
+            rest.split_once("\nif [ -z ")
+                .is_some_and(|(root, _)| unquote(root).join("instructions/global.md").is_file())
         });
-    let binary = launcher
-        .rsplit_once("; fi\nexec ")
-        .and_then(|(_, rest)| rest.strip_suffix(" \"$@\"\n"));
-    root.zip(binary).is_some_and(|((root, _), binary)| {
-        unquote(root).join("instructions/global.md").is_file() && is_executable(&unquote(binary))
-    })
+    target && root
 }
 /// Storage and a working launcher for an ordinary session, without reselecting.
 pub fn ensure(home: &Home) -> Result<()> {

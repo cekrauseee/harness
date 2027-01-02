@@ -11,7 +11,7 @@ Check the intended host directory first. Setup defaults to `~/.codex` or `~/.cla
 
 From the plugin root run `bin/harness setup --host codex` for local Codex or ChatGPT, or `bin/harness setup --host claude` for Claude Code. Existing authorization covers routine idempotent preparation.
 
-Setup points `~/.harness/bin/harness` at the installation running it ([session start only restores it](../../docs/installation.md#runtime-and-setup)), disables native memory for that host and preserves unrelated settings. It removes legacy Harness instruction blocks and deletes files left with only whitespace. Context comes from session start. Setup creates neither global instruction files nor environments.
+Setup points `~/.harness/bin/harness` at the installation running it ([session start only repairs it](../../docs/installation.md#runtime-and-setup)), disables native memory for that host and preserves unrelated settings. It removes legacy Harness instruction blocks and deletes files left with only whitespace. Context comes from session start. Setup creates neither global instruction files nor environments.
 
 ## Verify integration
 
