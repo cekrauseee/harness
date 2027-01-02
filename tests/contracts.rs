@@ -4,7 +4,14 @@ mod common;
 use common::{Fixture, items, text};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
-use std::{fs, io::Write, os::unix::fs::symlink, path::Path, process::Stdio, thread};
+use std::{
+    fs,
+    io::Write,
+    os::unix::fs::{PermissionsExt, symlink},
+    path::{Path, PathBuf},
+    process::{Command, Stdio},
+    thread,
+};
 
 const INSTRUCTIONS: [(&str, &str); 2] = [
     ("codex", ".codex/AGENTS.md"),
@@ -245,6 +252,146 @@ fn setup_does_not_replace_malformed_existing_hooks() {
         );
         assert_eq!(fs::read_to_string(&hooks).unwrap(), original);
     }
+}
+
+/// Another plugin installation: its own instructions and, when copied, its own executable.
+struct Installation {
+    root: PathBuf,
+    binary: PathBuf,
+}
+
+impl Installation {
+    fn new(f: &Fixture, name: &str) -> Self {
+        let root = f.base.join(name);
+        fs::create_dir_all(root.join("instructions")).unwrap();
+        fs::write(
+            root.join("instructions/global.md"),
+            format!("Rules of {name}.\n"),
+        )
+        .unwrap();
+        let binary = root.join("harness");
+        fs::copy(env!("CARGO_BIN_EXE_harness"), &binary).unwrap();
+        Self { root, binary }
+    }
+
+    fn run(&self, f: &Fixture) -> Command {
+        let mut command = f.program(self.binary.to_str().unwrap());
+        command.env("HARNESS_PLUGIN_ROOT", &self.root);
+        command
+    }
+
+    fn setup(&self, f: &Fixture) {
+        Fixture::execute(self.run(f).args(["--json", "setup"]));
+    }
+}
+
+fn session_start(command: &mut Command, source: &str) -> String {
+    let mut child = command
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let payload = json!({"hook_event_name":"SessionStart","source":source});
+    write!(child.stdin.take().unwrap(), "{payload}").unwrap();
+    let output = child.wait_with_output().unwrap();
+    assert!(output.status.success());
+    let value: Value = serde_json::from_slice(&output.stdout).unwrap();
+    text(&value["hookSpecificOutput"]["additionalContext"]).to_owned()
+}
+
+fn claude_start(f: &Fixture, from: &Installation, source: &str) -> String {
+    session_start(from.run(f).args(["hook", "--host", "claude"]), source)
+}
+
+#[test]
+fn session_start_keeps_the_installation_selected_by_setup() {
+    let f = Fixture::new();
+    let host = f.base.join("codex-host");
+    let old = Installation::new(&f, "old");
+    let new = Installation::new(&f, "new");
+    let launcher = f.root.join("bin/harness");
+    Fixture::execute(new.run(&f).arg("--json").args(setup("codex", &host)));
+    let selected = fs::read_to_string(&launcher).unwrap();
+    let hooks: Value =
+        serde_json::from_slice(&fs::read(host.join(".codex/hooks.json")).unwrap()).unwrap();
+    let command = text(&hooks["hooks"]["SessionStart"][0]["hooks"][0]["command"]);
+    for source in ["startup", "resume", "clear", "compact"] {
+        let context = claude_start(&f, &old, source);
+        assert!(context.starts_with("Rules of old."), "{source}: {context}");
+        assert_eq!(fs::read_to_string(&launcher).unwrap(), selected, "{source}");
+        let context = session_start(f.program("/bin/sh").args(["-c", command]), source);
+        assert!(context.starts_with("Rules of new."), "{source}: {context}");
+    }
+}
+
+#[test]
+fn session_start_restores_only_a_missing_or_unusable_launcher() {
+    let f = Fixture::new();
+    // Quoted paths must read back, or a healthy selection would be replaced.
+    let selected = Installation::new(&f, "someone's plugin");
+    let caller = Installation::new(&f, "caller's plugin");
+    let launcher = f.root.join("bin/harness");
+    let breakages: [(&str, &dyn Fn()); 5] = [
+        ("missing launcher", &|| fs::remove_file(&launcher).unwrap()),
+        ("deleted root", &|| {
+            fs::remove_file(selected.root.join("instructions/global.md")).unwrap()
+        }),
+        ("deleted executable", &|| {
+            fs::remove_file(&selected.binary).unwrap()
+        }),
+        ("not executable", &|| {
+            fs::set_permissions(&selected.binary, fs::Permissions::from_mode(0o644)).unwrap()
+        }),
+        ("unreadable values", &|| {
+            fs::write(&launcher, "#!/bin/sh\n# Harness managed launcher\n").unwrap()
+        }),
+    ];
+    for (case, damage) in breakages {
+        Installation::new(&f, "someone's plugin").setup(&f);
+        let healthy = fs::read_to_string(&launcher).unwrap();
+        claude_start(&f, &caller, "startup");
+        assert_eq!(fs::read_to_string(&launcher).unwrap(), healthy, "{case}");
+        damage();
+        claude_start(&f, &caller, "resume");
+        let mut through_launcher = f.program(launcher.to_str().unwrap());
+        let context = session_start(through_launcher.arg("hook"), "startup");
+        assert!(
+            context.starts_with("Rules of caller's plugin."),
+            "{case}: {context}"
+        );
+    }
+    let foreign = "#!/bin/sh\nexit 0\n";
+    fs::write(&launcher, foreign).unwrap();
+    assert_eq!(
+        Fixture::reject(caller.run(&f).args(["--json", "setup"]))["code"],
+        "path_in_use"
+    );
+    assert_eq!(fs::read_to_string(&launcher).unwrap(), foreign);
+}
+
+#[test]
+fn setup_alone_moves_the_selection_in_either_direction() {
+    let f = Fixture::new();
+    let old = Installation::new(&f, "old");
+    let new = Installation::new(&f, "new");
+    let launcher = f.root.join("bin/harness");
+    let through_launcher = || {
+        let mut command = f.program(launcher.to_str().unwrap());
+        session_start(command.arg("hook"), "startup")
+    };
+    old.setup(&f);
+    let saved = fs::read_to_string(&launcher).unwrap();
+    // Upgrade, then roll back. The installation left behind starts afterwards.
+    for (chosen, left, rules) in [(&new, &old, "Rules of new."), (&old, &new, "Rules of old.")] {
+        chosen.setup(&f);
+        claude_start(&f, left, "resume");
+        assert!(through_launcher().starts_with(rules));
+    }
+    new.setup(&f);
+    fs::write(&launcher, &saved).unwrap();
+    claude_start(&f, &new, "compact");
+    assert_eq!(fs::read_to_string(&launcher).unwrap(), saved);
+    assert!(through_launcher().starts_with("Rules of old."));
 }
 
 const UNASSIGNED: &[&str] = &[

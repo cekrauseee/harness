@@ -11,7 +11,7 @@ Check the intended host directory first. Setup defaults to `~/.codex` or `~/.cla
 
 From the plugin root run `bin/harness setup --host codex` for local Codex or ChatGPT, or `bin/harness setup --host claude` for Claude Code. Existing authorization covers routine idempotent preparation.
 
-Setup prepares `~/.harness/bin/harness`, disables native memory for that host and preserves unrelated settings. It removes legacy Harness instruction blocks and deletes files left with only whitespace. Context comes from session start. Setup creates neither global instruction files nor environments.
+Setup points `~/.harness/bin/harness` at the installation running it ([session start only restores it](../../docs/installation.md#runtime-and-setup)), disables native memory for that host and preserves unrelated settings. It removes legacy Harness instruction blocks and deletes files left with only whitespace. Context comes from session start. Setup creates neither global instruction files nor environments.
 
 ## Verify integration
 
@@ -25,6 +25,6 @@ After a fresh session and tool use, compare `last_callback` times and versions f
 
 Upgrade only when the user asked for it or the authorized outcome requires it. Install an unmerged revision only on the user's explicit request. Otherwise report the upgrade as pending.
 
-Keep the old installation available until its managed runs finish. Follow [updates](../../docs/installation.md#updates) for each installed host, rerun setup to refresh the launcher and repair registrations without duplication, then reopen sessions.
+Keep the old installation available until its managed runs finish. Follow [updates](../../docs/installation.md#updates) for each installed host, run setup from the newly installed root to select it and repair registrations without duplication, then reopen sessions.
 
 Inspect `config show`. If obsolete `profiles` or `defaults` remain, remove only those fields from a copy of settings and apply `config write --file FILE --revision HASH`. Preserve limits and unrelated settings. Choose models per assignment. Adapt legacy workflows only for new executions.

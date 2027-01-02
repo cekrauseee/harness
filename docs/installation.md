@@ -55,6 +55,8 @@ Setup writes to `~/.codex` or `~/.claude` by default and ignores `CODEX_HOME`. T
 
 `HARNESS_ROOT` selects another data root. The shared launcher points directly to the compiled executable.
 
+The shared launcher, `<data root>/bin/harness`, names one plugin root and its executable. That is the active installation, the one setup last selected. Codex hooks and the `harness` command run it, while Claude Code hooks run their own installation. Both hosts share the launcher, so the last setup decides. Only setup changes a working selection. An ordinary `SessionStart` writes the launcher only to restore it, selecting its own installation, when the launcher is missing or it cannot read a plugin root with `instructions/global.md` and an executable file from it. A launcher that Harness does not manage is never replaced.
+
 ## Verify hooks
 
 `harness doctor` checks local prerequisites without starting a host. `prepared` means the selected root contains `config.json`. To inspect hooks, run the applicable command as the operator in the project directory. Use `~/.harness/bin/harness` if the shared launcher is outside `PATH`.
@@ -99,7 +101,11 @@ codex plugin marketplace upgrade marketplace
 codex plugin add harness@marketplace
 ```
 
-For Claude Code, use `claude plugin marketplace update marketplace` followed by `claude plugin update harness@marketplace`. Restart the session and rerun setup to refresh the launcher and remove legacy global instruction blocks. The installed plugin supplies context through its hook or managed prompt. Harness data stays in its own root. Stop managed runs before removing a plugin version they are executing.
+For Claude Code, use `claude plugin marketplace update marketplace` followed by `claude plugin update harness@marketplace`. Restart the session and run setup from the new installation's root, as `<plugin-root>/bin/harness setup --host ...`, to select it and remove legacy global instruction blocks. Upgrading a plugin does not move the launcher. Running setup through the shared launcher only reselects the current installation. The installed plugin supplies context through its hook or managed prompt. Harness data stays in its own root. Stop managed runs before removing a plugin version they are executing.
+
+To roll back, enable the previous version in each host, run that version's `bin/harness setup --host ...` from its own root, and reopen sessions.
+
+Sessions still running an installation whose session start always rewrites the launcher can select it again when they start, resume, clear or compact. The newer installation does not undo this, because it looks like a deliberate rollback. After upgrading and running setup, finish or reopen those sessions. Then check the selection with `grep HARNESS_PLUGIN_ROOT= ~/.harness/bin/harness`. If it names the old installation, rerun setup from the new one's root. While such sessions run, do not delete the old installation or make the launcher unwritable, since either breaks them.
 
 Version 0.0.2 replaces named model profiles with explicit choices for each assignment. During an upgrade from 0.0.1, use `config show` and `config write --file FILE --revision HASH` to remove the obsolete `profiles` and `defaults` fields while preserving operational limits and unrelated settings. They remain readable but are never used to select models. No database conversion is required; existing executions retain their frozen choices.
 
