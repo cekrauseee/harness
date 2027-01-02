@@ -15,6 +15,8 @@ Leads own local judgments and assign reading, investigation, implementation, bui
 
 Order or perform installation or activation only when the user asked for it or the authorized outcome requires it. Install a revision that is not merged into its target only on the user's explicit request. Otherwise finish the authorized steps and report the installation as pending.
 
+Once the change is merged, its lead resumes for the rest: synchronizing the target, authorized installation or activation, verification and cleanup. When that lead's context is large, a fresh lead takes the whole remainder. The primary does none of it itself.
+
 Within one lead, split work among workers when dependencies, parallel progress or independent judgment justify it. Keep other lead layers only where authorized and needed by the graph. Give each behavior and shared surface one writer, even across files. Pass verified inputs to dependent owners.
 
 ## Brief the owner
