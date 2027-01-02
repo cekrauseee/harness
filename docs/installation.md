@@ -36,7 +36,7 @@ Restart the session after installation. Review the hook definitions when the hos
 
 Install Rust 1.89 or newer with Cargo and a C compiler for bundled SQLite. Run setup from the installed plugin. The launcher builds the locked release binary on first use. The build needs access to the locked crates or a populated Cargo cache. The default build directory is `<plugin-root>/target`. Set `CARGO_TARGET_DIR` to a writable, persistent directory specific to this plugin version if necessary. Hooks return an empty response until the binary exists so a cold build cannot consume a host callback timeout.
 
-The setup skill resolves the installed plugin root and runs one of:
+The setup skill resolves the installed plugin root and runs one of the following, where `<plugin-root>` is the copy chosen under [Choose the copy that runs setup](#choose-the-copy-that-runs-setup):
 
 ```sh
 <plugin-root>/bin/harness setup --host codex
@@ -56,6 +56,24 @@ Setup writes to `~/.codex` or `~/.claude` by default and ignores `CODEX_HOME`. T
 `HARNESS_ROOT` selects another data root. The shared launcher points directly to the compiled executable.
 
 The shared launcher, `<data root>/bin/harness`, names one plugin installation. That installation is the active one: Codex hooks and the `harness` command run it, while Claude Code hooks run their own. Setup selects the installation running it, and restoring a saved launcher also counts as a selection. Both hosts share the launcher, so the last selection decides. An ordinary `SessionStart` only repairs: it writes the launcher, naming its own installation, when the launcher is missing, names no executable file to run, or names a plugin root that lacks `instructions/global.md`. A launcher that Harness does not manage is never replaced.
+
+### Choose the copy that runs setup
+
+An installation can have several copies: each host keeps its own in a cache, and a local marketplace also has a source copy. Run setup for every installed host from the same copy. `--host` selects the configuration to update, not the copy, and the last run decides which copy the shared launcher names.
+
+| Marketplace | Run setup from |
+| --- | --- |
+| Local | The source, `<marketplace>/plugins/harness`. Upgrading or removing the plugin in a host leaves it in place. |
+| Published, Claude Code installed | The Claude Code cache, `~/.claude/plugins/cache/marketplace/harness/<version>`. |
+| Published, Codex only | The Codex cache, `~/.codex/plugins/cache/marketplace/harness/<version>`. |
+
+Keep the chosen copy for as long as the launcher names it. Codex deletes or replaces its cached copy when it upgrades a Git marketplace, and can do so on its own at startup. Claude Code keeps a replaced version only for a limited time. Rerun setup after every upgrade of a published installation.
+
+When the named copy is gone, `harness` and the Codex hooks fail, so new Codex sessions start without Harness instructions. A new Claude Code session repairs the launcher, naming the copy Claude Code runs, if that copy is built. Otherwise rerun setup from a remaining copy. To see which copy the launcher names, run:
+
+```sh
+grep -E 'PLUGIN_ROOT=|^exec ' ~/.harness/bin/harness
+```
 
 ## Verify hooks
 
@@ -80,6 +98,39 @@ Unknown or null fields indicate unavailable evidence. If native inspection is sk
 
 Successful ordinary callbacks with `--host codex` or `--host claude` replace one small file per host and event under `<root>/.runtime/hooks/`. This best-effort cache contains only a timestamp and version. It requires no environment or session link, and stores no identifiers, prompts, tool details or transcript paths. Managed participants use a separate prompt and do not update these files. See [sessions and telemetry](sessions.md) for separately scoped observations.
 
+## Local snapshots
+
+To run an unreleased revision, such as the current `main`, install a Git archive of it as a local marketplace. Run this from a clone of the repository. Omit the commands of a host you do not use.
+
+```sh
+git fetch origin
+revision=$(git rev-parse --short=12 origin/main)
+name=harness-local-$revision
+marketplace=~/.local/share/harness/marketplaces/$name
+mkdir -p "$marketplace/.claude-plugin" "$marketplace/plugins/harness"
+git archive "$revision" | tar -x -C "$marketplace/plugins/harness"
+cat > "$marketplace/.claude-plugin/marketplace.json" <<EOF
+{
+  "name": "$name",
+  "owner": { "name": "Local" },
+  "plugins": [{ "name": "harness", "source": "./plugins/harness" }]
+}
+EOF
+"$marketplace/plugins/harness/bin/harness" --version
+
+claude plugin marketplace add "$marketplace"
+claude plugin install "harness@$name"
+codex plugin marketplace add "$marketplace"
+codex plugin add "harness@$name"
+
+"$marketplace/plugins/harness/bin/harness" setup --host claude
+"$marketplace/plugins/harness/bin/harness" setup --host codex
+```
+
+Both hosts read this catalog. The `--version` call builds the executable before the hosts copy the plugin, so their hooks work from the first session. Use a new marketplace name for each revision, because snapshots can share a version number and a host may keep its cached copy of the same version.
+
+Then turn off the previous installation so that its skills and hooks do not load twice. In Claude Code, run `claude plugin disable harness@<previous-marketplace>`. The Codex CLI can only remove a plugin, which deletes its cached copy: once the sessions and managed runs using it have ended, run `codex plugin remove harness@<previous-marketplace>`. The source of a local marketplace stays, so that version can be added again. Reopen sessions and follow the remaining checks under [Updates](#updates).
+
 ## Updates
 
 For the development version, finish or stop outstanding managed runs before switching executables. Keep the old installation available until their supervisors exit. Rerun setup for each installed host and review the updated hook commands. The Rust runtime reads the existing Markdown, configuration and version 1 SQLite data in place. It can extract a final reply from an older attempt log and leaves those files untouched. New attempts create no transport logs. Codex setup upgrades the previous Harness command in place. Claude Code also includes `PostToolUseFailure`. Reopen the host session to load the new instructions. The operational database gains session tables on first use. Existing execution definitions and previously ephemeral runs retain their behavior. New managed executions permit native session persistence unless started with `--ephemeral`. Native history and the host's automatic memory are separate settings. See [sessions and telemetry](sessions.md) before linking sensitive work.
@@ -101,11 +152,13 @@ codex plugin marketplace upgrade marketplace
 codex plugin add harness@marketplace
 ```
 
-For Claude Code, use `claude plugin marketplace update marketplace` followed by `claude plugin update harness@marketplace`. Restart the session and run setup from the new installation's root, as `<plugin-root>/bin/harness setup --host ...`, to select it and remove legacy global instruction blocks. Upgrading a plugin does not move the launcher. Running setup through the shared launcher only reselects the current installation. The installed plugin supplies context through its hook or managed prompt. Harness data stays in its own root. Stop managed runs before removing a plugin version they are executing.
+The Codex upgrade removes the previous cached version, so managed runs using it must finish first.
 
-To roll back, enable the previous version in each host, run that version's `bin/harness setup --host ...` from its own root, and reopen sessions. Putting back a saved copy of the launcher is enough only when that version uses the same Codex hook command. v0.1.0 and earlier reject `--host`, so run their setup, then remove the Harness entries ending in `hook --host codex` from `~/.codex/hooks.json` and review the remaining Harness commands in `/hooks`.
+For Claude Code, use `claude plugin marketplace update marketplace` followed by `claude plugin update harness@marketplace`. Restart the session and run setup for each installed host from [one copy of the new installation](#choose-the-copy-that-runs-setup), as `<plugin-root>/bin/harness setup --host ...`, to select it and remove legacy global instruction blocks. Upgrading a plugin does not move the launcher. Running setup through the shared launcher only reselects the current installation. The installed plugin supplies context through its hook or managed prompt. Harness data stays in its own root. Stop managed runs before removing a plugin version they are executing.
 
-Sessions opened on v0.1.0 or earlier, or on a development build from before session start kept the selection, still rewrite the launcher when they start, resume, clear or compact. The newer installation does not undo this, because it looks like a deliberate rollback. Builds of 0.1.0 report the same version, so identify an installation by its plugin directory. After upgrading and running setup, finish or reopen those sessions, then run `grep -E 'PLUGIN_ROOT=|^exec ' ~/.harness/bin/harness`. If it names the old directory, rerun setup from the new one. Those sessions keep working meanwhile, and once the last one is closed, only setup or a restored launcher moves a working selection. While they run, do not delete the old installation or lock the launcher against them. Removing its write permission does not stop the rewrite, which is a rename, and locking the file or its directory makes those sessions lose their instructions.
+To roll back, enable the previous version in each host, run that version's `bin/harness setup --host ...` from [one copy of it](#choose-the-copy-that-runs-setup), and reopen sessions. Putting back a saved copy of the launcher is enough only when that version uses the same Codex hook command. v0.1.0 and earlier reject `--host`, so run their setup, then remove the Harness entries ending in `hook --host codex` from `~/.codex/hooks.json` and review the remaining Harness commands in `/hooks`.
+
+Sessions opened on v0.1.0 or earlier, or on a development build from before session start kept the selection, still rewrite the launcher when they start, resume, clear or compact. The newer installation does not undo this, because it looks like a deliberate rollback. Builds of 0.1.0 report the same version, so identify an installation by its plugin directory. After upgrading and running setup, finish or reopen those sessions, then [check which copy the launcher names](#choose-the-copy-that-runs-setup). If it names the old directory, rerun setup from the new one. Those sessions keep working meanwhile, and once the last one is closed, only setup or a restored launcher moves a working selection. While they run, do not delete the old installation or lock the launcher against them. Removing its write permission does not stop the rewrite, which is a rename, and locking the file or its directory makes those sessions lose their instructions.
 
 Version 0.0.2 replaces named model profiles with explicit choices for each assignment. During an upgrade from 0.0.1, use `config show` and `config write --file FILE --revision HASH` to remove the obsolete `profiles` and `defaults` fields while preserving operational limits and unrelated settings. They remain readable but are never used to select models. No database conversion is required; existing executions retain their frozen choices.
 
