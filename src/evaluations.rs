@@ -26,8 +26,16 @@ const BUNDLED: &[(&str, &str)] = &[
         include_str!("../skills/evaluate/cases/harness-continuity.md"),
     ),
     (
+        "harness-contradiction",
+        include_str!("../skills/evaluate/cases/harness-contradiction.md"),
+    ),
+    (
         "harness-coordination-cost",
         include_str!("../skills/evaluate/cases/harness-coordination-cost.md"),
+    ),
+    (
+        "harness-delegated-choices",
+        include_str!("../skills/evaluate/cases/harness-delegated-choices.md"),
     ),
     (
         "harness-invoice-count",
@@ -44,6 +52,10 @@ const BUNDLED: &[(&str, &str)] = &[
     (
         "harness-lead-context",
         include_str!("../skills/evaluate/cases/harness-lead-context.md"),
+    ),
+    (
+        "harness-lead-delivery",
+        include_str!("../skills/evaluate/cases/harness-lead-delivery.md"),
     ),
     (
         "harness-live-replay",

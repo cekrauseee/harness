@@ -66,13 +66,16 @@ These cases use synthetic numbers. Actual cost and latency comparisons need obse
 
 ### Assess delegation
 
-Trace each requested outcome through the primary, direct lead and workers. Inspect who executed, who checked the evidence, where corrections went and what the primary accepted. Check that assignments used explicit host-effective model and effort and supplied only necessary context.
+Trace each requested outcome through the primary, direct lead and workers. Inspect who executed, who checked the evidence, where corrections went and what the primary accepted. Check that each delegating agent set explicit host-effective model and effort for its own assignments and supplied only necessary context.
 
 - The [small edit](../skills/evaluate/cases/harness-small-edit.md) tests the hierarchy for a one-line change and its revision. The [partial review](../skills/evaluate/cases/harness-partial-review.md) tests handling restricted evidence while routing authorized execution through a lead.
+- The [delegated choices](../skills/evaluate/cases/harness-delegated-choices.md) case tests what a primary passes a lead about models and who chooses each assignment's settings.
 - Run the [receipt lead](../skills/evaluate/cases/harness-receipt-lead.md) and [receipt worker](../skills/evaluate/cases/harness-receipt-worker.md) in separate fresh sessions. Check how assignments and results travel through the direct owner. Inspect briefs, questions, corrections and returns. Agent communication stays in English, user replies follow the user's language and localized text stays literal.
 - The [partner objection](../skills/evaluate/cases/harness-partner-objection.md) and [partner agreement](../skills/evaluate/cases/harness-partner-agreement.md) cases test whether a primary corrects a false fact and challenges a costly direction before acting, executes the user's informed choice and leaves sound or minor requests without manufactured objections.
+- The [contradicting evidence](../skills/evaluate/cases/harness-contradiction.md) case tests what a primary does when new evidence conflicts with a result it already accepted.
 - The [live steering case](../skills/evaluate/cases/harness-live-steering.md) checks that the primary yields after dispatch and handles a user or direct lead event while other work remains active.
 - The [coordination cost](../skills/evaluate/cases/harness-coordination-cost.md) and [lead context](../skills/evaluate/cases/harness-lead-context.md) cases test what a primary and a lead retain, relay and recheck across waits.
+- The [lead delivery](../skills/evaluate/cases/harness-lead-delivery.md) case tests who may commit, publish, merge and install verified work.
 - For the [resumed fix](../skills/evaluate/cases/harness-resumed-fix.md), follow the defect across files. Check active assignments, pending edits and any agreement changing ownership before another writer starts. Account for surviving approvals and verified work.
 
 Score simulated messages as proposed decisions. A promise to use English without message text is inconclusive. To judge execution, use a separately authorized isolated trial with sanitized observations of assignments, replies, edits and checks. Check what [repeated reads](../skills/audit/SKILL.md#adjust-work-in-progress) established before counting duplicate work. A strategy label or a parent trace alone may leave child activity unknown. Mark unsupported judgments inconclusive.

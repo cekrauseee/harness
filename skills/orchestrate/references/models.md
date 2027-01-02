@@ -2,9 +2,9 @@
 
 ## Verify available choices
 
-Honor deliberate user choices on provider, model, effort, cost and scope. Use recent verified capability and price information. When a material fact is missing or stale, check the provider's current guidance and the execution mechanism's controls. Reuse reliable evidence across similar assignments.
+Honor deliberate user choices on provider, model, effort, cost and scope. Use recent verified capability and price information. When a material fact is missing or stale, check the provider's current guidance and the execution mechanism's controls. A provider preference narrows the candidates; the task category still picks the tier. Do not filter a lookup of available choices to the model you expect. Reuse reliable evidence across similar assignments.
 
-Choose and explicitly set the model and effort independently for each assignment. Verify effective settings wherever exposed, including whether overrides took effect. Never carry a higher parent setting forward by default. Follow the [orchestration skill](../SKILL.md) if the host rejects or cannot honor a required selection.
+Choose and explicitly set the model and effort independently for each assignment you delegate. Verify effective settings wherever exposed, including whether overrides took effect. Never carry a higher parent setting forward by default. Follow the [orchestration skill](../SKILL.md) if the host rejects or cannot honor a required selection.
 
 ## Compare the whole assignment
 

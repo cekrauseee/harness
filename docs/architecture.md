@@ -1,6 +1,6 @@
 # Architecture
 
-The primary owns the user conversation, goal and integrated acceptance. It gives execution to explicitly authorized leads, who own local decisions, assign leaf workers and integrate their evidence. The structure applies to lookups as well as changes. The runtime binds identities, delivers notices, preserves observations and stops owned processes when finite limits expire.
+The primary owns the user conversation, goal and integrated acceptance. It gives execution to explicitly authorized leads, who own local decisions, assign leaf workers, integrate their evidence and may perform the authorized final delivery step. The primary may perform a user-authorized merge. The structure applies to lookups as well as changes. The runtime binds identities, delivers notices, preserves observations and stops owned processes when finite limits expire.
 
 The same decision process applies to native and managed execution. A native session reference is evidence of a relationship. A managed participant also has a lifecycle controlled by the local supervisor. No policy engine selects models or retries work based on telemetry.
 

@@ -7,23 +7,23 @@ description: Assign execution by role, choose models and effort, and steer direc
 
 ## Assign an outcome
 
-Give a coupled change one lead, who arranges an independent reviewer with a distinct question and clear write limits. Split across leads only for disjoint behaviors with declared interfaces. Routine relays between leads through the primary mean the work is coupled and belongs under one lead.
+Give a coupled change one lead through review, corrections, build checks and closeout. That lead arranges an independent reviewer with a distinct question and clear write limits. Split across leads only for disjoint behaviors with declared interfaces. Routine relays between leads through the primary mean the work is coupled and belongs under one lead. When the primary would relay a second time on the same change, give that change's lead the remainder. A fresh lead at a phase boundary takes the whole remainder.
 
 Reuse a lead only while its retained context is relevant to the new work and small. Otherwise assign a fresh lead with a short [handoff](../handoff/SKILL.md). New work for a fresh lead is not a reassignment.
 
-Leads own local judgments and assign the investigation, implementation, verification and any authorized delivery to leaf workers. Assign reading and reconnaissance to the lightest reliable workers and ask for pointers and short findings. Read only the ranges a decision needs. Workers execute the assignment and return evidence to the lead without delegating. Raise gaps through the direct owner. Keep authorized independent work moving.
+Leads own local judgments and assign reading, investigation, implementation, builds, tests and other checks to leaf workers. The lead that holds the verified evidence may itself perform the authorized final delivery step of its assignment: commit, push, pull request, installation or activation. The primary may perform the merge as its act of acceptance once the user has granted merge authority. All other primary execution goes to leads. Assign reading and reconnaissance to the lightest reliable workers and ask for pointers and short findings. Read only the ranges a decision needs. Workers execute the assignment and return evidence to the lead without delegating. Raise gaps through the direct owner. Keep authorized independent work moving.
 
 Within one lead, split work among workers when dependencies, parallel progress or independent judgment justify it. Keep other lead layers only where authorized and needed by the graph. Give each behavior and shared surface one writer, even across files. Pass verified inputs to dependent owners.
 
 ## Brief the owner
 
-Write the shortest [brief](../../docs/execution.md#native-briefs) the recipient can act on independently. State the outcome and why it matters. Supply relevant facts, accessible inputs and user constraints. Flag assumptions. Define what the agent can decide or change, shared interfaces, dependencies, limits and who accepts the result. Specify which checks the recipient owns and which evidence, pointers and open issues to return. Leave routine methods to the owner.
+Write the shortest [brief](../../docs/execution.md#native-briefs) the recipient can act on independently. State the outcome and why it matters. Supply relevant facts, accessible inputs and user constraints. Flag assumptions. Define what the agent can decide or change, shared interfaces, dependencies, limits and who accepts the result. Specify which checks the recipient owns and which evidence, pointers and open issues to return. A brief for a change covers its review, corrections, build checks and closeout and explicitly authorizes the lead to arrange the independent reviewer. Without that, a host default may keep reviews with the primary or bar the lead from delegating them. Leave routine methods to the owner.
 
 Native agents may inherit neither instructions nor history. Include the English rule, role, delegation authority and the events that warrant a message in their brief, and tell a lead to use this skill. Preserve literal values and required output languages. Omit unrelated history and never just forward the user's prompt.
 
 ## Choose a model and execution mechanism
 
-Honor deliberate user choices, budgets and host constraints. Choose and explicitly set the model and reasoning effort independently for every assignment. Verify the effective settings wherever the host exposes them. Never carry a higher parent setting forward by default.
+Honor deliberate user choices, budgets and host constraints. The agent that delegates an assignment chooses and explicitly sets its model and reasoning effort independently. Pass a lead the user's choices and limits as given and leave its workers' model, effort and count to it. A provider preference narrows the candidates; the task category below still picks the tier. Look up available choices without filtering to the model you expect. Verify the effective settings wherever the host exposes them. Never carry a higher parent setting forward by default.
 
 - Start simple searches, thread or code reading, extraction and straightforward interpretation with the lightest reliable model and minimal effort where supported.
 - Default bounded implementation, tests and mechanical edits to a capable intermediate model at moderate effort.
@@ -55,7 +55,7 @@ Use the executing host's permission channel. State the operation, destination, c
 
 ## Steer and accept
 
-Address user and direct-owner events promptly. Check who owns the remaining work when evidence or scope changes. Extend the existing assignment within your authority or assign uncovered work. Route changes through affected owners and preserve independent work, valid results and approvals.
+Address user and direct-owner events promptly. Check who owns the remaining work when evidence or scope changes. Extend the existing assignment within your authority or assign uncovered work. Route changes through affected owners and preserve independent work, valid results and approvals. When new evidence contradicts an accepted result, ask that result's owner to reconcile it before reporting it upward or to the user. If your role cannot reach that owner, return the evidence to your direct owner, who asks.
 
 As evidence arrives, notice delays, rework and quality risks. When they matter to the current priority, challenge the suspected cause or proposed fix. Test the smallest authorized adjustment and compare quality and cost before expanding it. Use [audit](../audit/SKILL.md) for deeper diagnosis and [deliberate](../deliberate/SKILL.md) when independent judgment could settle a consequential tradeoff.
 

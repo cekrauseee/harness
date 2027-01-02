@@ -268,7 +268,7 @@ pub fn prompt(home: &Home, run: &Value, p: &Value, attempt: &Value) -> Result<St
     ));
     if leads {
         lines.push(
-            "Assign execution to workers within your mandate. Own decisions, integration of recorded checks and final synthesis. \
+            "Assign execution to workers within your mandate. Once you hold verified evidence, you may perform your assignment's authorized final delivery step. Own decisions, integration of recorded checks and final synthesis. \
              Preserve configured assignments and route corrections through direct owners. Never duplicate active work. \
              Prefer authorized native workers within the run's limits. Finish or stop them before yielding. \
              Honor explicit selections and check actual model, effort and permission controls. Report unavailable choices without silent substitution.".into()
